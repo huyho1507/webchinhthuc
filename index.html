@@ -3185,9 +3185,10 @@ function getStaffServiceReviews(user){
   const names = [user.alias,user.realName,user.name,getFormattedUserDisplayName(user)].map(normalizedReviewName).filter(Boolean);
   return SERVICE_REVIEWS.filter(r => r && r.type === 'staff' && (String(r.staffId||'') === String(user.id||'') || (!r.staffId && names.includes(normalizedReviewName(r.staff)))));
 }
-function getStaffReviewStats(user){ const reviews=getStaffServiceReviews(user), sum=reviews.reduce((a,r)=>a+(Number(r.staffRating)||0),0); return {count:reviews.length, average:reviews.length ? sum/reviews.length : 0}; }
+function serviceReviewMonthKey(r){ const ts=serviceReviewTimestamp(r); if(!ts) return ''; const d=new Date(ts+7*3600000); return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0'); }
+function getStaffReviewStats(user, monthPrefix){ const reviews=getStaffServiceReviews(user).filter(r=>!monthPrefix || serviceReviewMonthKey(r)===monthPrefix), sum=reviews.reduce((a,r)=>a+(Number(r.staffRating)||0),0); return {count:reviews.length, average:reviews.length ? sum/reviews.length : 0}; }
 function getShopServiceReviews(){ return SERVICE_REVIEWS.filter(r => r && r.type === 'service'); }
-function getRestaurantReviewScore(r){ const vals=[Number(r && r.attitudeRating),Number(r && r.cleanlinessRating)].filter(n=>Number.isFinite(n)&&n>0&&n<=5); return vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : 0; }
+function getRestaurantReviewScore(r){ const vals=[Number(r && (r.waterQualityRating || r.attitudeRating)),Number(r && (r.satisfactionRating || r.cleanlinessRating))].filter(n=>Number.isFinite(n)&&n>0&&n<=5); return vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : 0; }
 function getShopReviewStats(){ const reviews=getShopServiceReviews(), vals=reviews.map(getRestaurantReviewScore).filter(n=>n>0); return {count:vals.length, average:vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : 0}; }
 function renderShopRatingBadge(){
   const wrap=document.getElementById('shop-rating-summary'), avg=document.getElementById('shop-rating-average'), count=document.getElementById('shop-rating-count');
@@ -3195,13 +3196,17 @@ function renderShopRatingBadge(){
 }
 function getServiceReviewSeen(){ try{return JSON.parse(localStorage.getItem('mx_seen_service_quality_reviews')||'{}')||{};}catch(e){return {};} }
 function markServiceReviewSeen(id){ if(!id)return; const seen=getServiceReviewSeen(); seen[id]=1; try{localStorage.setItem('mx_seen_service_quality_reviews',JSON.stringify(seen));}catch(e){} }
-function serviceReviewNotification(r){ const score=getRestaurantReviewScore(r); return {id:'service_review_'+String(r.id||''), reviewId:String(r.id||''), createdAt:serviceReviewTimestamp(r), type:'service-review', message:`⭐ Đánh giá chất lượng quán: ${score.toFixed(1)}/5 · ${r.reviewerName||'Khách hàng'}${r.provider?' · '+r.provider:''}`, time:serviceReviewDate(r), read:!!getServiceReviewSeen()[String(r.id||'')]}; }
+function serviceReviewNotification(r){ const score=getRestaurantReviewScore(r); return {id:'service_review_'+String(r.id||''), reviewId:String(r.id||''), createdAt:serviceReviewTimestamp(r), type:'service-review', message:`⭐ Đánh giá chất lượng quán: ${score.toFixed(1)}/5 · ${r.reviewerName||'Khách hàng'}`, time:serviceReviewDate(r), read:!!getServiceReviewSeen()[String(r.id||'')]}; }
 function openServiceReviewDetail(reviewId){
   const r=SERVICE_REVIEWS.find(x=>String(x.id||'')===String(reviewId)); if(!r) return;
   const isStaff=r.type==='staff', score=isStaff ? Number(r.staffRating)||0 : getRestaurantReviewScore(r);
   const rows=[['Người đánh giá',escapeHtml(r.reviewerName||'Không rõ')],['Số điện thoại',escapeHtml(r.reviewerPhone||'Không cung cấp')],['Thời gian',escapeHtml(serviceReviewDate(r))],['Đánh giá',`<span style="color:#e69b00;font-weight:900;">${reviewStars(score)} ${score.toFixed(1)}/5</span>`]];
   if(isStaff){ rows.splice(1,0,['Nhân viên',escapeHtml(r.staff||'Không rõ')]); }
-  else { rows.splice(1,0,['Nơi cung cấp nước',escapeHtml(r.provider||'')]); rows.push(['Thái độ nhân viên',`${reviewStars(Number(r.attitudeRating)||0)} ${Number(r.attitudeRating)||0}/5`],['Vệ sinh',`${reviewStars(Number(r.cleanlinessRating)||0)} ${Number(r.cleanlinessRating)||0}/5`]); }
+  else {
+    if(r.provider) rows.splice(1,0,['Nơi cung cấp nước',escapeHtml(r.provider)]);
+    const water=Number(r.waterQualityRating||r.attitudeRating)||0, satisfaction=Number(r.satisfactionRating||r.cleanlinessRating)||0;
+    rows.push(['Chất lượng nước',`${reviewStars(water)} ${water}/5`],['Độ hài lòng',`${reviewStars(satisfaction)} ${satisfaction}/5`]);
+  }
   if(r.note) rows.push(['Ghi chú',escapeHtml(r.note)]);
   const html=`<div style="background:#fffaf0;border:1px solid #f0dfbe;border-radius:12px;padding:10px 12px;">${rows.map(x=>`<div style="display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px dashed #e6e0d0;"><span>${x[0]}</span><b style="text-align:right;">${x[1]}</b></div>`).join('')}</div>`;
   showInfoModal(isStaff?'⭐ Chi tiết đánh giá nhân viên':'⭐ Chi tiết đánh giá chất lượng quán',html);
@@ -3228,6 +3233,7 @@ function initServiceReviewsListener(){
     SERVICE_REVIEWS=reviewsAsArray(snap.val());
     renderShopRatingBadge(); renderNotifications();
     try{const tab=document.querySelector('nav.tabs button.active'); if(tab&&tab.dataset.tab==='shift') renderShiftTab(); if(tab&&tab.dataset.tab==='settings') renderSettingsTab();}catch(e){}
+    try{if(typeof bRender==='function') bRender();}catch(e){}
     try{staffChatRefreshSoon();}catch(e){}
   },err=>console.warn('Không tải được đánh giá dịch vụ:',err));
 }
@@ -7927,11 +7933,14 @@ function renderShiftTab(){
     const actual = calculateActualWorkedHoursAndPay(u, monthStrPrefix);
     const netPay = (actual.actualPay - (actual.totalDeduction || 0)) > 0 ? (actual.actualPay - (actual.totalDeduction || 0)) : 0;
     const nameStr = getFormattedUserDisplayName(u);
+    const monthReviewStats = getStaffReviewStats(u, monthStrPrefix);
+    const monthReviewLine = `<div style="font-size:12px;color:#9a6700;margin:4px 0;">⭐ Đánh giá khách tháng này: <b>${monthReviewStats.count ? reviewStars(monthReviewStats.average)+' '+monthReviewStats.average.toFixed(1)+'/5 · '+monthReviewStats.count+' đánh giá' : 'Chưa có đánh giá'}</b></div>`;
     const kpiLine = (actual.kpiDays > 0) ? `<div style="font-size:12px; color:#b7791f; margin-bottom:4px;">🎯 KPI: đạt <b>${actual.kpiDays} ngày</b> (+${fmt(Math.round(actual.kpiBonus))}đ)</div>` : '';
     if (isOwner) {
       summaryHtml += `
         <div style="background:#fffdf8; border:1.5px solid var(--line); border-radius:12px; padding:12px;">
-          <div style="font-weight:800; font-size:13.5px; margin-bottom:6px;"><button type="button" onclick="openStaffReviewDetail('${encodeURIComponent(String(u.id||''))}')" style="border:0;background:transparent;color:inherit;font:inherit;padding:0;cursor:pointer;text-align:left;">${u.emoji || '👤'} ${escapeHtml(nameStr)} <span style="font-size:11px; color:var(--muted); font-weight:normal;">(${fmt(rate)}đ/h)</span></button> <span style="font-size:11px;color:#9a6700;">${(()=>{const q=getStaffReviewStats(u);return q.count?'⭐ '+q.average.toFixed(1)+'/5 · '+q.count:'⭐ Chưa có đánh giá';})()}</span></div>
+          <div style="font-weight:800; font-size:13.5px; margin-bottom:6px;"><button type="button" onclick="openStaffReviewDetail('${encodeURIComponent(String(u.id||''))}')" style="border:0;background:transparent;color:inherit;font:inherit;padding:0;cursor:pointer;text-align:left;">${u.emoji || '👤'} ${escapeHtml(nameStr)} <span style="font-size:11px; color:var(--muted); font-weight:normal;">(${fmt(rate)}đ/h)</span></button> </div>
+          ${monthReviewLine}
           <div style="font-size:12px; color:var(--muted); margin-bottom:2px;">📅 Phân công: <b>${item.scheduledHours}h</b> (${fmt(item.scheduledHours * rate)}đ)</div>
           <div style="font-size:12px; color:var(--muted); margin-bottom:4px;">⏱️ Thực tế: <b style="color:var(--accent);">${actual.actualHours} giờ</b></div>
           ${kpiLine}${(typeof mxBadgeLine === 'function') ? mxBadgeLine(u, monthStrPrefix, actual) : ''}
@@ -7942,6 +7951,7 @@ function renderShiftTab(){
       summaryHtml += `
         <div style="background:#fffdf8; border:1.5px solid var(--line); border-radius:12px; padding:12px;">
           <div style="font-weight:800; font-size:13.5px; margin-bottom:8px;">${u.emoji || '👤'} ${escapeHtml(nameStr)}</div>
+          ${monthReviewLine}
           <div style="font-size:13px; color:var(--muted); margin-bottom:6px;">⏱️ Thời gian làm: <b style="color:var(--accent); font-size:14px;">${actual.actualHours} giờ</b></div>
           ${kpiLine}${(typeof mxBadgeLine === 'function') ? mxBadgeLine(u, monthStrPrefix, actual) : ''}
           <div style="font-size:14px; color:var(--good); font-weight:800; border-top:1px dashed #dcd5c2; margin-top:6px; padding-top:6px;">💎 Thực lãnh: ${fmt(netPay)}đ</div>
@@ -12152,6 +12162,8 @@ function bar(v, max, color){ const pct = max > 0 ? Math.min(100, Math.round(v / 
 function staffView(u){
   const s = B.sys, r = compute(u), today = getShiftDayStr();
   const monthDays = Object.keys(r.workDays).filter(d => d.startsWith(today.slice(0, 7))).length;
+  const monthReviewStats = getStaffReviewStats(u, today.slice(0,7));
+  const monthReviewLine = `<div class="mxb-sub" style="margin:5px 0 8px;color:#9a6700;font-weight:800;">⭐ Đánh giá phục vụ tháng này: ${monthReviewStats.count ? reviewStars(monthReviewStats.average)+' '+monthReviewStats.average.toFixed(1)+'/5 · '+monthReviewStats.count+' đánh giá' : 'Chưa có đánh giá'}</div>`;
   const tierTxt = r.tier ? `<div class="mxb-medal">${r.tier.emoji}</div><div><div class="mxb-tier">${esc(r.tier.name)}</div>` : `<div class="mxb-medal off">🌱</div><div><div class="mxb-tier">Chưa có bậc</div>`;
   const prog = r.next
     ? `${bar(r.total - (r.tier ? r.tier.cups : 0), r.next.cups - (r.tier ? r.tier.cups : 0), '#e6a23c')}<div class="mxb-sub">Còn <b>${fmt(r.next.cups - r.total)} ly</b> nữa để lên ${r.next.emoji} ${esc(r.next.name)}</div>`
@@ -12178,12 +12190,14 @@ function staffView(u){
     return `<div class="mxb-perk${cls}"><div class="mxb-perk-h"><b>${p.emoji} ${esc(p.name)}</b><span>${fmt(val)} / ${fmt(p.target)} ${unit}</span></div>${bar(val, p.target, S.state === 'ready' ? '#f59e0b' : '')}<div class="mxb-sub">${perkDesc(p)}</div>${st}</div>`;
   }).join('');
   return `<div class="mxb-hero">${tierTxt}<div class="mxb-sub">Đã bán <b>${fmt(r.total)} ly</b> · làm <b>${Object.keys(r.workDays).length} ngày</b> (tháng này: ${monthDays})</div></div></div>
-    ${prog}<div class="mxb-ladder">${ladder}</div>${perks ? `<div class="mxb-h3">🎯 Chỉ tiêu thưởng</div>${perks}` : ''}`;
+    ${monthReviewLine}${prog}<div class="mxb-ladder">${ladder}</div>${perks ? `<div class="mxb-h3">🎯 Chỉ tiêu thưởng</div>${perks}` : ''}`;
 }
 function ownerOverview(){
   const s = B.sys, today = getShiftDayStr();
   const rows = (DATA.users || []).map(u => {
     const r = compute(u);
+    const monthReviewStats = getStaffReviewStats(u, today.slice(0,7));
+    const monthReviewLine = `<div style="font-size:11.5px;color:#9a6700;margin-top:3px;">⭐ Đánh giá khách tháng này: <b>${monthReviewStats.count ? reviewStars(monthReviewStats.average)+' '+monthReviewStats.average.toFixed(1)+'/5 · '+monthReviewStats.count+' đánh giá' : 'Chưa có đánh giá'}</b></div>`;
     const chips = s.perks.filter(p => p.enabled).map(p => {
       const S = perkState(u, p); let tag, btn = '', c = '';
       if(S.state === 'revoked'){ tag = '⛔ thu hồi'; btn = `<button type="button" class="btn ghost small" onclick="mxbRevoke('${u.id}','${p.id}',false)">Khôi phục</button>`; }
@@ -12194,7 +12208,7 @@ function ownerOverview(){
       return `<span class="mxb-ochip${c}">${p.emoji} ${esc(p.name)}: <b>${tag}</b> ${btn}</span>`;
     }).join('');
     return `<div class="mxb-orow"><div class="mxb-oname">${u.emoji || '👤'} ${esc(getFormattedUserDisplayName(u))}</div>
-      <div class="mxb-oinfo">${r.tier ? r.tier.emoji + ' ' + esc(r.tier.name) : '🌱 Chưa có bậc'} · <b>${fmt(r.total)}</b> ly · <b>${Object.keys(r.workDays).length}</b> ngày làm</div>${chips ? `<div class="mxb-ochips">${chips}</div>` : ''}</div>`;
+      <div class="mxb-oinfo">${r.tier ? r.tier.emoji + ' ' + esc(r.tier.name) : '🌱 Chưa có bậc'} · <b>${fmt(r.total)}</b> ly · <b>${Object.keys(r.workDays).length}</b> ngày làm</div>${monthReviewLine}${chips ? `<div class="mxb-ochips">${chips}</div>` : ''}</div>`;
   }).join('');
   return `<div class="mxb-h3">👥 Tiến độ từng nhân viên (cộng cả 2 quán)</div>${rows || '<div class="mxb-sub">Chưa có nhân viên.</div>'}`;
 }
