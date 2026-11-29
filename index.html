@@ -2421,6 +2421,11 @@ html.lite .header-lite-hint{display:inline!important;}
       </div>
       <div id="handover-info" style="margin-top:10px; font-size:13px; background:#fff8e1; border:1.5px dashed var(--accent); border-radius:10px; padding:8px 12px;"></div>
     </div>
+    <div class="card" id="staff-review-qr-card" style="border:2px solid #f0d18b; background:#fffaf0;">
+      <h2 style="margin:0 0 6px; color:#805400;">⭐ QR Đánh Giá Nhân Viên</h2>
+      <p style="font-size:12px; color:var(--muted); margin:0 0 12px;">Khách quét mã sẽ mở thẳng biểu mẫu đánh giá đúng nhân viên. Nhân viên chỉ thấy QR của mình; Chủ quán thấy toàn bộ mã QR.</p>
+      <div id="staff-review-qr-list" style="display:flex; flex-wrap:wrap; gap:10px;"></div>
+    </div>
 <div class="card owner-only" id="checkout-formula-card" style="border:2.5px solid #e67e22; background:#fffdf8;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
         <h2 style="margin:0; color:#c2410c;">🧮 Cấu Hình Công Thức Kiểm Kê Quỹ (Chỉ Owner)</h2>
@@ -3198,6 +3203,42 @@ function renderShopRatingBadge(){
 function getServiceReviewSeen(){ try{return JSON.parse(localStorage.getItem('mx_seen_service_quality_reviews')||'{}')||{};}catch(e){return {};} }
 function markServiceReviewSeen(id){ if(!id)return; const seen=getServiceReviewSeen(); seen[id]=1; try{localStorage.setItem('mx_seen_service_quality_reviews',JSON.stringify(seen));}catch(e){} }
 function serviceReviewNotification(r){ const score=getRestaurantReviewScore(r); return {id:'service_review_'+String(r.id||''), reviewId:String(r.id||''), createdAt:serviceReviewTimestamp(r), type:'service-review', message:`⭐ Đánh giá chất lượng quán: ${score.toFixed(1)}/5 · ${r.reviewerName||'Khách hàng'}`, time:serviceReviewDate(r), read:!!getServiceReviewSeen()[String(r.id||'')]}; }
+function getStaffReviewSeen(){ const uid=CURRENT_USER&&CURRENT_USER.id||'guest'; try{return JSON.parse(localStorage.getItem('mx_seen_staff_service_reviews_'+uid)||'{}')||{};}catch(e){return {};} }
+function markStaffServiceReviewSeen(reviewId){ if(!reviewId)return; const seen=getStaffReviewSeen(); seen[String(reviewId)]=1; try{localStorage.setItem('mx_seen_staff_service_reviews_'+(CURRENT_USER&&CURRENT_USER.id||'guest'),JSON.stringify(seen));}catch(e){} }
+function staffServiceReviewNotification(r, user){
+  const score=Number(r&&r.staffRating)||0, seen=getStaffReviewSeen();
+  const staffName=user?getFormattedUserDisplayName(user):(r&&r.staff)||'Nhân viên';
+  return {id:'staff_review_'+String(r&&r.id||''),reviewId:String(r&&r.id||''),createdAt:serviceReviewTimestamp(r),type:'staff-service-review',message:`⭐ ${CURRENT_USER&&CURRENT_USER.role==='staff'?'Khách hàng đánh giá bạn':'Đánh giá nhân viên '+staffName}: ${score}/5 · ${r&&r.reviewerName||'Khách hàng'}${r&&r.note?' · '+r.note:''}`,time:serviceReviewDate(r),read:!!seen[String(r&&r.id||'')]};
+}
+function getVisibleStaffReviewNotifications(){
+  if(!CURRENT_USER)return [];
+  if(CURRENT_USER.role==='staff')return getStaffServiceReviews(CURRENT_USER).map(r=>staffServiceReviewNotification(r,CURRENT_USER));
+  if(CURRENT_USER.role==='owner')return SERVICE_REVIEWS.filter(r=>r&&r.type==='staff').map(r=>{const u=(DATA&&DATA.users||[]).find(x=>String(x.id)===String(r.staffId));return staffServiceReviewNotification(r,u);});
+  return [];
+}
+let _serviceReviewsInitialized=false, _serviceReviewKnownIds=new Set();
+function notifyCurrentStaffOfReview(r){
+  if(!CURRENT_USER||CURRENT_USER.role!=='staff'||!getStaffServiceReviews(CURRENT_USER).some(x=>String(x.id)===String(r&&r.id)))return;
+  const score=Number(r.staffRating)||0, msg=`Khách ${r.reviewerName||'hàng'} vừa đánh giá bạn ${score}/5 sao.`;
+  try{showToast('⭐ <b>Bạn vừa có đánh giá mới</b><br>'+escapeHtml(msg));}catch(e){}
+  try{if(document.hidden&&'Notification'in window&&Notification.permission==='granted')new Notification('⭐ Bạn vừa có đánh giá mới',{body:msg,icon:'./favicon.ico'});}catch(e){}
+}
+function staffReviewQrUrl(user){ const base='https://huyho1507.github.io/index.html/'; return base+'?reviewStaff='+encodeURIComponent(String(user&&user.id||'')); }
+function staffReviewQrDomId(user){ return 'staff-review-qr-'+String(user&&user.id||'').replace(/[^a-zA-Z0-9_-]/g,'_'); }
+function renderStaffReviewQrCards(){
+  const card=document.getElementById('staff-review-qr-card'), wrap=document.getElementById('staff-review-qr-list');
+  if(!card||!wrap)return;
+  if(!CURRENT_USER||!DATA){card.style.display='none';return;}
+  card.style.display='block';
+  let users=(DATA.users||[]).filter(u=>u&&u.id);
+  if(CURRENT_USER.role==='staff')users=users.filter(u=>String(u.id)===String(CURRENT_USER.id));
+  if(!users.length){wrap.innerHTML='<div style="font-size:12px;color:var(--muted);">Chưa tìm thấy nhân viên đang đăng nhập trong danh sách.</div>';return;}
+  wrap.innerHTML=users.map(u=>{const id=String(u.id), name=getFormattedUserDisplayName(u), link=staffReviewQrUrl(u), qrId=staffReviewQrDomId(u);return `<div style="flex:0 1 220px;min-width:200px;padding:12px;border:1.5px solid #f0d18b;border-radius:14px;background:#fff;text-align:center;"><div style="font-weight:900;margin-bottom:7px;">${escapeHtml(u.emoji||'👤')} ${escapeHtml(name)}</div><div id="${qrId}" data-qr-url="${escapeHtml(link)}" style="width:180px;height:180px;margin:0 auto 8px;display:flex;align-items:center;justify-content:center;background:#fff;"><span style="font-size:11px;color:var(--muted);">Đang tạo mã QR…</span></div><div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;"><button type="button" class="btn small ghost" onclick="copyStaffReviewLink('${encodeURIComponent(id)}')">🔗 Sao chép link</button><button type="button" class="btn small success" onclick="downloadStaffReviewQr('${encodeURIComponent(id)}')">⬇ Tải QR</button></div></div>`;}).join('');
+  const draw=function(){users.forEach(u=>{const box=document.getElementById(staffReviewQrDomId(u));if(!box||box.dataset.drawn===box.dataset.qrUrl)return;box.innerHTML='';try{new QRCode(box,{text:box.dataset.qrUrl,width:180,height:180,correctLevel:QRCode.CorrectLevel.M});box.dataset.drawn=box.dataset.qrUrl;}catch(e){box.innerHTML='<span style="font-size:11px;color:var(--bad);">Không tạo được QR. Tải lại trang.</span>';}});};
+  if(window.QRCode)draw();else if(window.meoxamLoadLib)window.meoxamLoadLib('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js',()=>window.QRCode).then(draw).catch(()=>{users.forEach(u=>{const box=document.getElementById(staffReviewQrDomId(u));if(box)box.innerHTML='<img alt="QR đánh giá" width="180" height="180" src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data='+encodeURIComponent(box.dataset.qrUrl)+'">';});});
+}
+function copyStaffReviewLink(encodedId){let id='';try{id=decodeURIComponent(String(encodedId||''));}catch(e){id=String(encodedId||'');}const u=(DATA&&DATA.users||[]).find(x=>String(x.id)===id);if(!u)return;const link=staffReviewQrUrl(u);if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(link).then(()=>showToast('✅ Đã sao chép link đánh giá của '+escapeHtml(getFormattedUserDisplayName(u)))).catch(()=>prompt('Sao chép link này:',link));else prompt('Sao chép link này:',link);}
+function downloadStaffReviewQr(encodedId){let id='';try{id=decodeURIComponent(String(encodedId||''));}catch(e){id=String(encodedId||'');}const u=(DATA&&DATA.users||[]).find(x=>String(x.id)===id);if(!u)return;const box=document.getElementById(staffReviewQrDomId(u));if(!box){showToast('QR chưa sẵn sàng, vui lòng thử lại.');return;}let href='';const canvas=box.querySelector('canvas');const img=box.querySelector('img');try{href=canvas?canvas.toDataURL('image/png'):(img?img.src:'');}catch(e){}if(!href){showToast('QR chưa sẵn sàng, vui lòng thử lại.');return;}const a=document.createElement('a');a.href=href;a.download='QR-danh-gia-'+String(u.alias||u.name||u.id).replace(/[^a-z0-9_-]/gi,'-')+'.png';document.body.appendChild(a);a.click();a.remove();}
 function openServiceReviewDetail(reviewId){
   const r=SERVICE_REVIEWS.find(x=>String(x.id||'')===String(reviewId)); if(!r) return;
   const isStaff=r.type==='staff', score=isStaff ? Number(r.staffRating)||0 : getRestaurantReviewScore(r);
@@ -3231,8 +3272,13 @@ function initServiceReviewsListener(){
   if(!useFirebase||!db||_serviceReviewsListenerRef) return;
   _serviceReviewsListenerRef=db.ref('meoxam_data/serviceReviews');
   _serviceReviewsListenerRef.on('value',snap=>{
-    SERVICE_REVIEWS=reviewsAsArray(snap.val());
+    const nextReviews=reviewsAsArray(snap.val());
+    const nextIds=new Set(nextReviews.map(r=>String(r&&r.id||'' )).filter(Boolean));
+    const newReviews=_serviceReviewsInitialized?nextReviews.filter(r=>r&&r.id&&!_serviceReviewKnownIds.has(String(r.id))):[];
+    SERVICE_REVIEWS=nextReviews;
+    _serviceReviewKnownIds=nextIds; _serviceReviewsInitialized=true;
     renderShopRatingBadge(); renderNotifications();
+    newReviews.forEach(notifyCurrentStaffOfReview);
     try{const tab=document.querySelector('nav.tabs button.active'); if(tab&&tab.dataset.tab==='shift') renderShiftTab(); if(tab&&tab.dataset.tab==='settings') renderSettingsTab();}catch(e){}
     try{if(typeof bRender==='function') bRender();}catch(e){}
     try{staffChatRefreshSoon();}catch(e){}
@@ -4875,7 +4921,7 @@ function applyRolePermissions(){
   document.getElementById('role-subtitle').textContent = (isOwner ? 'Quyền Chủ Quán — Quản lý toàn diện' : 'Quyền Nhân Viên — Order, Chấm công & Đổi PIN') + ' | 🏪 ' + CURRENT_SHOP_NAME; try{ mxShopBadge(); }catch(e){}
   document.querySelectorAll('.owner-only').forEach(el=>{ el.style.display = isOwner ? 'block' : 'none'; });
   const bellContainer = document.getElementById('noti-bell-container');
-  if (bellContainer) bellContainer.style.display = isOwner ? 'inline-block' : 'none';
+  if (bellContainer) bellContainer.style.display = CURRENT_USER ? 'inline-block' : 'none';
   renderHeaderMoneyBadge();
   document.getElementById('clock-in-box').style.display = 'block';
   document.getElementById('shift-current-staff').textContent = CURRENT_USER.name;
@@ -7897,6 +7943,7 @@ function renderKpiUi(){
 }
 function renderShiftTab(){
   const isOwner = CURRENT_USER && CURRENT_USER.role === 'owner';
+  try{renderStaffReviewQrCards();}catch(e){console.warn('Không vẽ được QR đánh giá:',e);}
   const year = currentCalendarDate.getFullYear(), month = currentCalendarDate.getMonth();
   document.getElementById('calendar-month-title').textContent = `Tháng ${month + 1} / ${year}`;
   const ratesContainer = document.getElementById('staff-hourly-rates-container');
@@ -8723,9 +8770,11 @@ function deleteInventoryLog(logId){
 
 function renderNotifications() {
   renderShopRatingBadge();
-  const localNotis = (DATA && DATA.notifications) || [];
-  const qualityNotis = getShopServiceReviews().map(serviceReviewNotification);
-  const allNotis = localNotis.concat(qualityNotis).sort((a,b)=>{const ta=serviceReviewTimestamp(a)||Date.parse(a.time||'')||0, tb=serviceReviewTimestamp(b)||Date.parse(b.time||'')||0; return tb-ta;});
+  const isOwner=!!(CURRENT_USER&&CURRENT_USER.role==='owner');
+  const localNotis = isOwner ? ((DATA && DATA.notifications) || []) : [];
+  const qualityNotis = isOwner ? getShopServiceReviews().map(serviceReviewNotification) : [];
+  const staffReviewNotis = getVisibleStaffReviewNotifications();
+  const allNotis = localNotis.concat(qualityNotis,staffReviewNotis).sort((a,b)=>{const ta=serviceReviewTimestamp(a)||Date.parse(a.time||'')||0, tb=serviceReviewTimestamp(b)||Date.parse(b.time||'')||0; return tb-ta;});
   const unreadNotis = allNotis.filter(n => !n.read);
   const badgeEl = document.getElementById('noti-badge-count');
   if (badgeEl) { if (unreadNotis.length > 0) { badgeEl.textContent = unreadNotis.length; badgeEl.style.display = 'inline-block'; } else badgeEl.style.display = 'none'; }
@@ -8762,7 +8811,13 @@ function fitNotiDropdown() {
 }
 window.addEventListener('resize', () => { const m = document.getElementById('noti-dropdown-menu'); if (m && m.style.display === 'flex') fitNotiDropdown(); });
 document.addEventListener('click', (e) => { const container = document.getElementById('noti-bell-container'); const menu = document.getElementById('noti-dropdown-menu'); if (container && menu && !container.contains(e.target)) menu.style.display = 'none'; });
-function markAllNotificationsAsRead() { if (!DATA || !DATA.notifications) return; DATA.notifications.forEach(n => n.read = true); getShopServiceReviews().forEach(r => markServiceReviewSeen(r.id)); saveDataDirect(); renderNotifications(); }
+function markAllNotificationsAsRead() {
+  if(CURRENT_USER&&CURRENT_USER.role==='owner'&&DATA&&DATA.notifications)DATA.notifications.forEach(n=>n.read=true);
+  if(CURRENT_USER&&CURRENT_USER.role==='owner')getShopServiceReviews().forEach(r=>markServiceReviewSeen(r.id));
+  getVisibleStaffReviewNotifications().forEach(n=>markStaffServiceReviewSeen(n.reviewId));
+  if(CURRENT_USER&&CURRENT_USER.role==='owner')saveDataDirect();
+  renderNotifications();
+}
 /* Cuộn tới đúng mục của thông báo, mở nhóm ngày đang thu gọn và nháy sáng */
 function meoxamJumpTo(elId, scope, tries){
   tries = tries || 0;
@@ -8833,10 +8888,11 @@ function openAttendanceNotificationDetail(noti, attId){
   showInfoModal(rec.type === 'Vào ca làm' ? '🟢 Chi tiết vào ca' : '🔴 Chi tiết ra ca / quỹ', `${message}${desc}<div style="background:var(--soft); border-radius:10px; padding:8px 12px;">${items.join('')}</div><div style="font-size:11px; color:var(--muted); margin-top:8px;">Đã mở nhật ký chấm công đúng ngày ${escapeHtml(day || '')}; đóng cửa sổ này để xem dòng được đánh dấu.</div>`);
 }
 function clickNotificationItem(notiId, ingName) {
-  if (!DATA || !DATA.notifications) return;
-  const noti = (DATA.notifications || []).find(n => n.id === notiId) || getShopServiceReviews().map(serviceReviewNotification).find(n => n.id === notiId);
-  if(noti && noti.type === 'service-review'){
-    markServiceReviewSeen(noti.reviewId); renderNotifications();
+  if (!DATA) return;
+  const noti = ((CURRENT_USER&&CURRENT_USER.role==='owner'&&DATA.notifications) || []).find(n => n.id === notiId) || getShopServiceReviews().map(serviceReviewNotification).find(n => n.id === notiId) || getVisibleStaffReviewNotifications().find(n => n.id === notiId);
+  if(noti && (noti.type === 'service-review' || noti.type === 'staff-service-review')){
+    if(noti.type==='service-review')markServiceReviewSeen(noti.reviewId); else markStaffServiceReviewSeen(noti.reviewId);
+    renderNotifications();
     document.getElementById('noti-dropdown-menu').style.display = 'none';
     openServiceReviewDetail(noti.reviewId); return;
   }
