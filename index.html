@@ -3186,7 +3186,8 @@ function getStaffServiceReviews(user){
   return SERVICE_REVIEWS.filter(r => r && r.type === 'staff' && (String(r.staffId||'') === String(user.id||'') || (!r.staffId && names.includes(normalizedReviewName(r.staff)))));
 }
 function serviceReviewMonthKey(r){ const ts=serviceReviewTimestamp(r); if(!ts) return ''; const d=new Date(ts+7*3600000); return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0'); }
-function getStaffReviewStats(user, monthPrefix){ const reviews=getStaffServiceReviews(user).filter(r=>!monthPrefix || serviceReviewMonthKey(r)===monthPrefix), sum=reviews.reduce((a,r)=>a+(Number(r.staffRating)||0),0); return {count:reviews.length, average:reviews.length ? sum/reviews.length : 0}; }
+function serviceReviewDateKey(r){ const ts=serviceReviewTimestamp(r); if(!ts) return ''; return new Date(ts+7*3600000).toISOString().slice(0,10); }
+function getStaffReviewStats(user, monthPrefix){ const reviews=getStaffServiceReviews(user).filter(r=>!monthPrefix || serviceReviewMonthKey(r)===monthPrefix), sum=reviews.reduce((a,r)=>a+(Number(r.staffRating)||0),0); return {count:reviews.length, total:sum, average:reviews.length ? sum/reviews.length : 0}; }
 function getShopServiceReviews(){ return SERVICE_REVIEWS.filter(r => r && r.type === 'service'); }
 function getRestaurantReviewScore(r){ const vals=[Number(r && (r.waterQualityRating || r.attitudeRating)),Number(r && (r.satisfactionRating || r.cleanlinessRating))].filter(n=>Number.isFinite(n)&&n>0&&n<=5); return vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : 0; }
 function getShopReviewStats(){ const reviews=getShopServiceReviews(), vals=reviews.map(getRestaurantReviewScore).filter(n=>n>0); return {count:vals.length, average:vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : 0}; }
@@ -7934,7 +7935,7 @@ function renderShiftTab(){
     const netPay = (actual.actualPay - (actual.totalDeduction || 0)) > 0 ? (actual.actualPay - (actual.totalDeduction || 0)) : 0;
     const nameStr = getFormattedUserDisplayName(u);
     const monthReviewStats = getStaffReviewStats(u, monthStrPrefix);
-    const monthReviewLine = `<div style="font-size:12px;color:#9a6700;margin:4px 0;">⭐ Đánh giá khách tháng này: <b>${monthReviewStats.count ? reviewStars(monthReviewStats.average)+' '+monthReviewStats.average.toFixed(1)+'/5 · '+monthReviewStats.count+' đánh giá' : 'Chưa có đánh giá'}</b></div>`;
+    const monthReviewLine = `<div style="font-size:12px;color:#9a6700;margin:4px 0;">⭐ Đánh giá khách tháng này: <b>${monthReviewStats.count ? reviewStars(monthReviewStats.average)+' '+monthReviewStats.average.toFixed(1)+'/5 · tổng '+fmt(monthReviewStats.total)+' sao · '+monthReviewStats.count+' đánh giá' : 'Chưa có đánh giá'}</b></div>`;
     const kpiLine = (actual.kpiDays > 0) ? `<div style="font-size:12px; color:#b7791f; margin-bottom:4px;">🎯 KPI: đạt <b>${actual.kpiDays} ngày</b> (+${fmt(Math.round(actual.kpiBonus))}đ)</div>` : '';
     if (isOwner) {
       summaryHtml += `
@@ -11943,7 +11944,7 @@ function normSys(v){
     .filter(t => t.name).sort((a, b) => a.cups - b.cups);
   const perks = (configured ? ordersToArray(v.perks) : DEF_PERKS).map(p => ({
     id: p.id || uid('perk'), emoji: p.emoji || '🏅', name: String(p.name || ''),
-    type: p.type === 'days' ? 'days' : 'cups', target: Math.max(1, Math.round(num(p.target, 1))), bonus: Math.max(0, Math.round(num(p.bonus))),
+    type: p.type === 'days' ? 'days' : (p.type === 'stars' ? 'stars' : 'cups'), target: Math.max(1, Math.round(num(p.target, 1))), bonus: Math.max(0, Math.round(num(p.bonus))),
     forever: p.forever === undefined ? true : !!p.forever,
     days: Math.max(1, Math.round(num(p.days, 30))), countFrom: p.countFrom || '', since: p.since || '', enabled: !!p.enabled
   })).filter(p => p.name);
@@ -12007,11 +12008,20 @@ function compute(u){
   for(let i = 0; i < tiers.length; i++){ if(total < tiers[i].cups){ next = tiers[i]; break; } }
   return (c.u[u.id] = { total, dayCups, workDays, tier, next });
 }
-function reach(res, p, from2){
+function reach(res, p, from2, user){
   let from = p.countFrom || ''; if(from2 && from2 > from) from = from2;
   if(p.type === 'days'){
     const ds = Object.keys(res.workDays).filter(d => !from || d >= from).sort();
     return { value: ds.length, at: ds.length >= p.target ? ds[p.target - 1] : null };
+  }
+  if(p.type === 'stars'){
+    if(p.since && p.since > from) from = p.since;
+    const month = getShiftDayStr().slice(0, 7);
+    const reviews = getStaffServiceReviews(user).filter(r => serviceReviewMonthKey(r) === month && (!from || serviceReviewDateKey(r) >= from));
+    const total = reviews.reduce((sum, r) => sum + (Number(r.staffRating) || 0), 0);
+    let cum = 0, at = null;
+    reviews.sort((a,b) => serviceReviewTimestamp(a)-serviceReviewTimestamp(b)).forEach(r => { cum += Number(r.staffRating) || 0; if(at === null && cum >= p.target) at = serviceReviewDateKey(r); });
+    return { value: total, at };
   }
   const ds = Object.keys(res.dayCups).filter(d => !from || d >= from).sort();
   let cum = 0, at = null;
@@ -12036,7 +12046,7 @@ function daysLeft(until, today){ return Math.max(0, Math.round((Date.parse(until
 /* state: revoked | active | expired | ready (đủ chỉ tiêu, chờ bấm Áp dụng) | progress */
 function perkState(u, p){
   const rec = recOf(u, p), today = getShiftDayStr();
-  const rv = reach(compute(u), p, (rec && rec.from) || '');
+  const rv = reach(compute(u), p, (rec && rec.from) || '', u);
   let state = 'progress';
   if(rec && rec.revoked) state = 'revoked';
   else if(rec && rec.start) state = (rec.until && today > rec.until) ? 'expired' : 'active';
@@ -12151,7 +12161,7 @@ window.mxBadgeSetLine = function(u){
 
 /* --- vẽ thẻ huy hiệu --- */
 function perkDesc(p){
-  const cond = p.type === 'days' ? `làm đủ <b>${fmt(p.target)} ngày</b>` : `bán đủ <b>${fmt(p.target)} ly</b>`;
+  const cond = p.type === 'days' ? `làm đủ <b>${fmt(p.target)} ngày</b>` : (p.type === 'stars' ? `được khách đánh giá đủ <b>${fmt(p.target)} sao trong tháng</b>` : `bán đủ <b>${fmt(p.target)} ly</b>`);
   const from = p.countFrom ? ` (tính từ ${dmy2(p.countFrom)})` : '';
   const dur = p.forever ? 'vĩnh viễn' : `trong ${p.days} ngày`;
   return `${cond}${from} → <b>+${fmt(p.bonus)}đ/giờ</b> ${dur}`;
@@ -12163,14 +12173,14 @@ function staffView(u){
   const s = B.sys, r = compute(u), today = getShiftDayStr();
   const monthDays = Object.keys(r.workDays).filter(d => d.startsWith(today.slice(0, 7))).length;
   const monthReviewStats = getStaffReviewStats(u, today.slice(0,7));
-  const monthReviewLine = `<div class="mxb-sub" style="margin:5px 0 8px;color:#9a6700;font-weight:800;">⭐ Đánh giá phục vụ tháng này: ${monthReviewStats.count ? reviewStars(monthReviewStats.average)+' '+monthReviewStats.average.toFixed(1)+'/5 · '+monthReviewStats.count+' đánh giá' : 'Chưa có đánh giá'}</div>`;
+  const monthReviewLine = `<div class="mxb-sub" style="margin:5px 0 8px;color:#9a6700;font-weight:800;">⭐ Đánh giá phục vụ tháng này: ${monthReviewStats.count ? reviewStars(monthReviewStats.average)+' '+monthReviewStats.average.toFixed(1)+'/5 · tổng '+fmt(monthReviewStats.total)+' sao · '+monthReviewStats.count+' đánh giá' : 'Chưa có đánh giá'}</div>`;
   const tierTxt = r.tier ? `<div class="mxb-medal">${r.tier.emoji}</div><div><div class="mxb-tier">${esc(r.tier.name)}</div>` : `<div class="mxb-medal off">🌱</div><div><div class="mxb-tier">Chưa có bậc</div>`;
   const prog = r.next
     ? `${bar(r.total - (r.tier ? r.tier.cups : 0), r.next.cups - (r.tier ? r.tier.cups : 0), '#e6a23c')}<div class="mxb-sub">Còn <b>${fmt(r.next.cups - r.total)} ly</b> nữa để lên ${r.next.emoji} ${esc(r.next.name)}</div>`
     : (s.tiers.length ? '<div class="mxb-sub">🎉 Bạn đã đạt bậc cao nhất!</div>' : '');
   const ladder = s.tiers.map(t => `<div class="mxb-chip${r.total >= t.cups ? ' on' : ''}"><span>${t.emoji}</span><b>${esc(t.name)}</b><small>${fmt(t.cups)} ly</small></div>`).join('');
   const perks = s.perks.filter(p => p.enabled).map(p => {
-    const S = perkState(u, p), unit = p.type === 'days' ? 'ngày' : 'ly';
+    const S = perkState(u, p), unit = p.type === 'days' ? 'ngày' : (p.type === 'stars' ? 'sao' : 'ly');
     const done = (S.state === 'ready' || S.state === 'active' || S.state === 'expired');
     const val = done ? p.target : Math.min(S.rv.value, p.target);
     let st = '', cls = '';
@@ -12197,14 +12207,14 @@ function ownerOverview(){
   const rows = (DATA.users || []).map(u => {
     const r = compute(u);
     const monthReviewStats = getStaffReviewStats(u, today.slice(0,7));
-    const monthReviewLine = `<div style="font-size:11.5px;color:#9a6700;margin-top:3px;">⭐ Đánh giá khách tháng này: <b>${monthReviewStats.count ? reviewStars(monthReviewStats.average)+' '+monthReviewStats.average.toFixed(1)+'/5 · '+monthReviewStats.count+' đánh giá' : 'Chưa có đánh giá'}</b></div>`;
+    const monthReviewLine = `<div style="font-size:11.5px;color:#9a6700;margin-top:3px;">⭐ Đánh giá khách tháng này: <b>${monthReviewStats.count ? reviewStars(monthReviewStats.average)+' '+monthReviewStats.average.toFixed(1)+'/5 · tổng '+fmt(monthReviewStats.total)+' sao · '+monthReviewStats.count+' đánh giá' : 'Chưa có đánh giá'}</b></div>`;
     const chips = s.perks.filter(p => p.enabled).map(p => {
       const S = perkState(u, p); let tag, btn = '', c = '';
       if(S.state === 'revoked'){ tag = '⛔ thu hồi'; btn = `<button type="button" class="btn ghost small" onclick="mxbRevoke('${u.id}','${p.id}',false)">Khôi phục</button>`; }
       else if(S.state === 'active'){ tag = '✅ đang cộng' + (S.rec.until ? ' đến ' + dmy2(S.rec.until) : ' (vĩnh viễn)'); btn = `<button type="button" class="btn ghost small" onclick="mxbRevoke('${u.id}','${p.id}',true)">Thu hồi</button>`; }
       else if(S.state === 'expired'){ tag = '⌛ hết hạn ' + dmy2(S.rec.until); btn = `<button type="button" class="btn small" onclick="mxbConfirmExpired('${u.id}','${p.id}')">✔ Xác nhận &amp; reset</button>`; }
       else if(S.state === 'ready'){ c = ' ready'; tag = '🌟 đã đạt — chờ áp dụng'; btn = `<button type="button" class="btn success small" onclick="mxbApply('${u.id}','${p.id}')">✨ Áp dụng</button>`; }
-      else tag = `${fmt(Math.min(S.rv.value, p.target))}/${fmt(p.target)}`;
+      else tag = `${fmt(Math.min(S.rv.value, p.target))}/${fmt(p.target)} ${p.type === 'days' ? 'ngày' : (p.type === 'stars' ? 'sao' : 'ly')}`;
       return `<span class="mxb-ochip${c}">${p.emoji} ${esc(p.name)}: <b>${tag}</b> ${btn}</span>`;
     }).join('');
     return `<div class="mxb-orow"><div class="mxb-oname">${u.emoji || '👤'} ${esc(getFormattedUserDisplayName(u))}</div>
@@ -12218,7 +12228,7 @@ function tierRowHtml(t){
 function perkRowHtml(p){
   return `<div class="mxb-prow" data-kind="perk" data-id="${esc(p.id)}" data-since="${esc(p.since || '')}" data-was="${p.enabled ? 1 : 0}">
     <div class="mxb-prow-1"><label class="mxb-sw"><input type="checkbox" class="mxb-en" ${p.enabled ? 'checked' : ''} onchange="mxbDirty()"> Bật</label><input class="mxb-emo" value="${esc(p.emoji)}" maxlength="4" oninput="mxbDirty()"><input class="mxb-nm" value="${esc(p.name)}" placeholder="Tên chỉ tiêu (vd: Nhân viên chăm chỉ)" oninput="mxbDirty()"><button type="button" class="icon-btn danger" onclick="this.closest('.mxb-prow').remove();mxbDirty()">✕</button></div>
-    <div class="mxb-prow-2"><span>Đạt khi</span><select class="mxb-ty" onchange="mxbDirty()"><option value="cups" ${p.type === 'cups' ? 'selected' : ''}>bán đủ (ly)</option><option value="days" ${p.type === 'days' ? 'selected' : ''}>làm đủ (ngày)</option></select><input class="mxb-nu" inputmode="numeric" value="${p.target}" oninput="mxbDirty()"></div>
+    <div class="mxb-prow-2"><span>Đạt khi</span><select class="mxb-ty" onchange="mxbDirty()"><option value="cups" ${p.type === 'cups' ? 'selected' : ''}>bán đủ (ly)</option><option value="days" ${p.type === 'days' ? 'selected' : ''}>làm đủ (ngày)</option><option value="stars" ${p.type === 'stars' ? 'selected' : ''}>được đánh giá đủ (sao trong tháng)</option></select><input class="mxb-nu" inputmode="numeric" value="${p.target}" oninput="mxbDirty()"></div>
     <div class="mxb-prow-2"><span>Cộng thêm</span><input class="mxb-nu mxb-bo" inputmode="numeric" value="${p.bonus}" oninput="mxbDirty()"><span>đ / giờ, trong</span><select class="mxb-du" onchange="mxbDirty()"><option value="forever" ${p.forever ? 'selected' : ''}>vĩnh viễn</option><option value="days" ${p.forever ? '' : 'selected'}>số ngày…</option></select><input class="mxb-nu mxb-dd" inputmode="numeric" value="${p.days}" style="${p.forever ? 'display:none' : ''}" oninput="mxbDirty()"><span class="mxb-ddl" style="${p.forever ? 'display:none' : ''}">ngày</span></div></div>`;
 }
 function globalFrom(){ const s = B.sys; const p = s && s.perks.find(x => x.countFrom); return p ? p.countFrom : ''; }
@@ -12226,11 +12236,11 @@ function ownerEditor(){
   const s = B.sys;
   return `<div class="mxb-cfg"><div class="mxb-h3">⚙️ Cài đặt huy hiệu (chủ quán)</div>
     <label class="mxb-sw big"><input type="checkbox" id="mxb-enabled" ${s.enabled ? 'checked' : ''} onchange="mxbDirty()"> Bật hệ thống huy hiệu cho nhân viên</label>
-    <div class="mxb-sub">Số ly &amp; số ngày làm được cộng dồn của <b>cả các quán</b>. <b>Bậc</b> chỉ là huy hiệu vinh danh, tự động nâng theo tổng số ly và <b>không ảnh hưởng lương</b>. Tiền thưởng thêm chỉ đến từ <b>chỉ tiêu</b> bên dưới, áp dụng vào giờ làm ở mọi quán.</div>
+    <div class="mxb-sub">Số ly &amp; số ngày làm được cộng dồn của <b>cả các quán</b>. KPI sao là tổng điểm sao khách đánh giá nhân viên phục vụ trong <b>tháng hiện tại</b> (ví dụ mục tiêu 200 sao). <b>Bậc</b> chỉ là huy hiệu vinh danh, tự động nâng theo tổng số ly và <b>không ảnh hưởng lương</b>. Tiền thưởng thêm chỉ đến từ <b>chỉ tiêu</b> bên dưới, áp dụng vào giờ làm ở mọi quán.</div>
     <div class="mxb-h4">🏅 Các bậc huy hiệu (tự nâng theo tổng ly · không ảnh hưởng lương)</div><div id="mxb-tiers">${s.tiers.map(tierRowHtml).join('')}</div>
     <button type="button" class="btn ghost small" onclick="mxbAddTier()">＋ Thêm bậc</button>
     <div class="mxb-h4">🎯 Chỉ tiêu thưởng thêm lương (huy hiệu cộng lương)</div>
-    <div class="mxb-prow-2" style="background:var(--soft);border:1.5px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:8px"><span>📅 Tính từ ngày <b>(chung cho mọi chỉ tiêu)</b></span><input type="date" id="mxb-cf-all" class="mxb-cf" value="${esc(globalFrom())}" onchange="mxbDateShow(this)" style="font-weight:800"><b id="mxb-cf-show" style="color:var(--accent)">${globalFrom() ? '→ ' + dmy2(globalFrom()) : ''}</b><small>(hiển thị ngày/tháng/năm · để trống = tính toàn bộ lịch sử · chỉ tính số ly/ngày từ ngày này trở đi)</small></div>
+    <div class="mxb-prow-2" style="background:var(--soft);border:1.5px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:8px"><span>📅 Tính từ ngày <b>(chung cho mọi chỉ tiêu)</b></span><input type="date" id="mxb-cf-all" class="mxb-cf" value="${esc(globalFrom())}" onchange="mxbDateShow(this)" style="font-weight:800"><b id="mxb-cf-show" style="color:var(--accent)">${globalFrom() ? '→ ' + dmy2(globalFrom()) : ''}</b><small>(hiển thị ngày/tháng/năm · để trống = tính toàn bộ lịch sử ly/ngày; KPI sao luôn chỉ tính trong tháng hiện tại)</small></div>
     <div id="mxb-perks">${s.perks.map(perkRowHtml).join('')}</div>
     <button type="button" class="btn ghost small" onclick="mxbAddPerk()">＋ Thêm chỉ tiêu</button>
     <div class="mxb-sub" style="margin-top:6px">Chỉ tiêu mới bật chỉ cộng tiền <b>từ ngày bạn bấm lưu</b> trở đi (không tính ngược về trước). Cách chạy: nhân viên bán đủ chỉ tiêu → thẻ <b>sáng lên</b> + nút <b>Áp dụng</b>. Bấm áp dụng mới bắt đầu tính thời gian cộng lương (đến hết số ngày đã cài). Hết hạn thì bấm <b>Xác nhận</b> để <b>reset và đếm lại từ đầu</b> chỉ tiêu đó (huy hiệu "vĩnh viễn" không hết hạn). Không muốn cộng nữa → bấm "Thu hồi" ở danh sách nhân viên, hoặc tắt "Bật".</div>
