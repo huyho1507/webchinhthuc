@@ -2421,11 +2421,6 @@ html.lite .header-lite-hint{display:inline!important;}
       </div>
       <div id="handover-info" style="margin-top:10px; font-size:13px; background:#fff8e1; border:1.5px dashed var(--accent); border-radius:10px; padding:8px 12px;"></div>
     </div>
-    <div class="card" id="staff-review-qr-card" style="border:2px solid #f0d18b; background:#fffaf0;">
-      <h2 style="margin:0 0 6px; color:#805400;">⭐ QR Đánh Giá Nhân Viên</h2>
-      <p style="font-size:12px; color:var(--muted); margin:0 0 12px;">Khách quét mã sẽ mở thẳng biểu mẫu đánh giá đúng nhân viên. Nhân viên chỉ thấy QR của mình; Chủ quán thấy toàn bộ mã QR.</p>
-      <div id="staff-review-qr-list" style="display:flex; flex-wrap:wrap; gap:10px;"></div>
-    </div>
 <div class="card owner-only" id="checkout-formula-card" style="border:2.5px solid #e67e22; background:#fffdf8;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
         <h2 style="margin:0; color:#c2410c;">🧮 Cấu Hình Công Thức Kiểm Kê Quỹ (Chỉ Owner)</h2>
@@ -2468,6 +2463,11 @@ html.lite .header-lite-hint{display:inline!important;}
       </div>
       <div id="staff-hourly-rates-container" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 6px;"></div>
       <div style="font-size:11px; color:var(--muted); margin-top:8px;">💡 Ở đây chỉ nhập lương/giờ cơ bản. Tiền thưởng thêm lấy từ Huy hiệu (chỉ tiêu) ở mục 🏅 bên dưới.</div>
+    </details>
+    <details class="card ing-fold" id="staff-review-qr-card" style="border:2px solid #f0d18b; background:#fffaf0;">
+      <summary><h2 style="color:#805400;">⭐ QR Đánh Giá Nhân Viên</h2><span class="ing-fold-arrow"></span></summary>
+      <p style="font-size:12px; color:var(--muted); margin:10px 0 12px;">Khách quét mã sẽ mở thẳng biểu mẫu đánh giá đúng nhân viên. Nhân viên chỉ thấy QR của mình; Chủ quán thấy toàn bộ mã QR.</p>
+      <div id="staff-review-qr-list" style="display:flex; flex-wrap:wrap; gap:10px;"></div>
     </details>
     <div class="card" id="mx-week-card"></div>
     <div class="card" id="mx-mysalary-card" style="display:none;"></div>
