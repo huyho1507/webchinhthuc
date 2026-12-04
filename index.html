@@ -12292,7 +12292,8 @@ html.lite #quick-brew-badge,html.lite #quick-bill-badge,html.lite #quick-clock-b
 #mx-qb-box .qb-go{background:linear-gradient(135deg,#f59a2c,#d4710a)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;flex:1.6}
 
 /* Ô Vào ca / Ra ca: viên thuốc vừa vặn, chấm + chữ căn giữa, đổi màu theo trạng thái */
-#quick-clock-badge{position:static;order:0;box-sizing:border-box!important;display:inline-flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:8px!important;width:max-content!important;min-width:92px!important;max-width:none!important;height:38px!important;min-height:0!important;flex:none!important;padding:0 18px!important;border-radius:999px!important;text-align:center!important;margin-left:6px;overflow:visible!important;background:linear-gradient(160deg,#e6f1ff,#8fbdf5 60%,#4f8fe3)!important;border:2.5px solid #1f5fc4!important;box-shadow:0 3px 10px rgba(31,95,196,.4)!important;z-index:6}
+#quick-clock-badge{position:static;order:0;box-sizing:border-box!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:8px!important;width:max-content!important;min-width:92px!important;max-width:none!important;height:38px!important;min-height:0!important;flex:none!important;padding:0 18px!important;border-radius:999px!important;text-align:center!important;margin-left:6px;overflow:visible!important;background:linear-gradient(160deg,#e6f1ff,#8fbdf5 60%,#4f8fe3)!important;border:2.5px solid #1f5fc4!important;box-shadow:0 3px 10px rgba(31,95,196,.4)!important;z-index:6}
+#quick-clock-badge[style*="display: none"],#quick-clock-badge[style*="display:none"]{display:none!important}
 #quick-clock-badge .qc-icon{display:block;flex:none;width:12px;height:12px;border-radius:50%;background:#22c55e;border:2px solid #fff;box-shadow:0 0 0 1.5px #15803d}
 #quick-clock-badge .qc-text{display:block;font-size:14.5px;font-weight:950;line-height:1;white-space:nowrap;color:#0c2a5c!important;-webkit-text-fill-color:#0c2a5c!important}
 #quick-clock-badge.out{background:linear-gradient(160deg,#fff0ee,#f6a49b 60%,#e2574a)!important;border-color:#b3261e!important;box-shadow:0 3px 10px rgba(179,38,30,.42)!important}
@@ -13334,7 +13335,7 @@ setTimeout(() => { try{ attach(); }catch(e){} }, 3000);
     /* Check in: nhân viên + quản lý (quản lý cũng là role staff); chủ quán không cần */
     if(clk){
       var show=!!(CURRENT_USER&&CURRENT_USER.role==='staff');
-      clk.style.display=show?'flex':'none';
+      clk.style.display=show?'inline-flex':'none';
       if(show){
         var o=$('btn-clock-out'),isIn=!!(o&&o.style.display!=='none');
         clk.classList.toggle('out',isIn);
