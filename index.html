@@ -2231,6 +2231,9 @@ html.lite .header-lite-hint{display:inline!important;}
         <h1 aria-label="Tiệm Trà Mèo Xám"><span class="l1">TIỆM TRÀ</span><span class="l2">MÈO XÁM</span></h1>
         <p id="role-subtitle">Vui lòng đăng nhập</p>
       </div>
+      <div class="quick-z-badge quick-clock-badge" id="quick-clock-badge" style="display:none;" onclick="mxQuickClock()" title="Vào ca / Ra ca nhanh">
+        <span class="qc-icon" id="qc-icon">🟢</span><span class="qc-text" id="qc-text">Vào ca</span>
+      </div>
       <div class="views-badge owner-only" id="menu-views-badge" onclick="openMenuViewsModal()" title="Bấm để xem lịch sử các ngày">
         <div class="vb-title">👀 KHÁCH XEM MÓN</div>
         <div class="money-row"><span>Hôm nay</span><b id="hdr-views-today">0</b></div>
@@ -2307,10 +2310,6 @@ html.lite .header-lite-hint{display:inline!important;}
       <div class="z-quick-title">🧾 BILL NGUYÊN LIỆU</div>
       <div class="z-quick-value" style="font-size:15px;">📸 Chụp bill</div>
       <div class="z-quick-hint">＋ Ghi tiền mua hàng</div>
-    </div>
-    <div class="quick-z-badge quick-clock-badge" id="quick-clock-badge" style="display:none;" onclick="mxQuickClock()" title="Check in / Check out nhanh">
-      <div class="qc-icon" id="qc-icon">🟢</div>
-      <div class="qc-text" id="qc-text">Check in</div>
     </div>
     <div class="quick-z-badge quick-shop-badge owner-only" id="quick-shop-badge" onclick="mxOpenShopSwitch()" title="Bấm để chuyển nhanh giữa các quán">
       <div class="z-quick-title">🏪 CHUYỂN QUÁN NHANH</div>
@@ -12292,6 +12291,24 @@ html.lite #quick-brew-badge,html.lite #quick-bill-badge,html.lite #quick-clock-b
 #mx-qb-box .qb-cancel{background:#dbe7e0!important;color:#16281e!important;-webkit-text-fill-color:#16281e!important}
 #mx-qb-box .qb-go{background:linear-gradient(135deg,#f59a2c,#d4710a)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;flex:1.6}
 
+/* Ô Vào ca / Ra ca: nút nhỏ gọn ở góc trên bên phải đầu trang, đổi màu theo trạng thái */
+#quick-clock-badge{position:static;order:0;min-width:0!important;width:auto!important;max-width:none!important;min-height:0!important;flex:none!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:6px!important;padding:8px 14px!important;border-radius:999px!important;text-align:center!important;margin-left:6px;background:linear-gradient(160deg,#e6f1ff,#8fbdf5 60%,#4f8fe3)!important;border:2.5px solid #1f5fc4!important;box-shadow:0 3px 10px rgba(31,95,196,.4)!important;z-index:6}
+#quick-clock-badge .qc-icon{font-size:15px;line-height:1}
+#quick-clock-badge .qc-text{font-size:14px;font-weight:950;line-height:1;white-space:nowrap;color:#0c2a5c!important;-webkit-text-fill-color:#0c2a5c!important}
+#quick-clock-badge.out{background:linear-gradient(160deg,#fff0ee,#f6a49b 60%,#e2574a)!important;border-color:#b3261e!important;box-shadow:0 3px 10px rgba(179,38,30,.42)!important}
+#quick-clock-badge.out .qc-text{color:#5e0f09!important;-webkit-text-fill-color:#5e0f09!important}
+@media(max-width:760px){#quick-clock-badge{position:absolute!important;top:12px;right:12px;margin:0}}
+#mx-qb-ov{position:fixed;inset:0;z-index:1450;display:none;align-items:center;justify-content:center;background:rgba(15,22,18,.62);padding:14px}
+#mx-qb-box{width:min(400px,100%);background:#fffdf8;border:2px solid #f0b46b;border-radius:22px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.45);color:#2b2118;-webkit-text-fill-color:#2b2118}
+#mx-qb-box h3{margin:0 0 4px;font-size:18px;color:#8a3d00!important;-webkit-text-fill-color:#8a3d00!important}
+#mx-qb-box .qb-sub{font-size:12.5px;font-weight:700;color:#4a3d2c!important;-webkit-text-fill-color:#4a3d2c!important;margin-bottom:12px}
+#mx-qb-box label{display:block;font-size:12.5px;font-weight:800;color:#33281a!important;-webkit-text-fill-color:#33281a!important;margin:10px 0 4px}
+#mx-qb-box input,#mx-qb-box select{width:100%;background:#fff!important;color:#2b2118!important;-webkit-text-fill-color:#2b2118!important;border:2px solid #d9c9ad!important;border-radius:12px;padding:11px;font-size:16px;font-weight:800;font-family:inherit}
+#mx-qb-box .qb-row{display:flex;gap:8px;margin-top:16px}
+#mx-qb-box .qb-row button{flex:1;padding:13px 8px;border-radius:14px;border:0;font-weight:900;font-size:15px;cursor:pointer;font-family:inherit}
+#mx-qb-box .qb-cancel{background:#dbe7e0!important;color:#16281e!important;-webkit-text-fill-color:#16281e!important}
+#mx-qb-box .qb-go{background:linear-gradient(135deg,#f59a2c,#d4710a)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;flex:1.6}
+
 /* Ô Check in / Check out: nằm ngoài cùng bên phải, gọn trong ô, đổi màu theo trạng thái */
 .header-stats>#quick-clock-badge{order:99!important}
 #quick-clock-badge{min-width:84px!important;width:84px!important;max-width:84px!important;flex:0 0 84px!important;padding:6px 4px!important;align-items:center!important;justify-content:center!important;text-align:center!important;gap:4px;background:linear-gradient(160deg,#e6f1ff,#8fbdf5 60%,#4f8fe3)!important;border:2.5px solid #1f5fc4!important;box-shadow:0 4px 12px rgba(31,95,196,.38)!important}
@@ -13304,7 +13321,7 @@ setTimeout(() => { try{ attach(); }catch(e){} }, 3000);
         clk.classList.toggle('out',isIn);
         var ic=$('qc-icon'),tx=$('qc-text');
         if(ic)ic.textContent=isIn?'🔴':'🟢';
-        if(tx)tx.textContent=isIn?'Check out':'Check in';
+        if(tx)tx.textContent=isIn?'Ra ca':'Vào ca';
       }
     }
   }
