@@ -2231,6 +2231,11 @@ html.lite .header-lite-hint{display:inline!important;}
         <h1 aria-label="Tiệm Trà Mèo Xám"><span class="l1">TIỆM TRÀ</span><span class="l2">MÈO XÁM</span></h1>
         <p id="role-subtitle">Vui lòng đăng nhập</p>
       </div>
+      <div class="views-badge owner-only" id="menu-views-badge" onclick="openMenuViewsModal()" title="Bấm để xem lịch sử các ngày">
+        <div class="vb-title">👀 KHÁCH XEM MÓN</div>
+        <div class="money-row"><span>Hôm nay</span><b id="hdr-views-today">0</b></div>
+        <div class="money-row"><input type="date" class="vb-date" id="views-date-input" onclick="event.stopPropagation()" onchange="renderMenuViewsBadge()"><b id="hdr-views-picked">0</b></div>
+      </div>
     </div>
 
     <div class="header-right-area">
@@ -2293,6 +2298,11 @@ html.lite .header-lite-hint{display:inline!important;}
       <div class="z-quick-value" id="hdr-quick-shift" style="font-size:16px;">Hôm nay</div>
       <div class="z-quick-hint">＋ Mở bảng xếp ca hôm nay</div>
     </div>
+    <div class="quick-z-badge quick-brew-badge" id="quick-brew-badge" style="display:none;" onclick="mxBrewOpenPicker()" title="Bấm để chọn trà / trà sữa cần nấu và đếm giờ">
+      <div class="z-quick-title">🍵 ĐẾM GIỜ NẤU TRÀ</div>
+      <div class="z-quick-value" id="hdr-brew-value">Chọn món nấu</div>
+      <div class="z-quick-hint" id="hdr-brew-hint">＋ Bấm để bắt đầu nấu</div>
+    </div>
     <div class="quick-z-badge quick-shop-badge owner-only" id="quick-shop-badge" onclick="mxOpenShopSwitch()" title="Bấm để chuyển nhanh giữa các quán">
       <div class="z-quick-title">🏪 CHUYỂN QUÁN NHANH</div>
       <div class="z-quick-value" id="hdr-shop-name">…</div>
@@ -2308,11 +2318,6 @@ html.lite .header-lite-hint{display:inline!important;}
       <div class="money-row"><span>💵 Tiền mặt</span><b id="hdr-cash-amount">0đ</b></div>
       <div class="money-row"><span>🏦 Tài khoản</span><b id="hdr-bank-amount">0đ</b></div>
       <div class="money-row"><span>🔄 Lưu động</span><b id="hdr-float-amount">0đ</b></div>
-    </div>
-    <div class="views-badge owner-only" id="menu-views-badge" onclick="openMenuViewsModal()" title="Bấm để xem lịch sử các ngày">
-      <div class="vb-title">👀 KHÁCH XEM MÓN</div>
-      <div class="money-row"><span>Hôm nay</span><b id="hdr-views-today">0</b></div>
-      <div class="money-row"><input type="date" class="vb-date" id="views-date-input" onclick="event.stopPropagation()" onchange="renderMenuViewsBadge()"><b id="hdr-views-picked">0</b></div>
     </div>
     </div>
   </header>
@@ -2510,6 +2515,10 @@ html.lite .header-lite-hint{display:inline!important;}
   </section>
 
   <section class="panel staff-visible" id="tab-ing">
+    <details class="card ing-fold" id="mx-brew-card" style="border-color:#7bcf9b;">
+      <summary><h2 style="color:#1f7a47;">🍵 Đồng Hồ Nấu Trà<span class="mx-shop-tag"></span></h2><span class="ing-fold-arrow"></span></summary>
+      <div id="mx-brew-admin" style="margin-top:8px;"></div>
+    </details>
     <details class="card ing-fold" id="ing-purchase-card" style="border-color:#f5c26b;">
       <summary><h2 style="color:#b45309;">🧾 Tiền Mua Nguyên Liệu<span class="mx-shop-tag"></span></h2><span class="ing-fold-badge" id="ipur-sum-badge"></span><span class="ing-fold-arrow"></span></summary>
       <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; margin-top:8px;">
@@ -3651,6 +3660,7 @@ function saveDataDirect(){
         const changed = {}; let nChanged = 0;
         const attendanceBaseJson = _syncedJson.attendance;
         Object.keys(dataToSave).forEach(function(k){
+            if(k === 'brewLogs' || k === 'brewCfg') return; // nhật ký nấu trà ghi từng mẻ riêng, không ghi đè cả nhánh
             const j = JSON.stringify(dataToSave[k]);
             if(_syncedJson[k] !== j){ changed[k] = dataToSave[k]; nChanged++; if(k !== 'attendance') _syncedJson[k] = j; }
         });
@@ -7931,11 +7941,11 @@ document.getElementById('btn-close-month-payroll').addEventListener('click', ()=
   const payrollSummary = [];
   let totalMonthPayroll = 0;
   (DATA.users || []).forEach(u => {
-    const actual = calculateActualWorkedHoursAndPay(u, monthKey);
+    const actual = mxPayMerged(u, monthKey);
     const net = (actual.actualPay) - (actual.totalDeduction || 0);
     const netPay = net > 0 ? net : 0;
     totalMonthPayroll += netPay;
-    payrollSummary.push({ staffId: u.id, staffName: getFormattedUserDisplayName(u), hourlyRate: u.hourlyRate, kpiDays: actual.kpiDays || 0, kpiBonus: Math.round(actual.kpiBonus || 0), actualHours: actual.actualHours, grossPay: actual.actualPay, totalDeduction: actual.totalDeduction, netPay: netPay });
+    payrollSummary.push({ staffId: u.id, staffName: getFormattedUserDisplayName(u), hourlyRate: u.hourlyRate, kpiDays: actual.kpiDays || 0, kpiBonus: Math.round(actual.kpiBonus || 0), actualHours: actual.actualHours, grossPay: actual.actualPay, totalDeduction: actual.totalDeduction, netPay: netPay, shops: (actual.shops || []).map(x => ({ name: x.name, hours: x.hours, net: x.net })) });
   });
   const nowVN = getVietnamTimeNow();
   const closedRecord = { id: uid('payroll'), monthKey, title: `Tháng ${month} / ${year}`, closedAt: `${String(nowVN.getHours()).padStart(2,'0')}:${String(nowVN.getMinutes()).padStart(2,'0')} — ${String(nowVN.getDate()).padStart(2,'0')}/${String(nowVN.getMonth()+1).padStart(2,'0')}/${nowVN.getFullYear()}`, totalPayroll: totalMonthPayroll, details: payrollSummary };
@@ -8138,8 +8148,73 @@ function mxToggleManagerAppointment(encodedId){
   renderShiftTab();
   try{showToast(idx>=0?'Đã thu hồi quyền quản lý tại quán này.':'✅ Đã bổ nhiệm quản lý tại '+escapeHtml(CURRENT_SHOP_NAME)+'.');}catch(e){}
 }
+
+/* ===== GỘP LƯƠNG NHIỀU QUÁN: cộng giờ làm / phạt / phân công của cùng 1 người ở mọi quán ===== */
+const MX_PAY = { cache: {}, t: 0, loading: false, forShop: null, sig: '' };
+function mxPayArr(v){ return Array.isArray(v) ? v.filter(Boolean) : (v && typeof v === 'object' ? Object.keys(v).map(k => v[k]).filter(Boolean) : []); }
+function mxPayOtherShops(){ return (SHOP_LIST || []).filter(s => s && s.id !== CURRENT_SHOP_ID); }
+function mxPayEnsure(force){
+  if(!(useFirebase && db) || !CURRENT_USER || mxPayOtherShops().length === 0) return;
+  if(MX_PAY.forShop !== CURRENT_SHOP_ID){ MX_PAY.forShop = CURRENT_SHOP_ID; MX_PAY.t = 0; }
+  const now = Date.now();
+  if(MX_PAY.loading || (!force && now - MX_PAY.t < 60000)) return;
+  MX_PAY.loading = true; MX_PAY.t = now;
+  const shopId = CURRENT_SHOP_ID, others = mxPayOtherShops();
+  Promise.all(others.map(s => Promise.all(['attendance','monthlySchedules','users'].map(k => db.ref(shopDataPath(s.id) + '/' + k).once('value').then(sn => mxPayArr(sn.val())))).then(r => {
+    MX_PAY.cache[s.id] = { attendance: r[0], monthlySchedules: r[1], users: r[2], ok: true };
+  }).catch(() => { MX_PAY.cache[s.id] = MX_PAY.cache[s.id] || { attendance: [], monthlySchedules: [], users: [], ok: false }; MX_PAY.cache[s.id].ok = false; }))).then(() => {
+    MX_PAY.loading = false;
+    if(shopId !== CURRENT_SHOP_ID) return;
+    const sig = JSON.stringify(others.map(s => { const c = MX_PAY.cache[s.id] || {}; return [s.id, (c.attendance||[]).length, (c.monthlySchedules||[]).length, (c.users||[]).length, !!c.ok]; }));
+    const first = MX_PAY.sig === '';
+    if(sig !== MX_PAY.sig){ MX_PAY.sig = sig; const p = document.getElementById('tab-shift'); if(p && p.classList.contains('active')){ try{ renderShiftTab(); }catch(e){} } }
+    else if(first){ MX_PAY.sig = sig; }
+  });
+}
+function mxPayCounterpart(u, sd){
+  const us = sd.users || [];
+  let c = us.find(x => x && String(x.id) === String(u.id));
+  if(!c){ const names = staffIdentityNames(u); c = us.find(x => x && staffIdentityNames(x).some(n => staffNameMatchesCandidates(n, names))); }
+  return c || u;
+}
+function mxPayMerged(u, month){
+  const base = calculateActualWorkedHoursAndPay(u, month);
+  const nm = (typeof mxShort === 'function') ? mxShort(CURRENT_SHOP_NAME) : CURRENT_SHOP_NAME;
+  const res = { actualHours: base.actualHours, actualPay: base.actualPay, totalDeduction: base.totalDeduction || 0, kpiDays: base.kpiDays, kpiBonus: base.kpiBonus, badgeBonus: base.badgeBonus || 0, schedOther: 0, schedOtherPay: 0, loading: false, failed: false, merged: false,
+    shops: [{ id: CURRENT_SHOP_ID, name: nm, hours: base.actualHours, net: Math.max(0, base.actualPay - (base.totalDeduction || 0)) }] };
+  let hoursSum = base.actualHours;
+  mxPayOtherShops().forEach(s => {
+    const sd = MX_PAY.cache[s.id];
+    if(!sd){ res.loading = true; return; }
+    if(sd.ok === false) res.failed = true;
+    const cu = mxPayCounterpart(u, sd), bak = DATA;
+    let o;
+    try{
+      DATA = Object.assign({}, bak, { attendance: sd.attendance, monthlySchedules: sd.monthlySchedules });
+      o = calculateActualWorkedHoursAndPay(cu, month);
+    } finally { DATA = bak; }
+    const names = staffIdentityNames(cu);
+    let sh = 0;
+    (sd.monthlySchedules || []).forEach(x => { if(x.date && x.date.startsWith(month) && ((x.staffId && String(x.staffId) === String(cu.id)) || (!x.staffId && staffNameMatchesCandidates(x.name, names)))) sh += parseFloat(x.hours) || 0; });
+    (sd.attendance || []).forEach(a => { if(a.dateStr && a.dateStr.startsWith(month) && a.manualHours && ((a.staffId && String(a.staffId) === String(cu.id)) || (!a.staffId && staffNameMatchesCandidates(a.staffName, names)))) sh += a.manualHours; });
+    res.schedOther += sh; res.schedOtherPay += sh * (Number(cu.hourlyRate) || 25000);
+    hoursSum += o.actualHours;
+    res.actualPay += o.actualPay; res.totalDeduction += (o.totalDeduction || 0); res.kpiDays += o.kpiDays || 0; res.kpiBonus += o.kpiBonus || 0; res.badgeBonus += o.badgeBonus || 0;
+    res.shops.push({ id: s.id, name: (typeof mxShort === 'function') ? mxShort(s.name) : s.name, hours: o.actualHours, net: Math.max(0, o.actualPay - (o.totalDeduction || 0)) });
+    res.merged = true;
+  });
+  res.actualHours = Math.round(hoursSum * 10) / 10;
+  return res;
+}
+function mxPayShopLines(actual){
+  if(!actual || (!actual.merged && !actual.loading && !actual.failed)) return '';
+  const parts = (actual.shops || []).map(x => `${escapeHtml(x.name)}: <b>${x.hours}h</b>`).join(' · ');
+  const note = actual.loading ? ' <span style="opacity:.7;">⏳ đang tải quán còn lại…</span>' : (actual.failed ? ' <span style="color:var(--bad);">⚠️ chưa đọc được 1 quán</span>' : '');
+  return `<div style="font-size:11.5px;color:var(--muted);margin-bottom:4px;">🏪 Gộp các quán — ${parts}${note}</div>`;
+}
 function renderShiftTab(){
   const isOwner = isOwnerUser(), isManager = isManagerUser();
+  try{ mxPayEnsure(); }catch(e){ console.warn('Gộp lương lỗi:', e); }
   try{renderStaffReviewQrCards();}catch(e){console.warn('Không vẽ được QR đánh giá:',e);}
   const year = currentCalendarDate.getFullYear(), month = currentCalendarDate.getMonth();
   document.getElementById('calendar-month-title').textContent = `Tháng ${month + 1} / ${year}`;
@@ -8175,7 +8250,7 @@ function renderShiftTab(){
   const displayStaffList = (isOwner || isManager) ? staffKeys : staffKeys.filter(id => id === CURRENT_USER.id);
   displayStaffList.forEach(id => {
     const item = staffSummaryMap[id], u = item.userObj, rate = u.hourlyRate;
-    const actual = calculateActualWorkedHoursAndPay(u, monthStrPrefix);
+    const actual = mxPayMerged(u, monthStrPrefix);
     const netPay = (actual.actualPay - (actual.totalDeduction || 0)) > 0 ? (actual.actualPay - (actual.totalDeduction || 0)) : 0;
     const nameStr = getFormattedUserDisplayName(u);
     const monthReviewStats = getStaffReviewStats(u, monthStrPrefix);
@@ -8186,8 +8261,8 @@ function renderShiftTab(){
         <div style="background:#fffdf8; border:1.5px solid var(--line); border-radius:12px; padding:12px;">
           <div style="font-weight:800; font-size:13.5px; margin-bottom:6px;"><button type="button" onclick="openStaffReviewDetail('${encodeURIComponent(String(u.id||''))}')" style="border:0;background:transparent;color:inherit;font:inherit;padding:0;cursor:pointer;text-align:left;">${u.emoji || '👤'} ${escapeHtml(nameStr)} <span style="font-size:11px; color:var(--muted); font-weight:normal;">(${fmt(rate)}đ/h)</span></button> </div>
           ${monthReviewLine}
-          <div style="font-size:12px; color:var(--muted); margin-bottom:2px;">📅 Phân công: <b>${item.scheduledHours}h</b> (${fmt(item.scheduledHours * rate)}đ)</div>
-          <div style="font-size:12px; color:var(--muted); margin-bottom:4px;">⏱️ Thực tế: <b style="color:var(--accent);">${actual.actualHours} giờ</b></div>
+          <div style="font-size:12px; color:var(--muted); margin-bottom:2px;">📅 Phân công: <b>${Math.round((item.scheduledHours + (actual.schedOther||0)) * 10) / 10}h</b> (${fmt(item.scheduledHours * rate + (actual.schedOtherPay||0))}đ)</div>
+          <div style="font-size:12px; color:var(--muted); margin-bottom:4px;">⏱️ Thực tế: <b style="color:var(--accent);">${actual.actualHours} giờ</b></div>${mxPayShopLines(actual)}
           ${kpiLine}${(typeof mxBadgeLine === 'function') ? mxBadgeLine(u, monthStrPrefix, actual) : ''}
           ${actual.totalDeduction > 0 ? `<div style="font-size:12px; color:var(--bad); margin-bottom:4px;">➖ Phạt: <b>-${fmt(actual.totalDeduction)}đ</b></div>` : ''}
           <div style="font-size:13px; color:var(--good); font-weight:800; border-top:1px dashed #dcd5c2; margin-top:4px; padding-top:4px;">💎 Thực lãnh: ${fmt(netPay)}đ</div>
@@ -8197,7 +8272,7 @@ function renderShiftTab(){
         <div style="background:#fffdf8; border:1.5px solid var(--line); border-radius:12px; padding:12px;">
           <div style="font-weight:800; font-size:13.5px; margin-bottom:8px;">${u.emoji || '👤'} ${escapeHtml(nameStr)}</div>
           ${monthReviewLine}
-          <div style="font-size:13px; color:var(--muted); margin-bottom:6px;">⏱️ Thời gian làm: <b style="color:var(--accent); font-size:14px;">${actual.actualHours} giờ</b></div>
+          <div style="font-size:13px; color:var(--muted); margin-bottom:6px;">⏱️ Thời gian làm: <b style="color:var(--accent); font-size:14px;">${actual.actualHours} giờ</b></div>${mxPayShopLines(actual)}
           ${kpiLine}${(typeof mxBadgeLine === 'function') ? mxBadgeLine(u, monthStrPrefix, actual) : ''}
           <div style="font-size:14px; color:var(--good); font-weight:800; border-top:1px dashed #dcd5c2; margin-top:6px; padding-top:6px;">💎 Thực lãnh: ${fmt(netPay)}đ</div>
         </div>`;
@@ -12097,6 +12172,343 @@ function mxWoComplete(id){
 }
 if(typeof renderAppOrdersBox==='function'){ const _ao=renderAppOrdersBox; renderAppOrdersBox=function(){ let r; try{ r=_ao.apply(this,arguments); }catch(e){ console.error(e); } try{ mxWoSharedPanel(); }catch(e){} return r; }; }
 setInterval(mxWoTick,3000); setTimeout(mxWoTick,1200);
+</script>
+
+<style id="mx-views-brand-css">
+/* ô Khách xem món nằm ngay cạnh tên quán ở đầu trang */
+header.top > .brand{flex:1 1 100%;min-width:0;}
+header.top > .brand .titles{flex:1 1 auto;min-width:0;}
+.brand > .views-badge{flex:none;margin-left:auto;min-width:0;padding:5px 9px;border-radius:13px;align-self:flex-start;}
+.brand > .views-badge .vb-title{font-size:10px;white-space:nowrap;}
+.brand > .views-badge .money-row{font-size:11px;gap:8px;}
+.brand > .views-badge .vb-date{max-width:98px;font-size:10.5px;}
+@media(max-width:600px){.brand > .views-badge{padding:4px 7px;}.brand > .views-badge .vb-date{max-width:88px;}header.top .brand{gap:10px;}}
+</style>
+<style id="mx-brew-css">
+.quick-z-badge.quick-brew-badge{background:linear-gradient(135deg,#eafff0,#9be7b5 55%,#4fc47f)!important;border-color:#1f9d57!important;box-shadow:0 4px 12px rgba(31,157,87,.32)!important}
+.quick-brew-badge .z-quick-title{color:#0f5a31!important;border-bottom-color:rgba(15,90,49,.3)!important}
+.quick-brew-badge .z-quick-value{color:#0b4a28!important;font-size:16px;white-space:nowrap}
+.quick-brew-badge .z-quick-hint{color:#0f5a31!important}
+.quick-brew-badge.running{animation:mxBrewPulse 1.6s ease-in-out infinite}
+@keyframes mxBrewPulse{0%,100%{box-shadow:0 4px 12px rgba(31,157,87,.32)}50%{box-shadow:0 0 0 5px rgba(31,157,87,.22),0 8px 20px rgba(31,157,87,.45)}}
+#mx-brew-chips{position:fixed;left:10px;bottom:78px;z-index:1250;display:flex;flex-direction:column;gap:6px;align-items:flex-start;pointer-events:none}
+.mx-brew-chip{pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:linear-gradient(135deg,#1f9d57,#157a43);color:#fff;font-weight:800;font-size:12.5px;box-shadow:0 6px 16px rgba(0,0,0,.3);border:2px solid #b8f0cf;max-width:80vw}
+.mx-brew-chip b{font-variant-numeric:tabular-nums;font-size:14px}
+.mx-brew-chip.fin{background:linear-gradient(135deg,#e5484d,#b4232a);border-color:#ffd0d2;animation:mxBrewPulse 1s infinite}
+#mx-brew-ov{position:fixed;inset:0;z-index:1400;display:none;align-items:center;justify-content:center;background:rgba(15,22,18,.6);backdrop-filter:blur(3px);padding:14px;box-sizing:border-box}
+.mx-brew-box{width:min(420px,100%);background:#fffdf8;color:#2b2118;border-radius:24px;padding:20px 18px 18px;box-shadow:0 20px 60px rgba(0,0,0,.45);border:2px solid #7bcf9b;text-align:center;max-height:92vh;overflow:auto}
+.mx-brew-box h3{margin:0 0 4px;font-size:18px;color:#157a43}
+.mx-brew-sub{font-size:12.5px;color:#7a6a55;margin-bottom:12px}
+.mx-brew-bigtime{font-size:64px;font-weight:950;line-height:1.05;color:#0b4a28;font-variant-numeric:tabular-nums;margin:10px 0 4px;letter-spacing:1px}
+.mx-brew-choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.mx-brew-choice{border:2px solid #bfe6cd;background:#f2fff7;border-radius:16px;padding:14px 8px;font-weight:900;font-size:14.5px;cursor:pointer;color:#14633a;font-family:inherit}
+.mx-brew-choice small{display:block;font-weight:700;color:#6a7d70;margin-top:3px;font-size:11.5px}
+.mx-brew-choice:active{transform:scale(.97)}
+.mx-brew-row{display:flex;gap:8px;margin-top:14px}
+.mx-brew-row button{flex:1;padding:13px 8px;border-radius:14px;border:0;font-weight:900;font-size:15px;cursor:pointer;font-family:inherit}
+.mx-b-go{background:linear-gradient(135deg,#27b565,#14854a);color:#fff}
+.mx-b-stop{background:#fdeaea;color:#b4232a;border:2px solid #f3b4b7!important}
+.mx-b-hide{background:#eef2f0;color:#33433a}
+#mx-brew-done{position:fixed;inset:0;z-index:99990;display:none;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 30%,#1c3d2a,#08130d 75%);color:#fff;padding:24px;box-sizing:border-box;text-align:center}
+#mx-brew-done .mx-ring{width:130px;height:130px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:62px;background:rgba(80,220,140,.16);box-shadow:0 0 0 0 rgba(80,220,140,.5);animation:mxRing 1.5s infinite}
+@keyframes mxRing{0%{box-shadow:0 0 0 0 rgba(80,220,140,.55)}100%{box-shadow:0 0 0 44px rgba(80,220,140,0)}}
+#mx-brew-done h2{margin:22px 0 6px;font-size:26px}
+#mx-brew-done p{margin:2px 0;opacity:.85;font-size:15px}
+.mx-slide{position:relative;width:min(330px,88vw);height:64px;border-radius:999px;background:rgba(255,255,255,.14);border:1.5px solid rgba(255,255,255,.28);margin-top:46px;overflow:hidden;user-select:none;-webkit-user-select:none}
+.mx-slide-txt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-left:46px;font-weight:800;font-size:16px;letter-spacing:.3px;background:linear-gradient(90deg,rgba(255,255,255,.35),#fff 50%,rgba(255,255,255,.35));background-size:200% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:mxShimmer 2.2s linear infinite;pointer-events:none}
+@keyframes mxShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.mx-slide-knob{position:absolute;left:4px;top:4px;width:56px;height:56px;border-radius:50%;background:#fff;color:#157a43;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;touch-action:none;cursor:grab;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+.mx-brew-adm-row{display:flex;gap:6px;align-items:center;margin:6px 0;flex-wrap:wrap}
+.mx-brew-adm-row input[type=text]{flex:1 1 140px;min-width:0}
+.mx-brew-adm-row input[type=number]{width:84px;flex:none;text-align:right}
+.mx-brew-log{font-size:12px;border-bottom:1px dashed #e2d9c6;padding:5px 0;line-height:1.35}
+@media(max-width:600px){
+ .header-right-area > .priority-theme-picker{grid-column:span 2}
+ .header-right-area > .live-clock-badge{grid-column:span 2}
+ .header-right-area > #noti-bell-container[style*="inline-block"]{grid-column:span 2}
+ #shop-rating-summary{margin-left:4px!important;padding:4px 6px!important;font-size:10.5px!important;flex:none}
+ .mx-brew-bigtime{font-size:54px}
+}
+</style>
+<script id="mx-brew-timer">
+(function(){
+  'use strict';
+  var LS='mx_brew_active_v1';
+  var MXB={active:[],cur:null,ctx:null,alarm:null,doneShown:null,chipSig:'',logSig:'',pruned:false,cfg:null,cfgRef:null};
+  window.MXB=MXB;
+  function $(id){return document.getElementById(id);}
+  function esc(s){return (typeof escapeHtml==='function')?escapeHtml(s):String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function arr(v){return Array.isArray(v)?v.filter(Boolean):(v&&typeof v==='object'?Object.keys(v).map(function(k){return v[k];}).filter(Boolean):[]);}
+  function isEditor(){return !!(CURRENT_USER&&(CURRENT_USER.role==='owner'||(typeof isManagerUser==='function'&&isManagerUser())));}
+  function shortShop(n){try{return mxShort(n);}catch(e){return n||'';}}
+  function pad(n){return String(n).padStart(2,'0');}
+  function fmtT(ms){var s=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(s/3600),m=Math.floor((s%3600)/60),x=s%60;return h?(h+':'+pad(m)+':'+pad(x)):(pad(m)+':'+pad(x));}
+  function fmtClock(ts){if(!ts)return '';try{return new Date(ts).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'});}catch(e){return new Date(ts).toLocaleString();}}
+  function save(){try{localStorage.setItem(LS,JSON.stringify(MXB.active.filter(function(t){return t.status!=='ready';})));}catch(e){}}
+  function load(){try{var a=JSON.parse(localStorage.getItem(LS)||'[]');if(Array.isArray(a))MXB.active=a.filter(function(t){return t&&t.id&&t.endsAt;});}catch(e){}}
+  function emo(t){return t.emoji||(t.kind==='trasua'?'🥛':'🍵');}
+
+  /* ---------- cấu hình DÙNG CHUNG mọi quán: mục lớn + món nhỏ (lưu ở nhánh quán chính) ---------- */
+  function defCats(){return [{id:'tra',name:'Nấu Trà',emoji:'🍵'},{id:'trasua',name:'Nấu Trà Sữa',emoji:'🥛'}];}
+  function normCfg(v){
+    if(!v||typeof v!=='object')return null;
+    var cats=arr(v.cats).map(function(c){return {id:String(c.id||''),name:String(c.name||'').trim(),emoji:String(c.emoji||'').trim()};}).filter(function(c){return c.id&&c.name;});
+    var items=arr(v.items).map(function(i){return {id:String(i.id||''),catId:String(i.catId||''),name:String(i.name||'').trim(),minutes:Number(i.minutes)||0};}).filter(function(i){return i.id&&i.name&&i.minutes>0;});
+    return {cats:cats,items:items};
+  }
+  function cfg(){
+    var c=MXB.cfg;
+    if(!c&&!(useFirebase&&db))c=normCfg(DATA&&DATA.brewCfg);
+    if(c&&c.cats.length)return c;
+    var cats=defCats(),items=[];  /* chuyển danh sách cũ (mỗi quán 1 list) sang kiểu mới */
+    arr(DATA&&DATA.brewTimers).forEach(function(t){var n=String(t.name||'').trim(),m=Number(t.minutes)||0;if(n&&m>0&&t.id)cats.forEach(function(ct){items.push({id:t.id+'_'+ct.id,catId:ct.id,name:n,minutes:m});});});
+    return {cats:cats,items:items,legacy:true};
+  }
+  function catOf(id){return cfg().cats.find(function(c){return c.id===id;});}
+  function itemsOf(catId){return cfg().items.filter(function(i){return i.catId===catId;});}
+  function attachCfg(){
+    if(MXB.cfgRef||!(useFirebase&&db)||!CURRENT_USER)return;
+    try{MXB.cfgRef=db.ref(shopDataPath('main')+'/brewCfg');MXB.cfgRef.on('value',function(sn){MXB.cfg=normCfg(sn.val());},function(){});}catch(e){MXB.cfgRef=null;}
+  }
+  function saveCfg(c){
+    var out={cats:c.cats,items:c.items,updatedAt:Date.now(),updatedBy:CURRENT_USER?CURRENT_USER.name:''};
+    MXB.cfg=normCfg(out);
+    if(useFirebase&&db){try{db.ref(shopDataPath('main')+'/brewCfg').set(out).catch(function(e){alert('Không lưu được: '+(e&&e.message||e));});}catch(e){}}
+    else{try{DATA.brewCfg=out;saveDataDirect();}catch(e){}}
+    mxBrewAdminRender();
+  }
+  function workCfg(){var c=cfg();return {cats:c.cats.map(function(x){return Object.assign({},x);}),items:c.items.map(function(x){return Object.assign({},x);})};}
+  function newId(p){return p+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);}
+
+  /* ---------- âm báo ---------- */
+  function ensureAudio(){try{var C=window.AudioContext||window.webkitAudioContext;if(!C)return;if(!MXB.ctx)MXB.ctx=new C();if(MXB.ctx.state==='suspended')MXB.ctx.resume();}catch(e){}}
+  function beep(){
+    try{
+      ensureAudio();var c=MXB.ctx;if(!c)return;var t=c.currentTime;
+      [0,0.3,0.6].forEach(function(d,i){var o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=i%2?1175:880;g.gain.setValueAtTime(0.0001,t+d);g.gain.exponentialRampToValueAtTime(0.5,t+d+0.03);g.gain.exponentialRampToValueAtTime(0.0001,t+d+0.26);o.connect(g);g.connect(c.destination);o.start(t+d);o.stop(t+d+0.28);});
+    }catch(e){}
+    try{if(navigator.vibrate)navigator.vibrate([300,120,300]);}catch(e){}
+  }
+  function startAlarm(){if(MXB.alarm)return;beep();MXB.alarm=setInterval(beep,1800);}
+  function stopAlarm(){if(MXB.alarm){clearInterval(MXB.alarm);MXB.alarm=null;}try{if(navigator.vibrate)navigator.vibrate(0);}catch(e){}}
+
+  /* ---------- nhật ký (mỗi quán 1 nhánh brewLogs) ---------- */
+  function logWrite(t,patch){
+    var rec=Object.assign({id:t.logId,shopId:t.shopId,shopName:t.shopName,teaId:t.teaId,teaName:t.teaName,kind:t.kind,catId:t.catId||t.kind,catName:t.catName||'',emoji:emo(t),label:t.label,minutes:t.minutes,staffId:t.staffId,staffName:t.staffName,startedAt:t.startedAt},patch||{});
+    try{if(useFirebase&&db){db.ref(shopDataPath(t.shopId)+'/brewLogs/'+t.logId).update(rec).catch(function(){});}}catch(e){}
+    try{
+      if(DATA&&t.shopId===CURRENT_SHOP_ID){
+        if(!DATA.brewLogs)DATA.brewLogs={};
+        if(Array.isArray(DATA.brewLogs)){var i=DATA.brewLogs.findIndex(function(x){return x&&x.id===rec.id;});if(i>=0)DATA.brewLogs[i]=Object.assign({},DATA.brewLogs[i],rec);else DATA.brewLogs.push(rec);}
+        else DATA.brewLogs[rec.id]=Object.assign({},DATA.brewLogs[rec.id]||{},rec);
+        if(!(useFirebase&&db)){try{saveDataDirect();}catch(e){}}
+      }
+    }catch(e){}
+  }
+
+  /* ---------- hộp thoại giữa màn hình ---------- */
+  function ov(){
+    var m=$('mx-brew-ov');
+    if(!m){m=document.createElement('div');m.id='mx-brew-ov';m.addEventListener('click',function(e){if(e.target===m)MXB_close();});document.body.appendChild(m);}
+    return m;
+  }
+  function MXB_close(){var m=$('mx-brew-ov');if(m)m.style.display='none';MXB.cur=null;MXB.active=MXB.active.filter(function(t){return t.status!=='ready';});}
+  function findT(id){return MXB.active.find(function(t){return t.id===id;});}
+
+  window.mxBrewOpenPicker=function(){
+    if(!CURRENT_USER)return;
+    attachCfg();
+    var m=ov(),run=MXB.active.filter(function(t){return t.status!=='ready';});
+    var cats=cfg().cats.filter(function(c){return itemsOf(c.id).length>0;});
+    var runHtml=run.length?('<div style="text-align:left;margin-bottom:10px;"><div style="font-weight:800;font-size:12px;color:#7a6a55;margin-bottom:4px;">Đang nấu</div>'+run.map(function(t){return '<button type="button" class="mx-brew-choice" style="width:100%;margin-bottom:6px;padding:9px;text-align:left;display:flex;justify-content:space-between;gap:8px;" onclick="mxBrewShowTimer(\''+t.id+'\')"><span>'+emo(t)+' '+esc(t.label)+'<small>'+esc(shortShop(t.shopName))+'</small></span><span data-brew-t="'+t.id+'">'+(t.status==='finished'?'XONG':fmtT(t.endsAt-Date.now()))+'</span></button>';}).join('')+'</div>'):'';
+    m.innerHTML='<div class="mx-brew-box"><h3>🍵 Đếm giờ nấu trà</h3><div class="mx-brew-sub">'+esc(shortShop(CURRENT_SHOP_NAME))+' · chọn món cần nấu</div>'+runHtml
+      +(cats.length?'<div class="mx-brew-choices">'+cats.map(function(c){return '<button type="button" class="mx-brew-choice" onclick="mxBrewPickCat(\''+esc(c.id)+'\')">'+esc((c.emoji||'🍵')+' '+c.name)+'<small>'+itemsOf(c.id).length+' loại</small></button>';}).join('')+'</div>'
+        :'<div style="padding:14px;border:1.5px dashed #bfe6cd;border-radius:14px;font-size:13px;color:#5b6b60;">Chưa có món nào để nấu.<br>'+(isEditor()?'<button type="button" class="btn small success" style="margin-top:8px;" onclick="mxBrewGoAdmin()">⚙️ Thêm ở Tab 5 · Kho</button>':'Nhờ chủ quán hoặc quản lý thêm ở <b>Tab 5 · Kho → Đồng hồ nấu trà</b>.')+'</div>')
+      +'<div class="mx-brew-row"><button type="button" class="mx-b-hide" onclick="mxBrewClose()">Đóng</button></div></div>';
+    m.style.display='flex';MXB.cur=null;
+  };
+  window.mxBrewClose=MXB_close;
+  window.mxBrewGoAdmin=function(){MXB_close();try{switchTab('ing');var d=$('mx-brew-card');if(d)d.open=true;mxBrewAdminRender();if(d)d.scrollIntoView({behavior:'smooth',block:'start'});}catch(e){}};
+  window.mxBrewPickCat=function(catId){
+    var m=ov(),c=catOf(catId);if(!c)return;
+    m.innerHTML='<div class="mx-brew-box"><h3>'+esc((c.emoji||'🍵')+' '+c.name)+'</h3><div class="mx-brew-sub">Chọn loại trà</div><div class="mx-brew-choices">'
+      +itemsOf(catId).map(function(t){return '<button type="button" class="mx-brew-choice" onclick="mxBrewCreate(\''+esc(catId)+'\',\''+esc(t.id)+'\')">'+esc(t.name)+'<small>⏱ '+t.minutes+' phút</small></button>';}).join('')
+      +'</div><div class="mx-brew-row"><button type="button" class="mx-b-hide" onclick="mxBrewOpenPicker()">← Quay lại</button></div></div>';
+  };
+  window.mxBrewCreate=function(catId,itemId){
+    var c=catOf(catId),it=itemsOf(catId).find(function(x){return x.id===itemId;});if(!c||!it)return;
+    var prefix=c.name.replace(/^nấu\s+/i,'').trim()||c.name;
+    var t={id:'brew_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),shopId:CURRENT_SHOP_ID,shopName:CURRENT_SHOP_NAME,teaId:it.id,teaName:it.name,kind:c.id,catId:c.id,catName:c.name,emoji:c.emoji||'🍵',label:prefix+' '+it.name,minutes:it.minutes,durationMs:it.minutes*60000,startedAt:null,endsAt:null,status:'ready',staffId:CURRENT_USER.id,staffName:CURRENT_USER.name};
+    t.logId=t.id;MXB.active.push(t);mxBrewShowTimer(t.id);
+  };
+  window.mxBrewShowTimer=function(id){
+    var t=findT(id);if(!t)return;MXB.cur=id;var m=ov();
+    var run=t.status==='running',fin=t.status==='finished';
+    m.innerHTML='<div class="mx-brew-box"><h3>'+emo(t)+' '+esc(t.label)+'</h3><div class="mx-brew-sub">'+esc(shortShop(t.shopName))+' · thời gian nấu '+t.minutes+' phút</div>'
+      +'<div class="mx-brew-bigtime" id="mx-brew-time">'+(fin?'00:00':fmtT(run?t.endsAt-Date.now():t.durationMs))+'</div>'
+      +'<div class="mx-brew-sub" id="mx-brew-state">'+(run?'🔥 Đang nấu… có thể bấm Ẩn, đồng hồ vẫn chạy ngầm':(fin?'✅ Đã nấu xong':'Bấm Bắt đầu để đếm ngược'))+'</div>'
+      +'<div class="mx-brew-row">'+(run||fin?'<button type="button" class="mx-b-stop" onclick="mxBrewStop(\''+id+'\')">⏹ Dừng lại</button><button type="button" class="mx-b-hide" onclick="mxBrewClose()">🙈 Ẩn</button>':'<button type="button" class="mx-b-hide" onclick="mxBrewCancel(\''+id+'\')">← Chọn lại</button><button type="button" class="mx-b-go" onclick="mxBrewStart(\''+id+'\')">▶ Bắt đầu</button>')+'</div></div>';
+    m.style.display='flex';
+  };
+  window.mxBrewCancel=function(id){MXB.active=MXB.active.filter(function(t){return t.id!==id;});mxBrewOpenPicker();};
+  window.mxBrewStart=function(id){
+    var t=findT(id);if(!t||t.status!=='ready')return;
+    ensureAudio();
+    t.startedAt=Date.now();t.endsAt=t.startedAt+t.durationMs;t.status='running';
+    save();logWrite(t,{status:'running',startedAt:t.startedAt});
+    mxBrewShowTimer(id);tick();
+  };
+  window.mxBrewStop=function(id){
+    var t=findT(id);if(!t)return;
+    if(!confirm('Dừng đồng hồ "'+t.label+'"?'))return;
+    logWrite(t,{status:'stopped',endedAt:Date.now()});
+    MXB.active=MXB.active.filter(function(x){return x.id!==id;});save();
+    if(MXB.doneShown===id){hideDone();}
+    MXB_close();tick();
+  };
+
+  /* ---------- màn hình hết giờ: vuốt để xác nhận ---------- */
+  function hideDone(){var d=$('mx-brew-done');if(d)d.style.display='none';MXB.doneShown=null;stopAlarm();}
+  function confirmDone(id){
+    var t=findT(id);if(t){logWrite(t,{status:'done',endedAt:t.endsAt,confirmedAt:Date.now(),confirmedBy:CURRENT_USER?CURRENT_USER.name:''});}
+    MXB.active=MXB.active.filter(function(x){return x.id!==id;});save();hideDone();
+    if(MXB.cur===id)MXB_close();
+    setTimeout(tick,50);
+  }
+  function bindSlide(el,onDone){
+    var knob=el.querySelector('.mx-slide-knob'),txt=el.querySelector('.mx-slide-txt'),dragging=false,startX=0,x=0,max=0;
+    function setX(v){x=Math.max(0,Math.min(max,v));knob.style.transform='translateX('+x+'px)';txt.style.opacity=String(Math.max(0,1-x/(Math.max(1,max)*0.6)));}
+    knob.addEventListener('pointerdown',function(e){dragging=true;max=el.clientWidth-knob.offsetWidth-8;startX=e.clientX-x;knob.style.transition='none';try{knob.setPointerCapture(e.pointerId);}catch(_){}e.preventDefault();});
+    knob.addEventListener('pointermove',function(e){if(dragging)setX(e.clientX-startX);});
+    function end(){if(!dragging)return;dragging=false;knob.style.transition='transform .25s';if(x>=max*0.85){setX(max);onDone();}else setX(0);}
+    knob.addEventListener('pointerup',end);knob.addEventListener('pointercancel',end);
+    knob.setAttribute('tabindex','0');knob.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '||e.key==='ArrowRight'){e.preventDefault();onDone();}});
+  }
+  function showDone(t,more){
+    var d=$('mx-brew-done');
+    if(!d){d=document.createElement('div');d.id='mx-brew-done';document.body.appendChild(d);}
+    MXB.doneShown=t.id;
+    d.innerHTML='<div class="mx-ring">'+emo(t)+'</div><h2>Đã nấu xong!</h2><p><b>'+esc(t.label)+'</b></p><p>Hoàn thành đếm ngược thời gian nấu ('+t.minutes+' phút)</p><p style="font-size:12.5px;opacity:.65;">'+esc(shortShop(t.shopName))+(more?(' · còn '+more+' mẻ khác chờ xác nhận'):'')+'</p>'
+      +'<div class="mx-slide" id="mx-brew-slide"><div class="mx-slide-txt">vuốt để xác nhận</div><div class="mx-slide-knob">➜</div></div>';
+    d.style.display='flex';
+    bindSlide($('mx-brew-slide'),function(){confirmDone(t.id);});
+    startAlarm();
+    try{if(document.hidden&&'Notification' in window&&Notification.permission==='granted')new Notification(emo(t)+' '+t.label+' đã nấu xong',{body:'Mở app và vuốt để xác nhận'});}catch(e){}
+  }
+
+  /* ---------- nhịp 4 lần/giây ---------- */
+  function tick(){
+    var badge=$('quick-brew-badge');
+    if(badge)badge.style.display=CURRENT_USER?'flex':'none';
+    if(!CURRENT_USER)return;
+    attachCfg();
+    var now=Date.now();
+    MXB.active.forEach(function(t){
+      if(t.status==='running'&&now>=t.endsAt){t.status='finished';save();logWrite(t,{status:'finished',endedAt:t.endsAt});}
+    });
+    var running=MXB.active.filter(function(t){return t.status==='running';}),fins=MXB.active.filter(function(t){return t.status==='finished';});
+    var v=$('hdr-brew-value'),h=$('hdr-brew-hint');
+    if(badge)badge.classList.toggle('running',running.length>0||fins.length>0);
+    if(v&&h){
+      if(fins.length){v.textContent='✅ XONG!';h.textContent='Bấm để xác nhận';}
+      else if(running.length){var s=running.slice().sort(function(a,b){return a.endsAt-b.endsAt;})[0];v.textContent='⏳ '+fmtT(s.endsAt-now);h.textContent=running.length>1?(running.length+' mẻ đang nấu · bấm xem'):(s.label+' · bấm xem');}
+      else{v.textContent='Chọn món nấu';h.textContent='＋ Bấm để bắt đầu nấu';}
+    }
+    var sig=MXB.active.map(function(t){return t.id+t.status;}).join('|'),box=$('mx-brew-chips');
+    if(!box){box=document.createElement('div');box.id='mx-brew-chips';document.body.appendChild(box);}
+    if(sig!==MXB.chipSig){
+      MXB.chipSig=sig;
+      box.innerHTML=MXB.active.filter(function(t){return t.status!=='ready';}).map(function(t){return '<div class="mx-brew-chip'+(t.status==='finished'?' fin':'')+'" onclick="'+(t.status==='finished'?'mxBrewForceDone(\''+t.id+'\')':'mxBrewShowTimer(\''+t.id+'\')')+'">'+emo(t)+' <span>'+esc(t.label)+'</span> <b data-brew-t="'+t.id+'"></b></div>';}).join('');
+    }
+    document.querySelectorAll('[data-brew-t]').forEach(function(el){var t=findT(el.getAttribute('data-brew-t'));if(t)el.textContent=t.status==='finished'?'XONG':fmtT(t.endsAt-now);});
+    if(MXB.cur){var ct=findT(MXB.cur);if(ct&&ct.status==='running'){var te=$('mx-brew-time');if(te)te.textContent=fmtT(ct.endsAt-now);}else if(ct&&ct.status==='finished'){var te2=$('mx-brew-time');if(te2)te2.textContent='00:00';var st=$('mx-brew-state');if(st)st.textContent='✅ Đã nấu xong';}}
+    if(!MXB.doneShown&&fins.length){MXB_close();showDone(fins[0],fins.length-1);}
+    else if(MXB.doneShown&&!findT(MXB.doneShown)){hideDone();}
+    mxBrewAdminAuto();
+  }
+  window.mxBrewForceDone=function(id){var t=findT(id);if(t&&t.status==='finished'){if(MXB.doneShown!==id){MXB_close();showDone(t,0);}}};
+
+  /* ---------- Tab 5: cài mục lớn + món nhỏ (dùng chung 2 quán) + nhật ký ---------- */
+  function logs(){return arr(DATA&&DATA.brewLogs).sort(function(a,b){return (b.startedAt||0)-(a.startedAt||0);});}
+  function need(){if(!isEditor()){alert('🔒 Chỉ chủ quán hoặc quản lý mới sửa được danh sách nấu trà.');return false;}return true;}
+  function val(id){var e=$(id);return e?String(e.value||'').trim():'';}
+  window.mxBrewCatAdd=function(){
+    if(!need())return;var n=val('mx-bc-newn'),e=val('mx-bc-newe');
+    if(!n){alert('⚠️ Nhập tên mục lớn (VD: Nấu Trà, Nấu Trà Sữa, Nấu Topping…).');return;}
+    var c=workCfg();c.cats.push({id:newId('cat'),name:n,emoji:e});saveCfg(c);
+  };
+  window.mxBrewCatSave=function(id){
+    if(!need())return;var n=val('mx-bc-n-'+id),e=val('mx-bc-e-'+id);
+    if(!n){alert('⚠️ Tên mục lớn không được trống.');return;}
+    var c=workCfg();c.cats.forEach(function(x){if(x.id===id){x.name=n;x.emoji=e;}});saveCfg(c);
+    try{showToast('✅ Đã đổi tên mục');}catch(_){}
+  };
+  window.mxBrewCatDel=function(id){
+    if(!need())return;var c=workCfg();
+    if(c.cats.length<=1){alert('⚠️ Phải còn ít nhất 1 mục lớn.');return;}
+    var ct=c.cats.find(function(x){return x.id===id;}),n=c.items.filter(function(i){return i.catId===id;}).length;
+    if(!confirm('Xóa mục "'+(ct?ct.name:'')+'"'+(n?' và '+n+' món bên trong':'')+'? (Nhật ký cũ vẫn giữ)'))return;
+    c.cats=c.cats.filter(function(x){return x.id!==id;});c.items=c.items.filter(function(i){return i.catId!==id;});saveCfg(c);
+  };
+  window.mxBrewItemAdd=function(catId){
+    if(!need())return;var n=val('mx-bi-newn-'+catId),mi=parseFloat(val('mx-bi-newm-'+catId));
+    if(!n||!(mi>0)){alert('⚠️ Nhập tên món và thời gian nấu (phút) lớn hơn 0.');return;}
+    var c=workCfg();c.items.push({id:newId('tea'),catId:catId,name:n,minutes:mi});saveCfg(c);
+  };
+  window.mxBrewItemSave=function(id){
+    if(!need())return;var n=val('mx-bi-n-'+id),mi=parseFloat(val('mx-bi-m-'+id));
+    if(!n||!(mi>0)){alert('⚠️ Tên không được trống và thời gian phải lớn hơn 0.');return;}
+    var c=workCfg();c.items.forEach(function(x){if(x.id===id){x.name=n;x.minutes=mi;}});saveCfg(c);
+    try{showToast('✅ Đã lưu — áp dụng cho cả 2 quán');}catch(_){}
+  };
+  window.mxBrewItemDel=function(id){
+    if(!need())return;var c=workCfg(),it=c.items.find(function(x){return x.id===id;});
+    if(!confirm('Xóa "'+(it?it.name:'')+'"? (Nhật ký cũ vẫn giữ)'))return;
+    c.items=c.items.filter(function(x){return x.id!==id;});saveCfg(c);
+  };
+  function statusText(l){
+    if(l.status==='done')return '✅ xong '+fmtClock(l.endedAt)+(l.confirmedBy?' · '+esc(l.confirmedBy)+' xác nhận':'');
+    if(l.status==='stopped')return '⏹ dừng lúc '+fmtClock(l.endedAt);
+    if(l.status==='finished')return '🔔 hết giờ '+fmtClock(l.endedAt)+' (chưa xác nhận)';
+    return '⏳ đang nấu';
+  }
+  window.mxBrewAdminRender=function(){
+    var box=$('mx-brew-admin');if(!box||!DATA)return;
+    var ed=isEditor(),c=cfg(),lg=logs();
+    var names=[];try{names=(DATA.products||[]).map(function(p){return p&&p.name;}).filter(function(n){return n&&/tr[àa]/i.test(n);});}catch(e){}
+    var dl='<datalist id="mx-brew-dl">'+names.slice(0,60).map(function(n){return '<option value="'+esc(n)+'">';}).join('')+'</datalist>';
+    var cards=c.cats.map(function(ct){
+      var its=c.items.filter(function(i){return i.catId===ct.id;});
+      var head=ed?('<div class="mx-brew-adm-row"><input type="text" id="mx-bc-e-'+ct.id+'" value="'+esc(ct.emoji||'')+'" placeholder="🍵" maxlength="4" style="flex:none;width:52px;text-align:center;"><input type="text" id="mx-bc-n-'+ct.id+'" value="'+esc(ct.name)+'" style="font-weight:800;"><button type="button" class="btn small success" onclick="mxBrewCatSave(\''+ct.id+'\')" title="Lưu tên mục">💾</button><button type="button" class="btn small danger" onclick="mxBrewCatDel(\''+ct.id+'\')" title="Xóa mục">🗑️</button></div>'):('<div style="font-weight:900;">'+esc((ct.emoji||'🍵')+' '+ct.name)+'</div>');
+      var rows=its.length?its.map(function(t){return ed?('<div class="mx-brew-adm-row" style="margin-left:10px;"><input type="text" id="mx-bi-n-'+t.id+'" value="'+esc(t.name)+'" list="mx-brew-dl"><input type="number" id="mx-bi-m-'+t.id+'" min="1" step="1" value="'+t.minutes+'"><span style="font-size:12px;color:var(--muted);">phút</span><button type="button" class="btn small success" onclick="mxBrewItemSave(\''+t.id+'\')">💾</button><button type="button" class="btn small danger" onclick="mxBrewItemDel(\''+t.id+'\')">🗑️</button></div>'):('<div class="mx-brew-adm-row" style="margin-left:10px;"><b>'+esc(t.name)+'</b><span style="color:var(--muted);">⏱ '+t.minutes+' phút</span></div>');}).join(''):'<div style="font-size:12px;color:var(--muted);margin:4px 0 0 10px;">Chưa có món nào trong mục này.</div>';
+      var add=ed?('<div class="mx-brew-adm-row" style="margin-left:10px;"><input type="text" id="mx-bi-newn-'+ct.id+'" list="mx-brew-dl" placeholder="Tên món (VD: Lài, Mèo Xám…)"><input type="number" id="mx-bi-newm-'+ct.id+'" min="1" step="1" placeholder="phút"><button type="button" class="btn small success" onclick="mxBrewItemAdd(\''+ct.id+'\')">➕ Thêm</button></div>'):'';
+      return '<div style="border:1.5px solid #cfe9d8;border-radius:14px;padding:8px 10px;margin:8px 0;background:#fbfffc;">'+head+rows+add+'</div>';
+    }).join('');
+    var addCat=ed?('<div class="mx-brew-adm-row" style="margin-top:6px;"><input type="text" id="mx-bc-newe" placeholder="🍵" maxlength="4" style="flex:none;width:52px;text-align:center;"><input type="text" id="mx-bc-newn" placeholder="Tên mục lớn mới (VD: Nấu Topping)"><button type="button" class="btn small success" onclick="mxBrewCatAdd()">➕ Thêm mục lớn</button></div>'):'<div style="font-size:11.5px;color:var(--muted);margin-top:6px;">Chỉ chủ quán hoặc quản lý mới sửa được danh sách.</div>';
+    var lh=lg.length?lg.slice(0,40).map(function(l){return '<div class="mx-brew-log"><b>'+esc((l.emoji||(l.kind==='trasua'?'🥛':'🍵'))+' '+(l.label||l.teaName||''))+'</b> · '+(l.minutes||'?')+' phút · 👤 '+esc(l.staffName||'?')+'<br><span style="color:var(--muted);">🕒 bắt đầu '+fmtClock(l.startedAt)+' — '+statusText(l)+'</span></div>';}).join(''):'<div style="font-size:12.5px;color:var(--muted);padding:6px 0;">Chưa có mẻ nấu nào được ghi.</div>';
+    box.innerHTML=dl+'<div style="font-size:12px;color:var(--muted);margin:2px 0 4px;">🔗 <b>Danh sách dùng chung cho mọi quán</b>: sửa 1 lần, các quán đều đổi theo (tên mục, tên món, thời gian). Nhân viên bấm ô <b>🍵 ĐẾM GIỜ NẤU TRÀ</b> ở đầu trang để nấu. Nhật ký thì ghi riêng từng quán.</div>'+cards+addCat
+      +'<h3 style="margin:16px 0 4px;font-size:14px;color:#1f7a47;">📜 Nhật ký nấu — '+esc(shortShop(CURRENT_SHOP_NAME))+(lg.length>40?' <small style="color:var(--muted);font-weight:600;">(40 mẻ gần nhất)</small>':'')+'</h3>'+lh;
+    MXB.logSig=sigAdmin();
+    if(ed&&!MXB.pruned&&useFirebase&&db){MXB.pruned=true;var cut=Date.now()-120*86400000;lg.filter(function(l){return (l.startedAt||0)<cut;}).slice(0,50).forEach(function(l){try{db.ref(shopDataPath(CURRENT_SHOP_ID)+'/brewLogs/'+l.id).remove().catch(function(){});}catch(e){}});}
+  };
+  function sigAdmin(){var lg=logs(),c=cfg();return lg.length+'|'+lg.slice(0,5).map(function(l){return l.id+l.status;}).join(',')+'|'+JSON.stringify([c.cats,c.items]);}
+  function mxBrewAdminAuto(){
+    try{
+      var p=$('tab-ing'),box=$('mx-brew-admin'),card=$('mx-brew-card');
+      if(!p||!box||!card||!card.open||p.style.display==='none'||!DATA)return;
+      var a=document.activeElement;if(a&&box.contains(a)&&(a.tagName==='INPUT'))return;
+      if(sigAdmin()!==MXB.logSig)mxBrewAdminRender();
+    }catch(e){}
+  }
+  document.addEventListener('toggle',function(e){if(e.target&&e.target.id==='mx-brew-card'&&e.target.open)mxBrewAdminRender();},true);
+  var _orig=window.refreshActiveTabContent;
+  if(typeof _orig==='function'){window.refreshActiveTabContent=function(tabName){var r=_orig.apply(this,arguments);if(tabName==='ing'){try{mxBrewAdminRender();}catch(e){}}return r;};}
+
+  load();
+  setInterval(tick,250);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)tick();});
+  document.addEventListener('pointerdown',function(){if(MXB.active.length)ensureAudio();},{passive:true});
+})();
 </script>
 
 <script id="mx-header-sort-test">
