@@ -2303,6 +2303,15 @@ html.lite .header-lite-hint{display:inline!important;}
       <div class="z-quick-value" id="hdr-brew-value">Chọn món nấu</div>
       <div class="z-quick-hint" id="hdr-brew-hint">＋ Bấm để bắt đầu nấu</div>
     </div>
+    <div class="quick-z-badge quick-bill-badge" id="quick-bill-badge" style="display:none;" onclick="mxQuickBillOpen()" title="Chụp bill tiền mua nguyên liệu (ghi vào Tab 5 · Kho)">
+      <div class="z-quick-title">🧾 BILL NGUYÊN LIỆU</div>
+      <div class="z-quick-value" style="font-size:15px;">📸 Chụp bill</div>
+      <div class="z-quick-hint">＋ Ghi tiền mua hàng</div>
+    </div>
+    <div class="quick-z-badge quick-clock-badge" id="quick-clock-badge" style="display:none;" onclick="mxQuickClock()" title="Check in / Check out nhanh">
+      <div class="qc-icon" id="qc-icon">🟢</div>
+      <div class="qc-text" id="qc-text">Check in</div>
+    </div>
     <div class="quick-z-badge quick-shop-badge owner-only" id="quick-shop-badge" onclick="mxOpenShopSwitch()" title="Bấm để chuyển nhanh giữa các quán">
       <div class="z-quick-title">🏪 CHUYỂN QUÁN NHANH</div>
       <div class="z-quick-value" id="hdr-shop-name">…</div>
@@ -2516,7 +2525,7 @@ html.lite .header-lite-hint{display:inline!important;}
 
   <section class="panel staff-visible" id="tab-ing">
     <details class="card ing-fold" id="mx-brew-card" style="border-color:#7bcf9b;">
-      <summary><h2 style="color:#1f7a47;">🍵 Đồng Hồ Nấu Trà<span class="mx-shop-tag"></span></h2><span class="ing-fold-arrow"></span></summary>
+      <summary><h2 class="mx-brew-h2">🍵 Đồng Hồ Nấu Trà<span class="mx-shop-tag"></span></h2><span class="ing-fold-arrow"></span></summary>
       <div id="mx-brew-admin" style="margin-top:8px;"></div>
     </details>
     <details class="card ing-fold" id="ing-purchase-card" style="border-color:#f5c26b;">
@@ -12229,6 +12238,67 @@ header.top > .brand .titles{flex:1 1 auto;min-width:0;}
  #shop-rating-summary{margin-left:4px!important;padding:4px 6px!important;font-size:10.5px!important;flex:none}
  .mx-brew-bigtime{font-size:54px}
 }
+
+/* ===== Nấu trà: chữ + nền theo theme, sáng và rõ hơn ===== */
+#mx-brew-card{border-color:var(--good,#7bcf9b)!important;border-width:2.5px!important}
+#mx-brew-card summary h2.mx-brew-h2{color:var(--good,#1f7a47)!important;font-weight:900}
+#mx-brew-admin{color:var(--ink)}
+#mx-brew-admin .mx-brew-cat{border:2px solid var(--good,#7bcf9b);border-radius:14px;padding:9px 11px;margin:9px 0;background:var(--soft,var(--card));color:var(--ink)}
+#mx-brew-admin .mx-brew-cat b,#mx-brew-admin .mx-brew-cat div{color:var(--ink)}
+#mx-brew-admin [style*="var(--muted)"]{color:var(--ink)!important;opacity:.9}
+#mx-brew-admin h3.mx-brew-h3{color:var(--good,#1f7a47)!important;font-weight:900}
+#mx-brew-admin .mx-brew-log{color:var(--ink);border-bottom:1px dashed var(--line)}
+#mx-brew-admin .mx-brew-log b{color:var(--good,#1f7a47)}
+#mx-brew-admin input{color:var(--ink);background:var(--card);border:1.5px solid var(--line)}
+#mx-brew-admin input::placeholder{color:var(--ink);opacity:.55}
+/* Hộp chọn món / đếm giờ: chữ phụ đậm hơn trên nền sáng */
+.mx-brew-sub{color:#4a3d2c!important}
+.mx-brew-choice small{color:#3f5a49!important}
+.mx-brew-box [style*="#7a6a55"],.mx-brew-box [style*="#5b6b60"]{color:#3f3426!important}
+
+/* ===== Cửa sổ chọn món nấu: ép chữ rõ ở MỌI theme / chế độ nhẹ ===== */
+#mx-brew-ov .mx-brew-box,#mx-brew-ov .mx-brew-box *{text-shadow:none!important}
+#mx-brew-ov .mx-brew-box h3{color:#0b5a30!important;-webkit-text-fill-color:#0b5a30!important;font-size:19px!important;font-weight:900!important}
+#mx-brew-ov .mx-brew-sub{color:#33281a!important;-webkit-text-fill-color:#33281a!important;font-size:13px!important;font-weight:700!important}
+#mx-brew-ov .mx-brew-choice{background:#dff7e8!important;border:2.5px solid #2fa862!important;color:#0a4526!important;-webkit-text-fill-color:#0a4526!important;font-size:16.5px!important;font-weight:900!important;opacity:1!important}
+#mx-brew-ov .mx-brew-choice *{color:#0a4526!important;-webkit-text-fill-color:#0a4526!important;opacity:1!important}
+#mx-brew-ov .mx-brew-choice small{color:#24533b!important;-webkit-text-fill-color:#24533b!important;font-size:12.5px!important;font-weight:800!important}
+#mx-brew-ov .mx-b-go{background:linear-gradient(135deg,#1fa75b,#0f7a3f)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;font-weight:900!important}
+#mx-brew-ov .mx-b-stop{background:#ffe3e3!important;color:#a1161d!important;-webkit-text-fill-color:#a1161d!important;font-weight:900!important}
+#mx-brew-ov .mx-b-hide{background:#dbe7e0!important;color:#16281e!important;-webkit-text-fill-color:#16281e!important;font-weight:900!important;border:2px solid #9bb8a7!important}
+#mx-brew-ov .mx-brew-bigtime{color:#0a4526!important;-webkit-text-fill-color:#0a4526!important}
+#mx-brew-ov .mx-brew-box [style*="font-weight:800"]{color:#33281a!important;-webkit-text-fill-color:#33281a!important}
+/* Ô nấu trà luôn hiện (kể cả chế độ nhẹ) + 2 ô nhanh mới */
+html.lite #quick-brew-badge,html.lite #quick-bill-badge,html.lite #quick-clock-badge{visibility:visible!important;opacity:1!important}
+.quick-z-badge.quick-bill-badge{background:linear-gradient(135deg,#fff3e0,#ffcf8a 55%,#ff9f43)!important;border-color:#c96a12!important;box-shadow:0 4px 12px rgba(201,106,18,.32)!important}
+.quick-bill-badge .z-quick-title{color:#6f3300!important;border-bottom-color:rgba(111,51,0,.3)!important}
+.quick-bill-badge .z-quick-value{color:#5a2800!important}
+.quick-bill-badge .z-quick-hint{color:#6f3300!important}
+.quick-z-badge.quick-clock-badge{background:linear-gradient(135deg,#eaf3ff,#a9cdf7 55%,#6aa5ec)!important;border-color:#2f6fd6!important;box-shadow:0 4px 12px rgba(47,111,214,.30)!important;min-width:76px!important;width:79px!important;max-width:79px!important;flex:0 0 79px!important;padding:7px 6px!important}
+.quick-clock-badge .z-quick-title{color:#163e78!important;border-bottom-color:rgba(22,62,120,.3)!important;font-size:9.5px!important;letter-spacing:-.2px}
+.quick-clock-badge .z-quick-value{color:#0f2f5f!important;white-space:nowrap}
+.quick-clock-badge .z-quick-hint{color:#163e78!important;font-size:8.5px!important}
+.quick-clock-badge.out{background:linear-gradient(135deg,#fff0f0,#f5a9a9 55%,#e56b6b)!important;border-color:#c0392b!important;box-shadow:0 4px 12px rgba(192,57,43,.3)!important}
+.quick-clock-badge.out .z-quick-title,.quick-clock-badge.out .z-quick-hint{color:#7a1a12!important}
+.quick-clock-badge.out .z-quick-value{color:#6a120b!important}
+#mx-qb-ov{position:fixed;inset:0;z-index:1450;display:none;align-items:center;justify-content:center;background:rgba(15,22,18,.62);padding:14px}
+#mx-qb-box{width:min(400px,100%);background:#fffdf8;border:2px solid #f0b46b;border-radius:22px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.45);color:#2b2118;-webkit-text-fill-color:#2b2118}
+#mx-qb-box h3{margin:0 0 4px;font-size:18px;color:#8a3d00!important;-webkit-text-fill-color:#8a3d00!important}
+#mx-qb-box .qb-sub{font-size:12.5px;font-weight:700;color:#4a3d2c!important;-webkit-text-fill-color:#4a3d2c!important;margin-bottom:12px}
+#mx-qb-box label{display:block;font-size:12.5px;font-weight:800;color:#33281a!important;-webkit-text-fill-color:#33281a!important;margin:10px 0 4px}
+#mx-qb-box input,#mx-qb-box select{width:100%;background:#fff!important;color:#2b2118!important;-webkit-text-fill-color:#2b2118!important;border:2px solid #d9c9ad!important;border-radius:12px;padding:11px;font-size:16px;font-weight:800;font-family:inherit}
+#mx-qb-box .qb-row{display:flex;gap:8px;margin-top:16px}
+#mx-qb-box .qb-row button{flex:1;padding:13px 8px;border-radius:14px;border:0;font-weight:900;font-size:15px;cursor:pointer;font-family:inherit}
+#mx-qb-box .qb-cancel{background:#dbe7e0!important;color:#16281e!important;-webkit-text-fill-color:#16281e!important}
+#mx-qb-box .qb-go{background:linear-gradient(135deg,#f59a2c,#d4710a)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;flex:1.6}
+
+/* Ô Check in / Check out: nằm ngoài cùng bên phải, gọn trong ô, đổi màu theo trạng thái */
+.header-stats>#quick-clock-badge{order:99!important}
+#quick-clock-badge{min-width:84px!important;width:84px!important;max-width:84px!important;flex:0 0 84px!important;padding:6px 4px!important;align-items:center!important;justify-content:center!important;text-align:center!important;gap:4px;background:linear-gradient(160deg,#e6f1ff,#8fbdf5 60%,#4f8fe3)!important;border:2.5px solid #1f5fc4!important;box-shadow:0 4px 12px rgba(31,95,196,.38)!important}
+#quick-clock-badge .qc-icon{font-size:24px;line-height:1}
+#quick-clock-badge .qc-text{font-size:13px;font-weight:950;line-height:1.1;white-space:nowrap;letter-spacing:-.2px;color:#0c2a5c!important;-webkit-text-fill-color:#0c2a5c!important}
+#quick-clock-badge.out{background:linear-gradient(160deg,#fff0ee,#f6a49b 60%,#e2574a)!important;border-color:#b3261e!important;box-shadow:0 4px 12px rgba(179,38,30,.4)!important}
+#quick-clock-badge.out .qc-text{color:#5e0f09!important;-webkit-text-fill-color:#5e0f09!important}
 </style>
 <script id="mx-brew-timer">
 (function(){
@@ -12482,12 +12552,12 @@ header.top > .brand .titles{flex:1 1 auto;min-width:0;}
       var head=ed?('<div class="mx-brew-adm-row"><input type="text" id="mx-bc-e-'+ct.id+'" value="'+esc(ct.emoji||'')+'" placeholder="🍵" maxlength="4" style="flex:none;width:52px;text-align:center;"><input type="text" id="mx-bc-n-'+ct.id+'" value="'+esc(ct.name)+'" style="font-weight:800;"><button type="button" class="btn small success" onclick="mxBrewCatSave(\''+ct.id+'\')" title="Lưu tên mục">💾</button><button type="button" class="btn small danger" onclick="mxBrewCatDel(\''+ct.id+'\')" title="Xóa mục">🗑️</button></div>'):('<div style="font-weight:900;">'+esc((ct.emoji||'🍵')+' '+ct.name)+'</div>');
       var rows=its.length?its.map(function(t){return ed?('<div class="mx-brew-adm-row" style="margin-left:10px;"><input type="text" id="mx-bi-n-'+t.id+'" value="'+esc(t.name)+'" list="mx-brew-dl"><input type="number" id="mx-bi-m-'+t.id+'" min="1" step="1" value="'+t.minutes+'"><span style="font-size:12px;color:var(--muted);">phút</span><button type="button" class="btn small success" onclick="mxBrewItemSave(\''+t.id+'\')">💾</button><button type="button" class="btn small danger" onclick="mxBrewItemDel(\''+t.id+'\')">🗑️</button></div>'):('<div class="mx-brew-adm-row" style="margin-left:10px;"><b>'+esc(t.name)+'</b><span style="color:var(--muted);">⏱ '+t.minutes+' phút</span></div>');}).join(''):'<div style="font-size:12px;color:var(--muted);margin:4px 0 0 10px;">Chưa có món nào trong mục này.</div>';
       var add=ed?('<div class="mx-brew-adm-row" style="margin-left:10px;"><input type="text" id="mx-bi-newn-'+ct.id+'" list="mx-brew-dl" placeholder="Tên món (VD: Lài, Mèo Xám…)"><input type="number" id="mx-bi-newm-'+ct.id+'" min="1" step="1" placeholder="phút"><button type="button" class="btn small success" onclick="mxBrewItemAdd(\''+ct.id+'\')">➕ Thêm</button></div>'):'';
-      return '<div style="border:1.5px solid #cfe9d8;border-radius:14px;padding:8px 10px;margin:8px 0;background:#fbfffc;">'+head+rows+add+'</div>';
+      return '<div class="mx-brew-cat">'+head+rows+add+'</div>';
     }).join('');
     var addCat=ed?('<div class="mx-brew-adm-row" style="margin-top:6px;"><input type="text" id="mx-bc-newe" placeholder="🍵" maxlength="4" style="flex:none;width:52px;text-align:center;"><input type="text" id="mx-bc-newn" placeholder="Tên mục lớn mới (VD: Nấu Topping)"><button type="button" class="btn small success" onclick="mxBrewCatAdd()">➕ Thêm mục lớn</button></div>'):'<div style="font-size:11.5px;color:var(--muted);margin-top:6px;">Chỉ chủ quán hoặc quản lý mới sửa được danh sách.</div>';
     var lh=lg.length?lg.slice(0,40).map(function(l){return '<div class="mx-brew-log"><b>'+esc((l.emoji||(l.kind==='trasua'?'🥛':'🍵'))+' '+(l.label||l.teaName||''))+'</b> · '+(l.minutes||'?')+' phút · 👤 '+esc(l.staffName||'?')+'<br><span style="color:var(--muted);">🕒 bắt đầu '+fmtClock(l.startedAt)+' — '+statusText(l)+'</span></div>';}).join(''):'<div style="font-size:12.5px;color:var(--muted);padding:6px 0;">Chưa có mẻ nấu nào được ghi.</div>';
     box.innerHTML=dl+'<div style="font-size:12px;color:var(--muted);margin:2px 0 4px;">🔗 <b>Danh sách dùng chung cho mọi quán</b>: sửa 1 lần, các quán đều đổi theo (tên mục, tên món, thời gian). Nhân viên bấm ô <b>🍵 ĐẾM GIỜ NẤU TRÀ</b> ở đầu trang để nấu. Nhật ký thì ghi riêng từng quán.</div>'+cards+addCat
-      +'<h3 style="margin:16px 0 4px;font-size:14px;color:#1f7a47;">📜 Nhật ký nấu — '+esc(shortShop(CURRENT_SHOP_NAME))+(lg.length>40?' <small style="color:var(--muted);font-weight:600;">(40 mẻ gần nhất)</small>':'')+'</h3>'+lh;
+      +'<h3 class="mx-brew-h3" style="margin:16px 0 4px;font-size:14px;">📜 Nhật ký nấu — '+esc(shortShop(CURRENT_SHOP_NAME))+(lg.length>40?' <small style="color:var(--muted);font-weight:600;">(40 mẻ gần nhất)</small>':'')+'</h3>'+lh;
     MXB.logSig=sigAdmin();
     if(ed&&!MXB.pruned&&useFirebase&&db){MXB.pruned=true;var cut=Date.now()-120*86400000;lg.filter(function(l){return (l.startedAt||0)<cut;}).slice(0,50).forEach(function(l){try{db.ref(shopDataPath(CURRENT_SHOP_ID)+'/brewLogs/'+l.id).remove().catch(function(){});}catch(e){}});}
   };
@@ -13179,6 +13249,66 @@ if(typeof renderShiftTab === 'function'){
   };
 }
 setTimeout(() => { try{ attach(); }catch(e){} }, 3000);
+})();
+</script>
+
+<script id="mx-quick-extra">
+(function(){
+  function $(id){return document.getElementById(id);}
+  /* ---- Ô chụp bill mua nguyên liệu (dùng đúng chức năng của Tab 5 · Kho) ---- */
+  window.mxQuickBillOpen=function(){
+    if(!CURRENT_USER){alert('Vui lòng đăng nhập.');return;}
+    if(CURRENT_USER.role==='owner'){alert('Chủ quán nhập bill ở Tab 5 · Kho → Tiền Mua Nguyên Liệu.');return;}
+    var ov=$('mx-qb-ov');
+    if(!ov){
+      ov=document.createElement('div');ov.id='mx-qb-ov';
+      ov.innerHTML='<div id="mx-qb-box"><h3>🧾 Bill mua nguyên liệu</h3><div class="qb-sub" id="qb-sub"></div>'
+        +'<label for="qb-amount">💵 Số tiền mua (đ):</label><input type="number" id="qb-amount" inputmode="numeric" min="0" step="1000" placeholder="VD: 250000">'
+        +'<label for="qb-method">💳 Thanh toán bằng:</label><select id="qb-method"><option value="cash">💵 Tiền mặt quán</option><option value="bank">📱 Chuyển khoản</option><option value="staff">🙋 NV ứng tiền</option></select>'
+        +'<label for="qb-note">📝 Mua gì (không bắt buộc):</label><input type="text" id="qb-note" placeholder="VD: trà, sữa, đá...">'
+        +'<div class="qb-row"><button type="button" class="qb-cancel" onclick="mxQuickBillClose()">Hủy</button><button type="button" class="qb-go" onclick="mxQuickBillGo()">📸 CHỤP BILL &amp; LƯU</button></div></div>';
+      ov.addEventListener('click',function(e){if(e.target===ov)mxQuickBillClose();});
+      document.body.appendChild(ov);
+    }
+    $('qb-sub').textContent='Ghi vào quán: '+(typeof CURRENT_SHOP_NAME!=='undefined'?CURRENT_SHOP_NAME:'');
+    $('qb-amount').value='';$('qb-note').value='';$('qb-method').value='cash';
+    ov.style.display='flex';setTimeout(function(){try{$('qb-amount').focus();}catch(e){}},80);
+  };
+  window.mxQuickBillClose=function(){var ov=$('mx-qb-ov');if(ov)ov.style.display='none';};
+  window.mxQuickBillGo=function(){
+    var amt=Math.round(Number($('qb-amount').value)||0);
+    if(!(amt>0)){alert('⚠️ Hãy nhập số tiền mua nguyên liệu.');return;}
+    var a=$('ipur-amount'),m=$('ipur-method'),n=$('ipur-note');
+    if(!a||!m||!n||typeof ingPurStart!=='function'){alert('⚠️ Chưa mở được chức năng chụp bill, hãy tải lại trang.');return;}
+    a.value=String(amt);m.value=$('qb-method').value;n.value=$('qb-note').value;
+    mxQuickBillClose();
+    ingPurStart();
+    a.value='';n.value='';
+  };
+  /* ---- Ô vào / ra ca nhanh (dùng đúng nút Vào Ca / Ra Ca có sẵn) ---- */
+  window.mxQuickClock=function(){
+    if(!CURRENT_USER||CURRENT_USER.role!=='staff')return;
+    var o=$('btn-clock-out'),i=$('btn-clock-in');
+    if(o&&o.style.display!=='none'){o.click();}else if(i){i.click();}
+  };
+  function tickQ(){
+    var bill=$('quick-bill-badge'),clk=$('quick-clock-badge');
+    /* Bill nhanh: chỉ tài khoản nhân viên/quản lý (chủ quán tự vào Tab 5) */
+    if(bill)bill.style.display=(CURRENT_USER&&CURRENT_USER.role!=='owner')?'flex':'none';
+    /* Check in: nhân viên + quản lý (quản lý cũng là role staff); chủ quán không cần */
+    if(clk){
+      var show=!!(CURRENT_USER&&CURRENT_USER.role==='staff');
+      clk.style.display=show?'flex':'none';
+      if(show){
+        var o=$('btn-clock-out'),isIn=!!(o&&o.style.display!=='none');
+        clk.classList.toggle('out',isIn);
+        var ic=$('qc-icon'),tx=$('qc-text');
+        if(ic)ic.textContent=isIn?'🔴':'🟢';
+        if(tx)tx.textContent=isIn?'Check out':'Check in';
+      }
+    }
+  }
+  setInterval(tickQ,800);
 })();
 </script>
 </body>
