@@ -1756,8 +1756,24 @@ html.lite .header-lite-hint{display:inline!important;}
       <select id="user-select-login" style="margin-bottom:10px; font-weight:700; text-align:center;">
         <option value="owner">Chủ Quán</option>
       </select>
-      <input type="password" id="pin-code" class="pin-input" placeholder="Mã PIN" autofocus required>
-      <button type="submit" class="btn" style="width:100%;">Vào Hệ Thống</button>
+      <input type="password" id="pin-code" class="pin-hidden" readonly tabindex="-1" inputmode="none" autocomplete="off" aria-hidden="true">
+      <div class="mx-pin-title">Nhập mã PIN</div>
+      <div class="mx-pin-dots" id="mx-pin-dots" aria-live="polite"></div>
+      <div class="mx-pin-pad" id="mx-pin-pad">
+        <button type="button" class="mx-pin-key" data-k="1">1</button>
+        <button type="button" class="mx-pin-key" data-k="2">2</button>
+        <button type="button" class="mx-pin-key" data-k="3">3</button>
+        <button type="button" class="mx-pin-key" data-k="4">4</button>
+        <button type="button" class="mx-pin-key" data-k="5">5</button>
+        <button type="button" class="mx-pin-key" data-k="6">6</button>
+        <button type="button" class="mx-pin-key" data-k="7">7</button>
+        <button type="button" class="mx-pin-key" data-k="8">8</button>
+        <button type="button" class="mx-pin-key" data-k="9">9</button>
+        <button type="button" class="mx-pin-key mx-pin-fn" data-k="clear">Xóa hết</button>
+        <button type="button" class="mx-pin-key" data-k="0">0</button>
+        <button type="button" class="mx-pin-key mx-pin-fn" data-k="del" aria-label="Xóa 1 số">⌫</button>
+      </div>
+      <button type="submit" class="btn" id="mx-pin-go" style="width:100%;" disabled>Vào Hệ Thống</button>
     </form>
     <button type="button" class="lite-switch" data-lite-toggle role="switch" aria-checked="false" title="Dành cho máy POS: chạy thật nhẹ, ẩn Công Thức/Menu, Kho, Phân Tích, Xuất Excel, Nhật ký chấm công; chỉ xem doanh thu ngày &amp; tuần. Tắt để dùng đủ chức năng">
       <span>🖥️ Máy POS Summy</span><span class="lite-switch-state">TẮT</span><span class="lite-switch-track"><span class="lite-switch-knob"></span></span>
@@ -2302,7 +2318,7 @@ html.lite .header-lite-hint{display:inline!important;}
       <div class="z-quick-hint">＋ Mở bảng xếp ca hôm nay</div>
     </div>
     <div class="quick-z-badge quick-brew-badge" id="quick-brew-badge" style="display:none;" onclick="mxBrewOpenPicker()" title="Bấm để chọn trà / trà sữa cần nấu và đếm giờ">
-      <div class="z-quick-title">🍵 ĐẾM GIỜ NẤU TRÀ</div>
+      <div class="z-quick-title">⏱ ĐỒNG HỒ ĐẾM GIỜ</div>
       <div class="z-quick-value" id="hdr-brew-value">Chọn món nấu</div>
       <div class="z-quick-hint" id="hdr-brew-hint">＋ Bấm để bắt đầu nấu</div>
     </div>
@@ -2524,7 +2540,7 @@ html.lite .header-lite-hint{display:inline!important;}
 
   <section class="panel staff-visible" id="tab-ing">
     <details class="card ing-fold" id="mx-brew-card" style="border-color:#7bcf9b;">
-      <summary><h2 class="mx-brew-h2">🍵 Đồng Hồ Nấu Trà<span class="mx-shop-tag"></span></h2><span class="ing-fold-arrow"></span></summary>
+      <summary><h2 class="mx-brew-h2">⏱ Đồng Hồ Đếm Giờ<span class="mx-shop-tag"></span></h2><span class="ing-fold-arrow"></span></summary>
       <div id="mx-brew-admin" style="margin-top:8px;"></div>
     </details>
     <details class="card ing-fold" id="ing-purchase-card" style="border-color:#f5c26b;">
@@ -2941,7 +2957,7 @@ function setLiteMode(on){
     }
     const at = getActiveTabName(); if(at === 'shift' || at === 'history') refreshActiveTabContent(at);
   }catch(e){ console.error('summy toggle', e); }
-  try{ showToast(on ? ('🖥️ Đã bật <b>Máy POS Summy</b> — chạy nhẹ, ẩn Menu/Kho/Phân Tích/Excel/Nhật ký chấm công, chỉ xem doanh thu ngày &amp; tuần' + (hadPriority ? '<br>👑 Priority đã được tắt' : '')) : '🎨 Đã tắt Máy POS Summy — đầy đủ chức năng như thường'); }catch(e){}
+  try{ showToast(on ? ('🖥️ Đã bật <b>Máy POS Summy</b> — chạy nhẹ' + (hadPriority ? '<br>👑 Priority đã được tắt' : '')) : '🎨 Đã tắt Máy POS Summy'); }catch(e){}
 }
 /* ============ GIAO DIỆN PRIORITY (mọi tài khoản đã đăng nhập; không dùng cùng Máy POS Summy) ============ */
 function isPriorityMode(){ return document.documentElement.classList.contains('priority'); }
@@ -7905,9 +7921,8 @@ document.getElementById('btn-confirm-checkout').addEventListener('click', ()=>{
   DATA.attendance.unshift({ id: checkoutId, staffId: CURRENT_USER.id, staffName: CURRENT_USER.name, type: 'Ra ca làm', time: timeStr, timestamp: nowVN.getTime(), dateStr: todayStr, shiftDay, countedCash, expectedCash, carryFund, transferTotal, zMoney: z, y2, y2Auto, denoms, shiftWide: true, formula: { left: formula.left, right: formula.right }, sinceTs: _ho ? _ho.ts : 0, fromHandover: !!_ho, shiftInId: (typeof posGetActiveShiftRecord === 'function' ? ((posGetActiveShiftRecord(CURRENT_USER) || {}).id || null) : null), shiftSummary: (typeof posBuildShiftSummary === 'function' ? posBuildShiftSummary({staffName:CURRENT_USER.name,shiftDay:shiftDay,sinceTs:_ho ? _ho.ts : 0,time:timeStr}) : null) });
 
   if(!DATA.notifications) DATA.notifications = [];
-  let kcMsg = `🔴 ${CURRENT_USER.name} đã kết ca (ra ca) lúc ${timeStr}`;
-  if(Math.abs(diff) > 0){ kcMsg += ` — ⚠️ Lệch quỹ ${diff > 0 ? '+' : ''}${fmt(diff)}đ`; }
-  kcMsg += ` — 💰 Quỹ đầu ca kế tiếp: ${fmt(carryFund)}đ (= quỹ đầu ca + tiền mặt bán; số đếm ${fmt(countedCash)}đ chỉ để đối chiếu)`;
+  let kcMsg = `🔴 ${CURRENT_USER.name} đã kết ca lúc ${timeStr.slice(0,5)}`;
+  kcMsg += Math.abs(diff) > 0 ? ` — ⚠️ Lệch quỹ ${diff > 0 ? '+' : '-'}${fmt(Math.abs(diff))}đ (${diff > 0 ? 'thừa' : 'thiếu'})` : ` — ✅ Đúng quỹ`;
   DATA.notifications.unshift({ id: uid('noti'), type: 'clock-out', attId: checkoutId, dateStr: todayStr, shiftDay, discrepancy: Math.abs(diff) > 0, message: kcMsg, time: timeStr, read: false });
 
   if(!_ho && z !== (DATA.shiftCashFund.zMoney || 0)){ // ca đầu ngày: giữ nguyên cách cũ; ca nối tiếp thì Z chỉ là số bàn giao, KHÔNG đụng Quỹ Tổng
@@ -9137,6 +9152,21 @@ function mxNotiTs(n){
   }
   const p = Date.parse(t); return Number.isFinite(p) ? p : 0;
 }
+/* Thông báo đơn giản: kết ca chỉ còn Đúng quỹ / Lệch quỹ ±số tiền; chỉnh đơn chỉ còn tên + giá. Chi tiết xem khi bấm vào. Chỉ đổi cách HIỂN THỊ, dữ liệu gốc giữ nguyên. */
+function mxSimpleNotiMsg(n){
+  const m = String(n && n.message == null ? '' : (n && n.message) || '');
+  if(m.indexOf('đã kết ca') >= 0){
+    const h = m.match(/^(.*?đã kết ca)(?:\s*\(ra ca\))?\s*lúc\s*(\d{1,2}:\d{2})/);
+    if(h){
+      const d = m.match(/Lệch quỹ\s*([+-]?)\s*([\d.,]+)\s*đ/);
+      if(d){ const neg = d[1] === '-'; return `${h[1]} lúc ${h[2]} — ⚠️ Lệch quỹ ${neg ? '-' : '+'}${d[2]}đ (${neg ? 'thiếu' : 'thừa'})`; }
+      if(m.indexOf('Lệch quỹ') >= 0) return `${h[1]} lúc ${h[2]} — ⚠️ Lệch quỹ`;
+      return `${h[1]} lúc ${h[2]} — ✅ Đúng quỹ`;
+    }
+  }
+  if(n && n.type === 'order-edit'){ const p = m.match(/^(.*?\([^()]*(?:→|->)[^()]*\))\s*:/); if(p) return p[1]; }
+  return m;
+}
 function renderNotifications() {
   renderShopRatingBadge();
   const isOwner=!!(CURRENT_USER&&CURRENT_USER.role==='owner');
@@ -9153,7 +9183,7 @@ function renderNotifications() {
   const NOTI_SHOW_MAX = 40;
   const compactMsg = (t) => String(t == null ? '' : t).replace(/(\d{1,2}:\d{2}):\d{2}/g, '$1').replace(/\s*[—-]\s*\d{1,2}\/\d{1,2}\/\d{4}/g, '');
   const compactTime = (t) => { const m = String(t == null ? '' : t).match(/(\d{1,2}:\d{2})(?::\d{2})?\s*[—-]?\s*(\d{1,2}\/\d{1,2})(?:\/\d{4})?/); return m ? (m[2] + ' · ' + m[1]) : String(t == null ? '' : t); };
-  listWrap.innerHTML = allNotis.slice(0, NOTI_SHOW_MAX).map(n => `<div class="noti-item ${n.read ? '' : 'unread'}" onclick="clickNotificationItem('${escapeHtml(n.id)}', '${escapeHtml(n.ingName||'')}')"><div class="noti-msg">${escapeHtml(compactMsg(n.message))}</div><div class="noti-time">🕒 ${escapeHtml(compactTime(n.time))}</div></div>`).join('') + (allNotis.length > NOTI_SHOW_MAX ? `<div style="padding:5px; text-align:center; font-size:10px; color:var(--muted);">Chỉ hiện ${NOTI_SHOW_MAX} thông báo mới nhất</div>` : '');
+  listWrap.innerHTML = allNotis.slice(0, NOTI_SHOW_MAX).map(n => `<div class="noti-item ${n.read ? '' : 'unread'}" onclick="clickNotificationItem('${escapeHtml(n.id)}', '${escapeHtml(n.ingName||'')}')"><div class="noti-msg">${escapeHtml(compactMsg(mxSimpleNotiMsg(n)))}</div><div class="noti-time">🕒 ${escapeHtml(compactTime(n.time))}</div></div>`).join('') + (allNotis.length > NOTI_SHOW_MAX ? `<div style="padding:5px; text-align:center; font-size:10px; color:var(--muted);">Chỉ hiện ${NOTI_SHOW_MAX} thông báo mới nhất</div>` : '');
 }
 document.getElementById('btn-toggle-noti').addEventListener('click', (e) => {
   e.stopPropagation();
@@ -9245,6 +9275,7 @@ function openAttendanceNotificationDetail(noti, attId){
     items.push(row('Tiền mặt đã đếm (X2)', `${fmt(rec.countedCash || 0)}đ`, rec.denoms && Object.keys(rec.denoms).length ? Object.keys(rec.denoms).sort((a,b)=>Number(b)-Number(a)).map(k => `${fmt(Number(k))}đ × ${rec.denoms[k]}`).join(' · ') : ''));
     items.push(row('Chuyển khoản theo đơn (Y1)', `${fmt(rec.transferTotal || 0)}đ`));
     items.push(row('Chuyển khoản đã nhập (Y2)', `${fmt(rec.y2 || 0)}đ`, rec.y2Auto ? 'Tự lấy theo Y1' : 'Nhập thủ công'));
+    if(rec.carryFund !== undefined) items.push(row('Quỹ đầu ca kế tiếp', `${fmt(rec.carryFund)}đ`, '= quỹ đầu ca + tiền mặt bán trong ca'));
     if(rec.formula) items.push(row('Công thức đối soát', `${escapeHtml(rec.formula.left || '')} = ${escapeHtml(rec.formula.right || '')}`));
     try{
       const d = computeCheckoutDiscrepancy(rec);
@@ -12226,6 +12257,15 @@ header.top > .brand .titles{flex:1 1 auto;min-width:0;}
 .mx-slide-txt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-left:46px;font-weight:800;font-size:16px;letter-spacing:.3px;background:linear-gradient(90deg,rgba(255,255,255,.35),#fff 50%,rgba(255,255,255,.35));background-size:200% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:mxShimmer 2.2s linear infinite;pointer-events:none}
 @keyframes mxShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
 .mx-slide-knob{position:absolute;left:4px;top:4px;width:56px;height:56px;border-radius:50%;background:#fff;color:#157a43;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;touch-action:none;cursor:grab;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+.mx-brew-adj-lb{font-size:12px;font-weight:800;color:#33281a;margin:6px 0 6px}
+.mx-wheel{position:relative;height:120px;width:150px;margin:0 auto;border-radius:16px;background:#f2fff7;border:2px solid #bfe6cd;overflow:hidden}
+.mx-wheel-band{position:absolute;left:6px;right:6px;top:40px;height:40px;border-radius:12px;background:rgba(47,168,98,.18);border:1.5px solid #2fa862;pointer-events:none}
+.mx-wheel-list{position:absolute;inset:0;overflow-y:scroll;scroll-snap-type:y mandatory;padding:40px 0;box-sizing:border-box;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+.mx-wheel-list::-webkit-scrollbar{display:none}
+.mx-wheel-it{height:40px;line-height:40px;text-align:center;scroll-snap-align:center;font-size:20px;font-weight:700;color:#6a7d70;-webkit-text-fill-color:#6a7d70;cursor:pointer;user-select:none;-webkit-user-select:none}
+.mx-wheel-it.on{font-size:26px;font-weight:950;color:#0a4526;-webkit-text-fill-color:#0a4526}
+.mx-wheel-unit{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:12px;font-weight:800;color:#33281a;-webkit-text-fill-color:#33281a;pointer-events:none}
+.mx-brew-adj-hint{font-size:11px;color:#5b4c38;margin-top:7px;line-height:1.35}
 .mx-brew-adm-row{display:flex;gap:6px;align-items:center;margin:6px 0;flex-wrap:wrap}
 .mx-brew-adm-row input[type=text]{flex:1 1 140px;min-width:0}
 .mx-brew-adm-row input[type=number]{width:84px;flex:none;text-align:right}
@@ -12268,7 +12308,8 @@ header.top > .brand .titles{flex:1 1 auto;min-width:0;}
 #mx-brew-ov .mx-brew-bigtime{color:#0a4526!important;-webkit-text-fill-color:#0a4526!important}
 #mx-brew-ov .mx-brew-box [style*="font-weight:800"]{color:#33281a!important;-webkit-text-fill-color:#33281a!important}
 /* Ô nấu trà luôn hiện (kể cả chế độ nhẹ) + 2 ô nhanh mới */
-html.lite #quick-brew-badge,html.lite #quick-bill-badge,html.lite #quick-clock-badge{visibility:visible!important;opacity:1!important}
+html.lite #quick-bill-badge,html.lite #quick-clock-badge{visibility:visible!important;opacity:1!important}
+html.lite #quick-brew-badge,html.lite #mx-brew-chips,html.lite #mx-brew-ov,html.lite #mx-brew-done,html.lite #mx-brew-card{display:none!important}
 .quick-z-badge.quick-bill-badge{background:linear-gradient(135deg,#fff3e0,#ffcf8a 55%,#ff9f43)!important;border-color:#c96a12!important;box-shadow:0 4px 12px rgba(201,106,18,.32)!important}
 .quick-bill-badge .z-quick-title{color:#6f3300!important;border-bottom-color:rgba(111,51,0,.3)!important}
 .quick-bill-badge .z-quick-value{color:#5a2800!important}
@@ -12423,12 +12464,13 @@ html.lite #quick-brew-badge,html.lite #quick-bill-badge,html.lite #quick-clock-b
   function findT(id){return MXB.active.find(function(t){return t.id===id;});}
 
   window.mxBrewOpenPicker=function(){
+    if(document.documentElement.classList.contains('lite'))return;
     if(!CURRENT_USER)return;
     attachCfg();
     var m=ov(),run=MXB.active.filter(function(t){return t.status!=='ready';});
     var cats=cfg().cats.filter(function(c){return itemsOf(c.id).length>0;});
     var runHtml=run.length?('<div style="text-align:left;margin-bottom:10px;"><div style="font-weight:800;font-size:12px;color:#7a6a55;margin-bottom:4px;">Đang nấu</div>'+run.map(function(t){return '<button type="button" class="mx-brew-choice" style="width:100%;margin-bottom:6px;padding:9px;text-align:left;display:flex;justify-content:space-between;gap:8px;" onclick="mxBrewShowTimer(\''+t.id+'\')"><span>'+emo(t)+' '+esc(t.label)+'<small>'+esc(shortShop(t.shopName))+'</small></span><span data-brew-t="'+t.id+'">'+(t.status==='finished'?'XONG':fmtT(t.endsAt-Date.now()))+'</span></button>';}).join('')+'</div>'):'';
-    m.innerHTML='<div class="mx-brew-box"><h3>🍵 Đếm giờ nấu trà</h3><div class="mx-brew-sub">'+esc(shortShop(CURRENT_SHOP_NAME))+' · chọn món cần nấu</div>'+runHtml
+    m.innerHTML='<div class="mx-brew-box"><h3>⏱ Đồng hồ đếm giờ</h3><div class="mx-brew-sub">'+esc(shortShop(CURRENT_SHOP_NAME))+' · chọn món cần nấu</div>'+runHtml
       +(cats.length?'<div class="mx-brew-choices">'+cats.map(function(c){return '<button type="button" class="mx-brew-choice" onclick="mxBrewPickCat(\''+esc(c.id)+'\')">'+esc((c.emoji||'🍵')+' '+c.name)+'<small>'+itemsOf(c.id).length+' loại</small></button>';}).join('')+'</div>'
         :'<div style="padding:14px;border:1.5px dashed #bfe6cd;border-radius:14px;font-size:13px;color:#5b6b60;">Chưa có món nào để nấu.<br>'+(isEditor()?'<button type="button" class="btn small success" style="margin-top:8px;" onclick="mxBrewGoAdmin()">⚙️ Thêm ở Tab 5 · Kho</button>':'Nhờ chủ quán hoặc quản lý thêm ở <b>Tab 5 · Kho → Đồng hồ nấu trà</b>.')+'</div>')
       +'<div class="mx-brew-row"><button type="button" class="mx-b-hide" onclick="mxBrewClose()">Đóng</button></div></div>';
@@ -12451,12 +12493,45 @@ html.lite #quick-brew-badge,html.lite #quick-bill-badge,html.lite #quick-clock-b
   window.mxBrewShowTimer=function(id){
     var t=findT(id);if(!t)return;MXB.cur=id;var m=ov();
     var run=t.status==='running',fin=t.status==='finished';
-    m.innerHTML='<div class="mx-brew-box"><h3>'+emo(t)+' '+esc(t.label)+'</h3><div class="mx-brew-sub">'+esc(shortShop(t.shopName))+' · thời gian nấu '+t.minutes+' phút</div>'
+    m.innerHTML='<div class="mx-brew-box"><h3>'+emo(t)+' '+esc(t.label)+'</h3><div class="mx-brew-sub">'+esc(shortShop(t.shopName))+' · thời gian nấu <b id="mx-brew-min">'+t.minutes+'</b> phút</div>'
       +'<div class="mx-brew-bigtime" id="mx-brew-time">'+(fin?'00:00':fmtT(run?t.endsAt-Date.now():t.durationMs))+'</div>'
       +'<div class="mx-brew-sub" id="mx-brew-state">'+(run?'🔥 Đang nấu… có thể bấm Ẩn, đồng hồ vẫn chạy ngầm':(fin?'✅ Đã nấu xong':'Bấm Bắt đầu để đếm ngược'))+'</div>'
+      +(fin?'':'<div class="mx-brew-adj-lb">⏱ Vuốt lên xuống để chỉnh số phút</div><div class="mx-wheel"><div class="mx-wheel-band"></div><div class="mx-wheel-list" id="mx-wheel-list"></div><span class="mx-wheel-unit">phút</span></div>'+(run?'<div class="mx-brew-adj-hint">Quên bấm Bắt đầu → chọn số phút nhỏ lại · cần nấu lâu hơn → chọn lớn lên</div>':''))
       +'<div class="mx-brew-row">'+(run||fin?'<button type="button" class="mx-b-stop" onclick="mxBrewStop(\''+id+'\')">⏹ Dừng lại</button><button type="button" class="mx-b-hide" onclick="mxBrewClose()">🙈 Ẩn</button>':'<button type="button" class="mx-b-hide" onclick="mxBrewCancel(\''+id+'\')">← Chọn lại</button><button type="button" class="mx-b-go" onclick="mxBrewStart(\''+id+'\')">▶ Bắt đầu</button>')+'</div></div>';
     m.style.display='flex';
+    if(!fin)mxBrewWheelInit(t);
   };
+  /* Vòng cuộn số phút (kiểu iPhone): chưa bấm Bắt đầu → đổi tổng thời gian; đang chạy → đổi lại tổng số phút (giờ kết thúc = lúc bắt đầu + số phút) */
+  var WH=40;
+  function mxBrewSetMin(id,val){
+    var t=findT(id);if(!t||t.status==='finished'||!(val>=1))return;
+    var now=Date.now();
+    if(t.status==='ready'){t.durationMs=val*60000;t.minutes=val;}
+    else{
+      if(t.origMin==null)t.origMin=t.minutes;
+      var ne=Math.max(t.startedAt+val*60000,now+1000);
+      t.endsAt=ne;t.durationMs=ne-t.startedAt;t.minutes=Math.round(t.durationMs/60000);
+      save();logWrite(t,{minutes:t.minutes,adjustedMin:t.minutes-t.origMin});
+    }
+    var te=$('mx-brew-time');if(te)te.textContent=fmtT(t.status==='running'?t.endsAt-now:t.durationMs);
+    var me=$('mx-brew-min');if(me)me.textContent=t.minutes;
+    tick();
+  }
+  function mxBrewWheelInit(t){
+    var list=$('mx-wheel-list');if(!list)return;
+    var max=Math.max(180,t.minutes),h='';
+    for(var i=1;i<=max;i++)h+='<div class="mx-wheel-it" data-v="'+i+'">'+i+'</div>';
+    list.innerHTML=h;
+    var items=list.children,cur=-1,timer=null;
+    function mark(){var idx=Math.max(0,Math.min(items.length-1,Math.round(list.scrollTop/WH)));if(idx===cur)return idx;if(items[cur])items[cur].classList.remove('on');cur=idx;items[idx].classList.add('on');return idx;}
+    list.scrollTop=(Math.max(1,t.minutes)-1)*WH;mark();
+    list.addEventListener('scroll',function(){
+      var before=cur,idx=mark();
+      if(idx!==before){try{if(navigator.vibrate)navigator.vibrate(4);}catch(e){}}
+      clearTimeout(timer);timer=setTimeout(function(){var v=idx+1,tt=findT(t.id);if(tt&&v!==tt.minutes)mxBrewSetMin(t.id,v);},140);
+    },{passive:true});
+    list.addEventListener('click',function(e){var it=e.target.closest('.mx-wheel-it');if(it)list.scrollTo({top:(+it.getAttribute('data-v')-1)*WH,behavior:'smooth'});});
+  }
   window.mxBrewCancel=function(id){MXB.active=MXB.active.filter(function(t){return t.id!==id;});mxBrewOpenPicker();};
   window.mxBrewStart=function(id){
     var t=findT(id);if(!t||t.status!=='ready')return;
@@ -12505,6 +12580,7 @@ html.lite #quick-brew-badge,html.lite #quick-bill-badge,html.lite #quick-clock-b
 
   /* ---------- nhịp 4 lần/giây ---------- */
   function tick(){
+    if(document.documentElement.classList.contains('lite')){stopAlarm();return;}  /* Máy POS Summy: tắt hẳn đồng hồ để nhẹ máy */
     var badge=$('quick-brew-badge');
     if(badge)badge.style.display=CURRENT_USER?'flex':'none';
     if(!CURRENT_USER)return;
@@ -12593,7 +12669,7 @@ html.lite #quick-brew-badge,html.lite #quick-bill-badge,html.lite #quick-clock-b
     }).join('');
     var addCat=ed?('<div class="mx-brew-adm-row" style="margin-top:6px;"><input type="text" id="mx-bc-newe" placeholder="🍵" maxlength="4" style="flex:none;width:52px;text-align:center;"><input type="text" id="mx-bc-newn" placeholder="Tên mục lớn mới (VD: Nấu Topping)"><button type="button" class="btn small success" onclick="mxBrewCatAdd()">➕ Thêm mục lớn</button></div>'):'<div style="font-size:11.5px;color:var(--muted);margin-top:6px;">Chỉ chủ quán hoặc quản lý mới sửa được danh sách.</div>';
     var lh=lg.length?lg.slice(0,40).map(function(l){return '<div class="mx-brew-log"><b>'+esc((l.emoji||(l.kind==='trasua'?'🥛':'🍵'))+' '+(l.label||l.teaName||''))+'</b> · '+(l.minutes||'?')+' phút · 👤 '+esc(l.staffName||'?')+'<br><span style="color:var(--muted);">🕒 bắt đầu '+fmtClock(l.startedAt)+' — '+statusText(l)+'</span></div>';}).join(''):'<div style="font-size:12.5px;color:var(--muted);padding:6px 0;">Chưa có mẻ nấu nào được ghi.</div>';
-    box.innerHTML=dl+'<div style="font-size:12px;color:var(--muted);margin:2px 0 4px;">🔗 <b>Danh sách dùng chung cho mọi quán</b>: sửa 1 lần, các quán đều đổi theo (tên mục, tên món, thời gian). Nhân viên bấm ô <b>🍵 ĐẾM GIỜ NẤU TRÀ</b> ở đầu trang để nấu. Nhật ký thì ghi riêng từng quán.</div>'+cards+addCat
+    box.innerHTML=dl+'<div style="font-size:12px;color:var(--muted);margin:2px 0 4px;">🔗 <b>Danh sách dùng chung cho mọi quán</b>: sửa 1 lần, các quán đều đổi theo (tên mục, tên món, thời gian). Nhân viên bấm ô <b>⏱ ĐỒNG HỒ ĐẾM GIỜ</b> ở đầu trang để nấu. Nhật ký thì ghi riêng từng quán.</div>'+cards+addCat
       +'<h3 class="mx-brew-h3" style="margin:16px 0 4px;font-size:14px;">📜 Nhật ký nấu — '+esc(shortShop(CURRENT_SHOP_NAME))+(lg.length>40?' <small style="color:var(--muted);font-weight:600;">(40 mẻ gần nhất)</small>':'')+'</h3>'+lh;
     MXB.logSig=sigAdmin();
     if(ed&&!MXB.pruned&&useFirebase&&db){MXB.pruned=true;var cut=Date.now()-120*86400000;lg.filter(function(l){return (l.startedAt||0)<cut;}).slice(0,50).forEach(function(l){try{db.ref(shopDataPath(CURRENT_SHOP_ID)+'/brewLogs/'+l.id).remove().catch(function(){});}catch(e){}});}
@@ -13345,6 +13421,70 @@ setTimeout(() => { try{ attach(); }catch(e){} }, 3000);
     }
   }
   setInterval(tickQ,800);
+})();
+</script>
+<style id="mx-pinpad-css">
+/* ===== Màn hình PIN kiểu iPhone ===== */
+.login-screen{overflow-y:auto;height:100vh;height:100dvh;-webkit-overflow-scrolling:touch}
+.login-screen .login-card{margin:auto}
+.pin-hidden{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0;margin:0;overflow:hidden}
+.mx-pin-title{font-size:15px;font-weight:800;color:var(--ink);margin:6px 0 12px}
+.mx-pin-dots{display:flex;justify-content:center;flex-wrap:wrap;gap:14px;min-height:20px;margin:0 0 20px}
+.mx-pin-dot{width:15px;height:15px;border-radius:50%;border:2px solid #1f7a47;background:transparent;transition:background .12s,transform .12s}
+.mx-pin-dot.on{background:#1f7a47;transform:scale(1.08)}
+.mx-pin-dots.shake{animation:mxPinShake .42s}
+@keyframes mxPinShake{0%,100%{transform:translateX(0)}18%{transform:translateX(-11px)}36%{transform:translateX(10px)}54%{transform:translateX(-8px)}72%{transform:translateX(6px)}}
+.mx-pin-pad{display:grid;grid-template-columns:repeat(3,72px);gap:12px 18px;justify-content:center;margin:0 0 18px}
+.mx-pin-key{width:72px;height:72px;border-radius:50%;border:1.5px solid rgba(31,122,71,.22);background:rgba(31,122,71,.09);color:var(--ink);font-size:30px;font-weight:600;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;transition:background .1s,transform .1s}
+.mx-pin-key:active{background:rgba(31,122,71,.32);transform:scale(.93)}
+.mx-pin-key.mx-pin-fn{background:transparent;border-color:transparent;font-size:14px;font-weight:800;color:var(--muted)}
+.mx-pin-key.mx-pin-fn[data-k="del"]{font-size:26px}
+#mx-pin-go:disabled{opacity:.4;cursor:not-allowed}
+.mx-pin-key:focus,.mx-pin-key:focus-visible{outline:none}
+html.lite .mx-pin-dot,html.lite .mx-pin-key{transition:none}
+@media (max-height:720px){.mx-pin-pad{grid-template-columns:repeat(3,60px);gap:8px 16px;margin-bottom:12px}.mx-pin-key{width:60px;height:60px;font-size:26px}.mx-pin-dots{margin-bottom:12px}}
+</style>
+<script id="mx-pinpad">
+(function(){
+  var inp=document.getElementById('pin-code'),dots=document.getElementById('mx-pin-dots'),pad=document.getElementById('mx-pin-pad'),form=document.getElementById('login-form'),go=document.getElementById('mx-pin-go');
+  if(!inp||!dots||!pad||!form)return;
+  var MAX=12,desc=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
+  function render(){
+    var n=inp.value.length,total=Math.max(4,n),h='';
+    for(var i=0;i<total;i++)h+='<span class="mx-pin-dot'+(i<n?' on':'')+'"></span>';
+    dots.innerHTML=h;if(go)go.disabled=n===0;
+  }
+  /* các đoạn code cũ gán pin-code.value='' (đăng xuất, đổi quán...) → tự cập nhật chấm */
+  Object.defineProperty(inp,'value',{configurable:true,get:function(){return desc.get.call(inp);},set:function(v){desc.set.call(inp,v);render();}});
+  function setV(v){inp.value=v;}
+  function buzz(){try{if(navigator.vibrate)navigator.vibrate(8);}catch(e){}}
+  function add(d){if(inp.value.length<MAX){setV(inp.value+d);buzz();}}
+  function del(){if(inp.value.length){setV(inp.value.slice(0,-1));buzz();}}
+  function shake(){dots.classList.remove('shake');void dots.offsetWidth;dots.classList.add('shake');try{if(navigator.vibrate)navigator.vibrate([40,40,40]);}catch(e){}setTimeout(function(){dots.classList.remove('shake');},460);}
+  pad.addEventListener('click',function(e){
+    var b=e.target.closest('.mx-pin-key');if(!b)return;
+    var k=b.getAttribute('data-k');
+    if(k==='del')del();else if(k==='clear'){setV('');buzz();}else add(k);
+  });
+  /* bàn phím máy tính / POS */
+  document.addEventListener('keydown',function(e){
+    var ls=document.getElementById('login-screen'),sp=document.getElementById('shop-picker-modal');
+    if(!ls||ls.style.display==='none'||getComputedStyle(ls).display==='none')return;
+    if(sp&&getComputedStyle(sp).display!=='none')return;
+    if(e.ctrlKey||e.metaKey||e.altKey)return;
+    if(/^[0-9]$/.test(e.key)){e.preventDefault();add(e.key);}
+    else if(e.key==='Backspace'){e.preventDefault();del();}
+    else if(e.key==='Escape'){setV('');}
+    else if(e.key==='Enter'){e.preventDefault();if(inp.value.length&&form.requestSubmit)form.requestSubmit();}
+  });
+  /* chạy SAU hàm đăng nhập cũ: sai PIN → rung + xóa chấm; đúng → xóa PIN khỏi ô */
+  form.addEventListener('submit',function(){
+    setTimeout(function(){
+      if(typeof CURRENT_USER==='undefined'||!CURRENT_USER){shake();setV('');}
+      else setV('');
+    },0);
+  });
+  render();
 })();
 </script>
 </body>
