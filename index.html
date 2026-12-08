@@ -1757,7 +1757,7 @@ html.lite .header-lite-hint{display:inline!important;}
         <option value="owner">Chủ Quán</option>
       </select>
       <input type="password" id="pin-code" class="pin-hidden" readonly tabindex="-1" inputmode="none" autocomplete="off" aria-hidden="true">
-      <div class="mx-pin-title">Nhập mã PIN</div>
+      <div class="mx-pin-title" id="mx-pin-title">Nhập mã PIN</div>
       <div class="mx-pin-dots" id="mx-pin-dots" aria-live="polite"></div>
       <div class="mx-pin-pad" id="mx-pin-pad">
         <button type="button" class="mx-pin-key" data-k="1">1</button>
@@ -1773,7 +1773,7 @@ html.lite .header-lite-hint{display:inline!important;}
         <button type="button" class="mx-pin-key" data-k="0">0</button>
         <button type="button" class="mx-pin-key mx-pin-fn" data-k="del" aria-label="Xóa 1 số">⌫</button>
       </div>
-      <button type="submit" class="btn" id="mx-pin-go" style="width:100%;" disabled>Vào Hệ Thống</button>
+      <div class="mx-pin-msg" id="mx-pin-msg" aria-live="polite"></div>
     </form>
     <button type="button" class="lite-switch" data-lite-toggle role="switch" aria-checked="false" title="Dành cho máy POS: chạy thật nhẹ, ẩn Công Thức/Menu, Kho, Phân Tích, Xuất Excel, Nhật ký chấm công; chỉ xem doanh thu ngày &amp; tuần. Tắt để dùng đủ chức năng">
       <span>🖥️ Máy POS Summy</span><span class="lite-switch-state">TẮT</span><span class="lite-switch-track"><span class="lite-switch-knob"></span></span>
@@ -13440,51 +13440,120 @@ setTimeout(() => { try{ attach(); }catch(e){} }, 3000);
 .mx-pin-key.mx-pin-fn{background:transparent;border-color:transparent;font-size:14px;font-weight:800;color:var(--muted)}
 .mx-pin-key.mx-pin-fn[data-k="del"]{font-size:26px}
 #mx-pin-go:disabled{opacity:.4;cursor:not-allowed}
+.mx-pin-msg{min-height:20px;font-size:13px;font-weight:800;color:#b4232a;margin:-4px 0 14px;line-height:1.3}
+.mx-pin-msg.ok{color:var(--muted)}
+.mx-pin-pad.locked{opacity:.35;pointer-events:none}
 .mx-pin-key:focus,.mx-pin-key:focus-visible{outline:none}
 html.lite .mx-pin-dot,html.lite .mx-pin-key{transition:none}
 @media (max-height:720px){.mx-pin-pad{grid-template-columns:repeat(3,60px);gap:8px 16px;margin-bottom:12px}.mx-pin-key{width:60px;height:60px;font-size:26px}.mx-pin-dots{margin-bottom:12px}}
 </style>
 <script id="mx-pinpad">
 (function(){
-  var inp=document.getElementById('pin-code'),dots=document.getElementById('mx-pin-dots'),pad=document.getElementById('mx-pin-pad'),form=document.getElementById('login-form'),go=document.getElementById('mx-pin-go');
+  var inp=document.getElementById('pin-code'),dots=document.getElementById('mx-pin-dots'),pad=document.getElementById('mx-pin-pad'),form=document.getElementById('login-form'),sel=document.getElementById('user-select-login'),msg=document.getElementById('mx-pin-msg');
   if(!inp||!dots||!pad||!form)return;
-  var MAX=12,desc=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
+  var MIN=4,BASE_MAX=6,desc=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
+  var LS='mx_pin_lock_v1',STEPS=[60,300,1800,86400],PER=5; /* 5 lần sai → khóa 1 phút → 5 phút → 30 phút → 1 ngày (các lần sau vẫn 1 ngày) */
+  var busy=false,cd=null;
+
+  /* ---- PIN đúng của tài khoản đang chọn (giống hệt logic đăng nhập cũ) ---- */
+  function expected(){
+    try{
+      var ad=(typeof BASE_SHOP_DATA!=='undefined'&&BASE_SHOP_DATA)||(typeof DATA!=='undefined'&&DATA)||null;
+      if(!ad)return null;var id=sel?sel.value:'owner';
+      if(id==='owner')return String((ad.config&&ad.config.ownerPin)||'6868');
+      var u=(ad.users||[]).find(function(x){return x.id===id;});
+      return u&&u.pin!=null?String(u.pin):null;
+    }catch(e){return null;}
+  }
+  function maxLen(){var e=expected();return Math.max(BASE_MAX,e?e.length:0);}
+
+  /* ---- khóa khi nhập sai: lưu theo từng tài khoản trên máy này (F5 không xóa được) ---- */
+  function readAll(){try{return JSON.parse(localStorage.getItem(LS)||'{}')||{};}catch(e){return {};}}
+  function writeAll(o){try{localStorage.setItem(LS,JSON.stringify(o));}catch(e){}}
+  function uid(){return sel?sel.value:'owner';}
+  function rec(){var r=readAll()[uid()];return r&&typeof r==='object'?r:{fails:0,stage:0,until:0};}
+  function setRec(r){var a=readAll();a[uid()]=r;writeAll(a);}
+  function clearRec(){var a=readAll();delete a[uid()];writeAll(a);}
+  function leftSec(){return Math.max(0,Math.ceil((rec().until-Date.now())/1000));}
+  function fmt(sec){
+    if(sec>=3600){var h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),x=sec%60;return h+':'+String(m).padStart(2,'0')+':'+String(x).padStart(2,'0');}
+    return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
+  }
+  function refreshLock(){
+    clearInterval(cd);cd=null;
+    var s=leftSec();
+    if(s>0){
+      pad.classList.add('locked');setV('');
+      var upd=function(){var l=leftSec();if(l<=0){refreshLock();return;}msg.className='mx-pin-msg';msg.textContent='🔒 Nhập sai quá nhiều lần. Thử lại sau '+fmt(l);};
+      upd();cd=setInterval(upd,1000);
+    }else{
+      pad.classList.remove('locked');
+      if(msg.textContent.indexOf('🔒')===0){msg.textContent='';}
+    }
+  }
+
   function render(){
     var n=inp.value.length,total=Math.max(4,n),h='';
     for(var i=0;i<total;i++)h+='<span class="mx-pin-dot'+(i<n?' on':'')+'"></span>';
-    dots.innerHTML=h;if(go)go.disabled=n===0;
+    dots.innerHTML=h;
   }
   /* các đoạn code cũ gán pin-code.value='' (đăng xuất, đổi quán...) → tự cập nhật chấm */
   Object.defineProperty(inp,'value',{configurable:true,get:function(){return desc.get.call(inp);},set:function(v){desc.set.call(inp,v);render();}});
   function setV(v){inp.value=v;}
   function buzz(){try{if(navigator.vibrate)navigator.vibrate(8);}catch(e){}}
-  function add(d){if(inp.value.length<MAX){setV(inp.value+d);buzz();}}
-  function del(){if(inp.value.length){setV(inp.value.slice(0,-1));buzz();}}
   function shake(){dots.classList.remove('shake');void dots.offsetWidth;dots.classList.add('shake');try{if(navigator.vibrate)navigator.vibrate([40,40,40]);}catch(e){}setTimeout(function(){dots.classList.remove('shake');},460);}
+
+  function fail(){
+    var r=rec();r.fails=(r.fails||0)+1;
+    if(r.fails>=PER){
+      var secs=STEPS[Math.min(r.stage||0,STEPS.length-1)];
+      r.stage=(r.stage||0)+1;r.fails=0;r.until=Date.now()+secs*1000;setRec(r);
+      shake();setV('');refreshLock();
+    }else{
+      setRec(r);shake();
+      setTimeout(function(){setV('');msg.className='mx-pin-msg';msg.textContent='Sai mã PIN — còn '+(PER-r.fails)+' lần thử';},260);
+    }
+  }
+  function check(force){
+    if(busy||leftSec()>0)return;
+    var v=inp.value,n=v.length;if(n<MIN)return;
+    var e=expected();
+    if(e===null){ if(n>=maxLen()||force){busy=true;form.requestSubmit?form.requestSubmit():form.dispatchEvent(new Event('submit',{cancelable:true}));} return; }
+    if(v===e){busy=true;clearRec();msg.textContent='';
+      if(form.requestSubmit)form.requestSubmit();else form.dispatchEvent(new Event('submit',{cancelable:true}));
+    }else if(n>=maxLen()||force){busy=true;fail();setTimeout(function(){busy=false;},300);}
+  }
+  function add(d){if(busy||leftSec()>0)return;if(inp.value.length<maxLen()){setV(inp.value+d);buzz();check(false);}}
+  function del(){if(busy||leftSec()>0)return;if(inp.value.length){setV(inp.value.slice(0,-1));buzz();}}
+
   pad.addEventListener('click',function(e){
     var b=e.target.closest('.mx-pin-key');if(!b)return;
     var k=b.getAttribute('data-k');
-    if(k==='del')del();else if(k==='clear'){setV('');buzz();}else add(k);
+    if(k==='del')del();else if(k==='clear'){if(!busy&&leftSec()<=0){setV('');buzz();}}else add(k);
   });
   /* bàn phím máy tính / POS */
   document.addEventListener('keydown',function(e){
     var ls=document.getElementById('login-screen'),sp=document.getElementById('shop-picker-modal');
-    if(!ls||ls.style.display==='none'||getComputedStyle(ls).display==='none')return;
+    if(!ls||getComputedStyle(ls).display==='none')return;
     if(sp&&getComputedStyle(sp).display!=='none')return;
     if(e.ctrlKey||e.metaKey||e.altKey)return;
     if(/^[0-9]$/.test(e.key)){e.preventDefault();add(e.key);}
     else if(e.key==='Backspace'){e.preventDefault();del();}
-    else if(e.key==='Escape'){setV('');}
-    else if(e.key==='Enter'){e.preventDefault();if(inp.value.length&&form.requestSubmit)form.requestSubmit();}
+    else if(e.key==='Escape'){if(!busy)setV('');}
+    else if(e.key==='Enter'){e.preventDefault();check(true);}
   });
-  /* chạy SAU hàm đăng nhập cũ: sai PIN → rung + xóa chấm; đúng → xóa PIN khỏi ô */
+  if(sel)sel.addEventListener('change',function(){setV('');msg.textContent='';refreshLock();});
+  /* chạy SAU hàm đăng nhập cũ: vào được → xóa PIN khỏi ô; lỗi bất ngờ → rung */
   form.addEventListener('submit',function(){
     setTimeout(function(){
+      busy=false;
       if(typeof CURRENT_USER==='undefined'||!CURRENT_USER){shake();setV('');}
       else setV('');
     },0);
   });
-  render();
+  render();refreshLock();
+  /* danh sách tài khoản nạp xong mới có giá trị chọn đúng → kiểm tra lại khóa */
+  setTimeout(refreshLock,1500);
 })();
 </script>
 </body>
