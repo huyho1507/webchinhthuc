@@ -10,10 +10,7 @@
 (function(){ try{
   var d=document.documentElement;
   if(localStorage.getItem('meoxam_lite_mode')==='1'){ d.classList.add('lite'); return; }
-  if(localStorage.getItem('meoxam_priority_mode')==='1'){
-    var ss=JSON.parse(localStorage.getItem('meoxam-cost-data-v62_session')||'null');
-    if(ss && ss.user && ss.user.role==='owner' && (Date.now()-(ss.lastActive||ss.timestamp))<180000 && sessionStorage.getItem('mx_tab_alive')==='1') d.classList.add('priority');
-  }
+  /* Priority chỉ bật sau khi đăng nhập (applyRolePermissions → applyPriorityState) */
 }catch(e){} })();
 </script>
 <title>Tiệm Trà Mèo Xám — Quản Lý Quán &amp; Order Chuyên Sâu</title>
@@ -4833,23 +4830,10 @@ document.getElementById('btn-reset-shift-cash').addEventListener('click', ()=>{
 });
 
 function checkSessionTimeout(){
-  if(CURRENT_USER) return; // Firebase phát nhiều snapshot; không mở lại bộ chọn quán sau khi đã đăng nhập.
-  const sessionStr = localStorage.getItem('meoxam-cost-data-v62_session') || localStorage.getItem(STORAGE_KEY + '_session');
-  if(sessionStr){
-    try{
-      const session = JSON.parse(sessionStr);
-      if(Date.now() - (session.lastActive || session.timestamp) < 180000 && sessionStorage.getItem('mx_tab_alive') === '1'){ /* quá 3 phút không truy cập hoặc đã đóng tab → bắt nhập lại PIN */
-        CURRENT_USER = session.user;
-        _pendingShopSelection = true;
-        if(SHOP_REGISTRY_READY) showShopPicker();
-      } else { localStorage.removeItem('meoxam-cost-data-v62_session'); localStorage.removeItem(STORAGE_KEY + '_session'); }
-    }catch(e){}
-  }
+  /* Mỗi lần tải lại trang đều phải nhập lại PIN: không khôi phục phiên cũ. Dọn phiên cũ còn sót (nếu có). */
+  try{ localStorage.removeItem('meoxam-cost-data-v62_session'); localStorage.removeItem(STORAGE_KEY + '_session'); }catch(e){}
 }
-function saveSession(userObj){
-  localStorage.setItem('meoxam-cost-data-v62_session', JSON.stringify({ user: userObj, shopId: CURRENT_SHOP_ID, timestamp: Date.now(), lastActive: Date.now() }));
-  try{ sessionStorage.setItem('mx_tab_alive','1'); }catch(e){}
-}
+function saveSession(userObj){ /* không còn lưu phiên đăng nhập vào máy */ }
 function renderLoginDropdown(){
   const select = document.getElementById('user-select-login');
   const authData = BASE_SHOP_DATA || DATA;
@@ -13639,24 +13623,32 @@ html.lite .mx-pin-dot,html.lite .mx-pin-key{transition:none}
   setTimeout(refreshLock,1500);
 })();
 </script>
-<script id="mx-session-beat">
-/* Giữ phiên đăng nhập "còn sống" khi đang dùng: ghi mốc hoạt động. Đóng tab hoặc >3 phút không truy cập rồi tải lại → phải nhập lại PIN. */
+<script id="mx-idle-logout">
+/* Tự đăng xuất sau 30 phút không thao tác. Không đăng xuất khi đang có đồng hồ đếm giờ chạy / đang báo xong, hoặc đang có thay đổi chưa lưu. */
 (function(){
-  var K='meoxam-cost-data-v62_session',last=0;
-  function beat(force){
-    if(document.visibilityState!=='visible')return;
-    var n=Date.now();if(!force&&n-last<10000)return;last=n;
+  var IDLE=30*60*1000,last=Date.now();
+  function touch(){last=Date.now();}
+  ['pointerdown','pointermove','keydown','touchstart','wheel','scroll','input'].forEach(function(ev){document.addEventListener(ev,touch,{passive:true,capture:true});});
+  function brewBusy(){
+    try{
+      if(document.documentElement.classList.contains('lite'))return false;
+      return !!(window.MXB&&MXB.active&&MXB.active.some(function(t){return t&&(t.status==='running'||t.status==='finished');}));
+    }catch(e){return false;}
+  }
+  function dirty(){
+    try{return !!(hasUnsavedRecipeChanges||hasUnsavedIngChanges||(dirtyTabs&&dirtyTabs['cashfund']));}catch(e){return false;}
+  }
+  window.mxIdleCheck=function(){
     try{
       if(typeof CURRENT_USER==='undefined'||!CURRENT_USER)return;
-      var raw=localStorage.getItem(K);if(!raw)return;
-      var ss=JSON.parse(raw);ss.lastActive=n;localStorage.setItem(K,JSON.stringify(ss));
-      sessionStorage.setItem('mx_tab_alive','1');
+      if(Date.now()-last<IDLE)return;
+      if(brewBusy()||dirty())return;
+      var b=document.getElementById('btn-logout');if(!b)return;
+      b.click();
+      setTimeout(function(){var m=document.getElementById('mx-pin-msg');if(m&&typeof CURRENT_USER!=='undefined'&&!CURRENT_USER){m.className='mx-pin-msg ok';m.textContent='Đã tự đăng xuất vì 30 phút không hoạt động';}},50);
     }catch(e){}
-  }
-  ['pointerdown','keydown','touchstart','scroll'].forEach(function(ev){document.addEventListener(ev,function(){beat(false);},{passive:true,capture:true});});
-  setInterval(function(){beat(true);},20000);
-  window.addEventListener('pagehide',function(){beat(true);});
-  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')beat(true);});
+  };
+  setInterval(window.mxIdleCheck,30000);
 })();
 </script>
 </body>
