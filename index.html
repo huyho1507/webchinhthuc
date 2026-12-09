@@ -12,7 +12,7 @@
   if(localStorage.getItem('meoxam_lite_mode')==='1'){ d.classList.add('lite'); return; }
   if(localStorage.getItem('meoxam_priority_mode')==='1'){
     var ss=JSON.parse(localStorage.getItem('meoxam-cost-data-v62_session')||'null');
-    if(ss && ss.user && ss.user.role==='owner' && (Date.now()-ss.timestamp)<43200000) d.classList.add('priority');
+    if(ss && ss.user && ss.user.role==='owner' && (Date.now()-(ss.lastActive||ss.timestamp))<180000 && sessionStorage.getItem('mx_tab_alive')==='1') d.classList.add('priority');
   }
 }catch(e){} })();
 </script>
@@ -2397,6 +2397,7 @@ html.lite .header-lite-hint{display:inline!important;}
         <div style="display:flex; gap:6px; align-items:flex-end; padding-bottom:2px;"><button class="btn small ghost" id="btn-today">Hôm nay</button><button class="btn small ghost" id="btn-all-dates">Tất cả</button></div>
       </div>
       <div style="margin-top:8px; font-size:12px; font-weight:700; color:var(--accent);" id="history-filter-active-label">Đang hiển thị</div>
+      <div id="mx-hist-sys" style="display:none"></div>
       <div class="daily-summary" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-top:10px;">
         <div class="stat-card hist-view-card" data-view="all" onclick="setHistoryView('all')" title="Bấm để xem đúng loại bill này" style="background:#fffdf8; border:1.5px solid var(--line); border-radius:10px; padding:10px; cursor:pointer;"><div class="lbl" style="font-size:11px; color:var(--muted)">Số đơn</div><div class="num" id="stat-orders-count" style="font-weight:800; font-size:18px;">0</div></div>
         <div class="stat-card hist-view-card" data-view="all" onclick="setHistoryView('all')" title="Bấm để xem đúng loại bill này" style="background:#fffdf8; border:1.5px solid var(--line); border-radius:10px; padding:10px; cursor:pointer;"><div class="lbl" style="font-size:11px; color:var(--muted)">Tổng ly</div><div class="num" id="stat-cups-count" style="font-weight:800; font-size:18px;">0</div></div>
@@ -2953,7 +2954,7 @@ function setLiteMode(on){
     if(on){
       ['recipe','ing','analytics'].forEach(function(k){ const pn = document.getElementById('tab-' + k); if(pn && pn.classList.contains('active')) switchTab('order', true); });
       const hd = document.getElementById('history-date'), hw = document.getElementById('history-week');
-      if(hd && hw && !hd.value && !hw.value){ const bt = document.getElementById('btn-today'); if(bt) bt.click(); }
+      if(hd && hw && !hd.value && !hw.value){ if(window.__histToday) window.__histToday(); }
     }
     const at = getActiveTabName(); if(at === 'shift' || at === 'history') refreshActiveTabContent(at);
   }catch(e){ console.error('summy toggle', e); }
@@ -4837,7 +4838,7 @@ function checkSessionTimeout(){
   if(sessionStr){
     try{
       const session = JSON.parse(sessionStr);
-      if(Date.now() - session.timestamp < 12 * 60 * 60 * 1000){
+      if(Date.now() - (session.lastActive || session.timestamp) < 180000 && sessionStorage.getItem('mx_tab_alive') === '1'){ /* quá 3 phút không truy cập hoặc đã đóng tab → bắt nhập lại PIN */
         CURRENT_USER = session.user;
         _pendingShopSelection = true;
         if(SHOP_REGISTRY_READY) showShopPicker();
@@ -4846,7 +4847,8 @@ function checkSessionTimeout(){
   }
 }
 function saveSession(userObj){
-  localStorage.setItem('meoxam-cost-data-v62_session', JSON.stringify({ user: userObj, shopId: CURRENT_SHOP_ID, timestamp: Date.now() }));
+  localStorage.setItem('meoxam-cost-data-v62_session', JSON.stringify({ user: userObj, shopId: CURRENT_SHOP_ID, timestamp: Date.now(), lastActive: Date.now() }));
+  try{ sessionStorage.setItem('mx_tab_alive','1'); }catch(e){}
 }
 function renderLoginDropdown(){
   const select = document.getElementById('user-select-login');
@@ -5563,8 +5565,88 @@ function checkDateRangeFilter(){
   const to = document.getElementById('history-date-to').value;
   if(from && to){ document.getElementById('history-date').value=''; document.getElementById('history-week').value=''; document.getElementById('history-month').value=''; renderHistoryOrders(); }
 }
-document.getElementById('btn-today').addEventListener('click', ()=>{ document.getElementById('history-date').value = toVNDateStr(getVietnamTimeNow()); document.getElementById('history-week').value=''; document.getElementById('history-month').value=''; document.getElementById('history-date-from').value=''; document.getElementById('history-date-to').value=''; renderHistoryOrders(); });
-document.getElementById('btn-all-dates').addEventListener('click', ()=>{ document.getElementById('history-date').value=''; document.getElementById('history-week').value=''; document.getElementById('history-month').value=''; document.getElementById('history-date-from').value=''; document.getElementById('history-date-to').value=''; renderHistoryOrders(); });
+window.__histToday = ()=>{ document.getElementById('history-date').value = toVNDateStr(getVietnamTimeNow()); document.getElementById('history-week').value=''; document.getElementById('history-month').value=''; document.getElementById('history-date-from').value=''; document.getElementById('history-date-to').value=''; renderHistoryOrders(); };
+window.__histAll = ()=>{ document.getElementById('history-date').value=''; document.getElementById('history-week').value=''; document.getElementById('history-month').value=''; document.getElementById('history-date-from').value=''; document.getElementById('history-date-to').value=''; renderHistoryOrders(); };
+
+/* ===== Lịch sử: Hôm nay / Tất cả → chọn xem Quán đang đăng nhập hay Toàn hệ thống (chỉ Chủ quán, máy thường, có từ 2 quán) ===== */
+window.__histScope = 'shop';
+function mxHistCanPickScope(){ try{ return isOwnerUser() && !isLiteMode() && useFirebase && db && (SHOP_LIST||[]).length > 1; }catch(e){ return false; } }
+function mxHistChoose(label, action){
+  if(!mxHistCanPickScope()){ window.__histScope = 'shop'; action(); return; }
+  var old = document.getElementById('mx-hist-scope'); if(old) old.remove();
+  var ov = document.createElement('div'); ov.id = 'mx-hist-scope';
+  ov.innerHTML = '<div class="mx-hs-box"><div class="mx-hs-t">Xem “' + escapeHtml(label) + '” theo:</div>'
+    + '<button type="button" class="mx-hs-b" data-s="shop">🏪 Quán đang đăng nhập<small>' + escapeHtml(CURRENT_SHOP_NAME || '') + '</small></button>'
+    + '<button type="button" class="mx-hs-b sys" data-s="system">🌐 Toàn hệ thống<small>Cộng tất cả ' + (SHOP_LIST||[]).length + ' quán</small></button>'
+    + '<button type="button" class="mx-hs-x" data-s="">Hủy</button></div>';
+  document.body.appendChild(ov);
+  ov.addEventListener('click', function(e){
+    if(e.target === ov){ ov.remove(); return; }
+    var b = e.target.closest('[data-s]'); if(!b) return;
+    var sc = b.getAttribute('data-s'); ov.remove();
+    if(!sc) return;
+    window.__histScope = sc; action();
+  });
+}
+document.getElementById('btn-today').addEventListener('click', function(){ mxHistChoose('Hôm nay', window.__histToday); });
+document.getElementById('btn-all-dates').addEventListener('click', function(){ mxHistChoose('Tất cả', window.__histAll); });
+
+var _mxSysPanelReq = 0;
+function mxSysFilter(orders, f){
+  let a = (orders || []).filter(o => o && !isCancelledOrder(o) && !isUnpaidOrder(o) && !isDebtOrder(o));
+  if(f.selDate) a = a.filter(o => o.dateIso === f.selDate);
+  else if(f.selWeek){ const p=f.selWeek.split('-W'), y=parseInt(p[0]), w=parseInt(p[1]); a=a.filter(o=>{if(!o.dateIso)return false;const x=getWeekNumber(o.dateIso);return x.year===y&&x.week===w;}); }
+  else if(f.selMonth) a = a.filter(o => o.dateIso && o.dateIso.startsWith(f.selMonth));
+  else if(f.dateFrom && f.dateTo) a = a.filter(o => o.dateIso && o.dateIso >= f.dateFrom && o.dateIso <= f.dateTo);
+  return a;
+}
+function mxSysPanelRefresh(){
+  var box = document.getElementById('mx-hist-sys'); if(!box) return;
+  if(window.__histScope !== 'system' || !mxHistCanPickScope()){ window.__histScope = 'shop'; box.style.display = 'none'; box.innerHTML = ''; return; }
+  var f = { selDate: mxHistDate(), selWeek: document.getElementById('history-week').value, selMonth: document.getElementById('history-month').value, dateFrom: document.getElementById('history-date-from').value, dateTo: document.getElementById('history-date-to').value };
+  var period = f.selDate || f.selWeek || f.selMonth || ((f.dateFrom && f.dateTo) ? f.dateFrom + ' — ' + f.dateTo : 'Tất cả các ngày');
+  var req = ++_mxSysPanelReq;
+  box.style.display = 'block';
+  box.innerHTML = '<div class="mx-hs-head"><b>🌐 Toàn hệ thống · ' + escapeHtml(period) + '</b></div><div style="padding:10px;font-size:12.5px;color:var(--muted)">Đang cộng dữ liệu các quán…</div>';
+  var shops = (SHOP_LIST || []).slice();
+  getSystemRevenueOrdersSnapshot().then(function(values){
+    if(req !== _mxSysPanelReq || window.__histScope !== 'system') return;
+    var tot = { n:0, cups:0, rev:0, cash:0, bank:0 }, rows = '';
+    shops.forEach(function(shop, i){
+      var v = values[i], all = [];
+      if(Array.isArray(v)) all = v.filter(Boolean); else if(v && typeof v === 'object') all = Object.values(v).filter(Boolean);
+      var a = mxSysFilter(all, f);
+      var r = { n:a.length, cups:a.reduce((x,o)=>x+(Number(o.totalQty)||0),0), rev:a.reduce((x,o)=>x+(Number(o.totalPrice)||0),0), cash:a.reduce((x,o)=>x+(Number(orderCashAmt(o))||0),0), bank:a.reduce((x,o)=>x+(Number(orderBankAmt(o))||0),0) };
+      Object.keys(tot).forEach(k => tot[k] += r[k]);
+      var cur = shop.id === CURRENT_SHOP_ID;
+      rows += '<tr' + (cur ? ' class="cur"' : '') + '><td>' + (cur ? '📍 ' : '') + escapeHtml(shop.name || shop.id) + '</td><td>' + r.n + '</td><td>' + r.cups + '</td><td>' + fmt(r.rev) + 'đ</td><td>' + fmt(r.cash) + 'đ</td><td>' + fmt(r.bank) + 'đ</td></tr>';
+    });
+    box.innerHTML = '<div class="mx-hs-head"><b>🌐 Toàn hệ thống · ' + escapeHtml(period) + '</b><button type="button" id="mx-hs-back">← Về quán hiện tại</button></div>'
+      + '<div style="overflow-x:auto"><table class="mx-hs-tb"><thead><tr><th>Quán</th><th>Đơn</th><th>Ly</th><th>Doanh thu</th><th>Tiền mặt</th><th>CK</th></tr></thead><tbody>' + rows
+      + '<tr class="tot"><td>Tổng cộng</td><td>' + tot.n + '</td><td>' + tot.cups + '</td><td>' + fmt(tot.rev) + 'đ</td><td>' + fmt(tot.cash) + 'đ</td><td>' + fmt(tot.bank) + 'đ</td></tr></tbody></table></div>'
+      + '<div class="mx-hs-note">Đã loại bill chưa thu / công nợ / hủy. Danh sách & ô thống kê bên dưới vẫn là của quán đang đăng nhập.</div>';
+    var bk = document.getElementById('mx-hs-back'); if(bk) bk.onclick = function(){ window.__histScope = 'shop'; mxSysPanelRefresh(); };
+  }).catch(function(){ if(req === _mxSysPanelReq) box.innerHTML = '<div style="padding:10px;font-size:12.5px;color:#b3261e">Không đọc được dữ liệu hệ thống.</div>'; });
+}
+(function(){ var st = document.createElement('style'); st.textContent =
+ '#mx-hist-scope{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}'
+ + '.mx-hs-box{background:var(--card,#fffdf8);color:var(--ink,#222);border-radius:18px;padding:16px;width:100%;max-width:340px;box-shadow:0 12px 40px rgba(0,0,0,.35)}'
+ + '.mx-hs-t{font-size:15px;font-weight:900;text-align:center;margin-bottom:12px}'
+ + '.mx-hs-b{display:block;width:100%;text-align:left;padding:12px 14px;margin-bottom:9px;border-radius:14px;border:2px solid #2fa862;background:#e6f8ec;color:#0a4526;font-size:15px;font-weight:900;cursor:pointer;font-family:inherit}'
+ + '.mx-hs-b.sys{border-color:#3b6fd0;background:#e8f0ff;color:#173a82}'
+ + '.mx-hs-b small{display:block;font-size:11.5px;font-weight:700;opacity:.8;margin-top:2px}'
+ + '.mx-hs-x{display:block;width:100%;padding:9px;border:0;background:transparent;color:var(--muted,#666);font-weight:800;cursor:pointer;font-family:inherit}'
+ + '#mx-hist-sys{margin-top:10px;border:2px solid #8edcff;border-radius:14px;background:var(--card,#fffdf8);overflow:hidden}'
+ + '.mx-hs-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;background:linear-gradient(120deg,#122c4f,#2563a8);color:#fff;font-size:13px}'
+ + '.mx-hs-head button{border:0;border-radius:10px;padding:5px 10px;font-weight:800;font-size:12px;cursor:pointer;background:#fff;color:#173a82;font-family:inherit}'
+ + '.mx-hs-tb{width:100%;border-collapse:collapse;font-size:12.5px}'
+ + '.mx-hs-tb th,.mx-hs-tb td{padding:7px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line,#ddd)}'
+ + '.mx-hs-tb th:first-child,.mx-hs-tb td:first-child{text-align:left;white-space:normal}'
+ + '.mx-hs-tb tr.cur td{background:rgba(47,168,98,.12);font-weight:800}'
+ + '.mx-hs-tb tr.tot td{font-weight:950;border-top:2px solid #2563a8}'
+ + '.mx-hs-note{padding:7px 12px;font-size:11px;color:var(--muted,#666)}';
+ document.head.appendChild(st); })();
+
 function getWeekNumber(dateStr) {
   const d = new Date(dateStr);
   d.setHours(0, 0, 0, 0);
@@ -5707,6 +5789,7 @@ function renderHistoryOrders(){
   document.getElementById('stat-cups-count').textContent = filtered.reduce((s, o) => s + (o.totalQty||0), 0) + ' ly';
   document.getElementById('stat-revenue').textContent = fmt(filtered.reduce((s, o) => s + (o.totalPrice||0), 0)) + 'đ';
   refreshSystemRevenue();
+  try{ mxSysPanelRefresh(); }catch(e){ console.error(e); }
   const bankOrders = filtered.filter(o => orderBankAmt(o) > 0);
   const cashOrders = filtered.filter(o => orderCashAmt(o) > 0 || (o.totalPrice || 0) === 0);
   const cashRev = filtered.reduce((s, o) => s + orderCashAmt(o), 0);
@@ -13554,6 +13637,26 @@ html.lite .mx-pin-dot,html.lite .mx-pin-key{transition:none}
   render();refreshLock();
   /* danh sách tài khoản nạp xong mới có giá trị chọn đúng → kiểm tra lại khóa */
   setTimeout(refreshLock,1500);
+})();
+</script>
+<script id="mx-session-beat">
+/* Giữ phiên đăng nhập "còn sống" khi đang dùng: ghi mốc hoạt động. Đóng tab hoặc >3 phút không truy cập rồi tải lại → phải nhập lại PIN. */
+(function(){
+  var K='meoxam-cost-data-v62_session',last=0;
+  function beat(force){
+    if(document.visibilityState!=='visible')return;
+    var n=Date.now();if(!force&&n-last<10000)return;last=n;
+    try{
+      if(typeof CURRENT_USER==='undefined'||!CURRENT_USER)return;
+      var raw=localStorage.getItem(K);if(!raw)return;
+      var ss=JSON.parse(raw);ss.lastActive=n;localStorage.setItem(K,JSON.stringify(ss));
+      sessionStorage.setItem('mx_tab_alive','1');
+    }catch(e){}
+  }
+  ['pointerdown','keydown','touchstart','scroll'].forEach(function(ev){document.addEventListener(ev,function(){beat(false);},{passive:true,capture:true});});
+  setInterval(function(){beat(true);},20000);
+  window.addEventListener('pagehide',function(){beat(true);});
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')beat(true);});
 })();
 </script>
 </body>
