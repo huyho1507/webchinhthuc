@@ -2925,7 +2925,7 @@ const PRIORITY_THEME_KEY = 'meoxam_priority_theme';
 let _liteLogTick = 0, _liteRefreshTimer = null, _liteBackupTimer = null, _liteBackupPayload = null;
 function isLiteMode(){ return document.documentElement.classList.contains('lite'); }
 /* Máy POS Summy: doanh thu chỉ xem theo Ngày/Tuần — chưa chọn gì thì lấy hôm nay */
-function mxHistDate(){ const d = document.getElementById('history-date').value; if(d) return d; if(isLiteMode() && !document.getElementById('history-week').value) return toVNDateStr(getVietnamTimeNow()); return ''; }
+function mxHistDate(){ const d = document.getElementById('history-date').value; if(d) return d; if(isLiteMode() && !document.getElementById('history-week').value) return getShiftDayStr(); return ''; }
 function getActiveTabName(){
   const b = document.querySelector('nav.tabs button.active');
   return b ? b.dataset.tab : 'order';
@@ -3349,7 +3349,7 @@ function startLiveClock() {
   const clockBadge = document.getElementById('live-clock-display');
   if(!clockSpan || !clockBadge) return;
   if(CURRENT_USER) clockBadge.style.display = 'inline-flex'; else { clockBadge.style.display = 'none'; return; }
-  let lastCheckedDateStr = toVNDateStr(getVietnamTimeNow());
+  let lastCheckedDateStr = getShiftDayStr();
   function updateClock() {
     const vnTime = getVietnamTimeNow();
     const hours = String(vnTime.getHours()).padStart(2, '0');
@@ -3366,7 +3366,7 @@ function startLiveClock() {
       renderHeaderMoneyBadge();
       showToast(`🔄 Đã sang ngày mới! Doanh thu ngày trước đã chốt dồn vào Quỹ Tổng.`);
     }
-    const currentDateStr = toVNDateStr(vnTime);
+    const currentDateStr = getShiftDayStr();
     if (currentDateStr !== lastCheckedDateStr) {
       lastCheckedDateStr = currentDateStr;
       const historyDateInp = document.getElementById('history-date');
@@ -3505,7 +3505,7 @@ function posMergeAttendanceForSave(remoteValue, localValue, baselineJson){
     const base = baseMap.get(key);
     const isChanged = !base || JSON.stringify(item) !== JSON.stringify(base);
     if(!isChanged) return;
-    if(!base && item && (item.type === 'Vào ca làm' || item.type === 'Ra ca làm')){
+    if(!base && item && !item.manualEdit && (item.type === 'Vào ca làm' || item.type === 'Ra ca làm')){
       const last = latestClock(item.staffId, item.staffName, shiftOf(item));
       if(last && last.id !== item.id && ((item.type === 'Vào ca làm' && last.type === 'Vào ca làm') || (item.type === 'Ra ca làm' && last.type === 'Ra ca làm'))){ conflictId = item.id || key; return; }
     }
@@ -5540,7 +5540,7 @@ function submitOrderBill(dineIn){
   document.getElementById('order-general-note').value = '';
   renderBill();
   const historyDateInp = document.getElementById('history-date');
-  if(historyDateInp) historyDateInp.value = toVNDateStr(nowVN);
+  if(historyDateInp) historyDateInp.value = getShiftDayStr();
   if(!isLiteMode() || getActiveTabName() === 'history') renderHistoryOrders(); // chế độ nhẹ: tab Lịch sử tự vẽ lại khi mở
   let _printed = false;
   try { if(printerEnabled() && prnCfg().auto){ printOrder(order); _printed = true; } } catch(e){ console.error('print error', e); }
@@ -5551,7 +5551,7 @@ function submitOrderBill(dineIn){
   if(_printed) showToast(_okMsg + ' — đang in bill...' + _offlineNote.replace(/\n/g, '<br>')); else alert(_okMsg + _offlineNote);
 }
 const historyDateInput = document.getElementById('history-date');
-if(historyDateInput) historyDateInput.value = toVNDateStr(getVietnamTimeNow());
+if(historyDateInput) historyDateInput.value = getShiftDayStr();
 document.getElementById('history-date').addEventListener('change', ()=>{ document.getElementById('history-week').value=''; document.getElementById('history-month').value=''; document.getElementById('history-date-from').value=''; document.getElementById('history-date-to').value=''; renderHistoryOrders(); });
 document.getElementById('history-week').addEventListener('change', ()=>{ document.getElementById('history-date').value=''; document.getElementById('history-month').value=''; document.getElementById('history-date-from').value=''; document.getElementById('history-date-to').value=''; renderHistoryOrders(); });
 document.getElementById('history-month').addEventListener('change', ()=>{ document.getElementById('history-date').value=''; document.getElementById('history-week').value=''; document.getElementById('history-date-from').value=''; document.getElementById('history-date-to').value=''; renderHistoryOrders(); });
@@ -5562,7 +5562,7 @@ function checkDateRangeFilter(){
   const to = document.getElementById('history-date-to').value;
   if(from && to){ document.getElementById('history-date').value=''; document.getElementById('history-week').value=''; document.getElementById('history-month').value=''; renderHistoryOrders(); }
 }
-window.__histToday = ()=>{ document.getElementById('history-date').value = toVNDateStr(getVietnamTimeNow()); document.getElementById('history-week').value=''; document.getElementById('history-month').value=''; document.getElementById('history-date-from').value=''; document.getElementById('history-date-to').value=''; renderHistoryOrders(); };
+window.__histToday = ()=>{ document.getElementById('history-date').value = getShiftDayStr(); document.getElementById('history-week').value=''; document.getElementById('history-month').value=''; document.getElementById('history-date-from').value=''; document.getElementById('history-date-to').value=''; renderHistoryOrders(); };
 window.__histAll = ()=>{ document.getElementById('history-date').value=''; document.getElementById('history-week').value=''; document.getElementById('history-month').value=''; document.getElementById('history-date-from').value=''; document.getElementById('history-date-to').value=''; renderHistoryOrders(); };
 
 /* ===== Lịch sử: nút Hôm nay / Tất cả + công tắc "Toàn bộ chi nhánh" ===== */
@@ -5585,10 +5585,10 @@ function mxSysAll(values){
   return out;
 }
 function mxSysFilterDate(a, f){
-  if(f.selDate) return a.filter(function(o){ return o.dateIso === f.selDate; });
-  if(f.selWeek){ var p = f.selWeek.split('-W'), y = parseInt(p[0]), w = parseInt(p[1]); return a.filter(function(o){ if(!o.dateIso) return false; var x = getWeekNumber(o.dateIso); return x.year === y && x.week === w; }); }
-  if(f.selMonth) return a.filter(function(o){ return o.dateIso && o.dateIso.indexOf(f.selMonth) === 0; });
-  if(f.dateFrom && f.dateTo) return a.filter(function(o){ return o.dateIso && o.dateIso >= f.dateFrom && o.dateIso <= f.dateTo; });
+  if(f.selDate) return a.filter(function(o){ return getOrderShiftDay(o) === f.selDate; });
+  if(f.selWeek){ var p = f.selWeek.split('-W'), y = parseInt(p[0]), w = parseInt(p[1]); return a.filter(function(o){ if(!getOrderShiftDay(o)) return false; var x = getWeekNumber(getOrderShiftDay(o)); return x.year === y && x.week === w; }); }
+  if(f.selMonth) return a.filter(function(o){ return getOrderShiftDay(o) && getOrderShiftDay(o).indexOf(f.selMonth) === 0; });
+  if(f.dateFrom && f.dateTo) return a.filter(function(o){ return getOrderShiftDay(o) && getOrderShiftDay(o) >= f.dateFrom && getOrderShiftDay(o) <= f.dateTo; });
   return a;
 }
 function mxHistFilters(){
@@ -5717,10 +5717,10 @@ function refreshSystemRevenue(){
 }
 function sumSystemOrders(orders, f){
   let a = (orders || []).filter(o => o && !isCancelledOrder(o) && !isUnpaidOrder(o) && !isDebtOrder(o));
-  if(f.selDate) a = a.filter(o => o.dateIso === f.selDate);
-  else if(f.selWeek){ const p=f.selWeek.split('-W'), y=parseInt(p[0]), w=parseInt(p[1]); a=a.filter(o=>{if(!o.dateIso)return false;const x=getWeekNumber(o.dateIso);return x.year===y&&x.week===w;}); }
-  else if(f.selMonth) a = a.filter(o => o.dateIso && o.dateIso.startsWith(f.selMonth));
-  else if(f.dateFrom && f.dateTo) a = a.filter(o => o.dateIso && o.dateIso >= f.dateFrom && o.dateIso <= f.dateTo);
+  if(f.selDate) a = a.filter(o => getOrderShiftDay(o) === f.selDate);
+  else if(f.selWeek){ const p=f.selWeek.split('-W'), y=parseInt(p[0]), w=parseInt(p[1]); a=a.filter(o=>{if(!getOrderShiftDay(o))return false;const x=getWeekNumber(getOrderShiftDay(o));return x.year===y&&x.week===w;}); }
+  else if(f.selMonth) a = a.filter(o => getOrderShiftDay(o) && getOrderShiftDay(o).startsWith(f.selMonth));
+  else if(f.dateFrom && f.dateTo) a = a.filter(o => getOrderShiftDay(o) && getOrderShiftDay(o) >= f.dateFrom && getOrderShiftDay(o) <= f.dateTo);
   return a.reduce((sum,o)=>sum+(Number(o.totalPrice)||0),0);
 }
 
@@ -5765,16 +5765,16 @@ function renderHistoryOrders(){
   const dateTo = isLiteMode() ? '' : document.getElementById('history-date-to').value;
   let filtered = (DATA.orders || []).filter(o => !mxForeignOrder(o) && !mxUnassignedPending(o)); // đơn app chưa phân bổ / của quán khác nằm ở khung riêng, không lẫn vào danh sách & doanh thu quán này
   let labelText = "Tất cả các ngày";
-  if(selDate){ filtered = filtered.filter(o => o.dateIso === selDate); labelText = `Ngày: ${selDate}`; }
+  if(selDate){ filtered = filtered.filter(o => getOrderShiftDay(o) === selDate); labelText = `Ngày: ${selDate}`; }
   else if(selWeek){
     const parts = selWeek.split('-W');
     if(parts.length === 2){
       const targetYear = parseInt(parts[0]), targetWeek = parseInt(parts[1]);
-      filtered = filtered.filter(o => { if(!o.dateIso) return false; const wInfo = getWeekNumber(o.dateIso); return wInfo.year === targetYear && wInfo.week === targetWeek; });
+      filtered = filtered.filter(o => { if(!getOrderShiftDay(o)) return false; const wInfo = getWeekNumber(getOrderShiftDay(o)); return wInfo.year === targetYear && wInfo.week === targetWeek; });
       labelText = `Tuần: ${targetWeek} / Năm ${targetYear}`;
     }
-  } else if(selMonth){ filtered = filtered.filter(o => o.dateIso && o.dateIso.startsWith(selMonth)); labelText = `Tháng: ${selMonth}`; }
-  else if(dateFrom && dateTo){ filtered = filtered.filter(o => o.dateIso && o.dateIso >= dateFrom && o.dateIso <= dateTo); labelText = `Từ ${dateFrom} đến ${dateTo}`; }
+  } else if(selMonth){ filtered = filtered.filter(o => getOrderShiftDay(o) && getOrderShiftDay(o).startsWith(selMonth)); labelText = `Tháng: ${selMonth}`; }
+  else if(dateFrom && dateTo){ filtered = filtered.filter(o => getOrderShiftDay(o) && getOrderShiftDay(o) >= dateFrom && getOrderShiftDay(o) <= dateTo); labelText = `Từ ${dateFrom} đến ${dateTo}`; }
   document.getElementById('history-filter-active-label').innerHTML = `Hiển thị: ${labelText} &nbsp; ${liveStampHtml()}`;
   const _debtList = filtered.filter(isDebtOrder);
   filtered = filtered.filter(o => !isDebtOrder(o)); // đơn công nợ: không tính doanh thu, nằm ở khung dưới cùng
@@ -5832,6 +5832,9 @@ function renderHistoryOrders(){
     else if(_view === 'unpaid') _src = _unpaidAll;
     _listShown = _src.filter(_notMergedChild);
   }
+  // Bill mới ghi nhận nằm trên cùng: đơn ngồi lại đã thu tính theo GIỜ THU, đơn khác theo giờ bấm
+  const _recTs = o => getOrderTs(o) || o.paidAt || o.createdAt || 0;
+  _listShown = _listShown.slice().sort((a, b) => _recTs(b) - _recTs(a));
   try{ renderHistoryViewBar(_view, _listShown.length); }catch(e){ console.error(e); }
   if(_listShown.length === 0){ wrap.innerHTML = '<p style="font-size:12.5px; color:var(--muted); text-align:center; padding:16px 0;">' + (_view === 'all' ? 'Không có đơn order nào.' : 'Không có bill nào thuộc loại này trong bộ lọc hiện tại.') + '</p>'; return; }
   const _hKey = labelText + '|' + (document.getElementById('history-date').value || '') + '|' + _view;
@@ -6344,17 +6347,17 @@ function applyHistoryDateFilterTo(list){
   const selMonth = isLiteMode() ? '' : document.getElementById('history-month').value;
   const dateFrom = isLiteMode() ? '' : document.getElementById('history-date-from').value;
   const dateTo = isLiteMode() ? '' : document.getElementById('history-date-to').value;
-  if(selDate) return list.filter(o => o.dateIso === selDate);
+  if(selDate) return list.filter(o => getOrderShiftDay(o) === selDate);
   if(selWeek){
     const parts = selWeek.split('-W');
     if(parts.length === 2){
       const ty = parseInt(parts[0]), tw = parseInt(parts[1]);
-      return list.filter(o => { if(!o.dateIso) return false; const w = getWeekNumber(o.dateIso); return w.year === ty && w.week === tw; });
+      return list.filter(o => { if(!getOrderShiftDay(o)) return false; const w = getWeekNumber(getOrderShiftDay(o)); return w.year === ty && w.week === tw; });
     }
     return list;
   }
-  if(selMonth) return list.filter(o => o.dateIso && o.dateIso.startsWith(selMonth));
-  if(dateFrom && dateTo) return list.filter(o => o.dateIso && o.dateIso >= dateFrom && o.dateIso <= dateTo);
+  if(selMonth) return list.filter(o => getOrderShiftDay(o) && getOrderShiftDay(o).startsWith(selMonth));
+  if(dateFrom && dateTo) return list.filter(o => getOrderShiftDay(o) && getOrderShiftDay(o) >= dateFrom && getOrderShiftDay(o) <= dateTo);
   return list;
 }
 function renderAppOrdersBox(){
@@ -6555,13 +6558,13 @@ function renderStaffCupsPanel(list){
     const k = o.staffName || '(không rõ)';
     const g = by[k] || (by[k] = { cups:0, orders:0, revenue:0, items:{}, days:{} });
     g.cups += (o.totalQty || 0); g.orders++; g.revenue += (isDebtOrder(o) || isUnpaidOrder(o)) ? 0 : (o.totalPrice || 0);
-    const d = o.dateIso || '';
+    const d = getOrderShiftDay(o) || '';
     g.days[d] = (g.days[d] || 0) + (o.totalQty || 0);
     (o.items || []).forEach(i => { const key = `${i.name} (${i.size})`; g.items[key] = (g.items[key] || 0) + (i.qty || 0); });
   });
   const names = Object.keys(by).sort((a, b) => by[b].cups - by[a].cups);
   const total = names.reduce((s, n) => s + by[n].cups, 0);
-  const multiDay = new Set(live.map(o => o.dateIso)).size > 1;
+  const multiDay = new Set(live.map(o => getOrderShiftDay(o))).size > 1;
   const showStaffRevenue = !!(CURRENT_USER && CURRENT_USER.role === 'owner');
   const _openSet = new Set(Array.prototype.map.call(box.querySelectorAll('details[open]'), d => d.getAttribute('data-k')));
   box.innerHTML = `<div style="font-weight:800; font-size:13px; color:var(--accent); margin-bottom:6px;">🥤 Số ly bán theo từng người bán — tổng ${total} ly</div>` + names.map(n => {
@@ -9392,7 +9395,7 @@ function clickNotificationItem(notiId, ingName) {
   document.getElementById('noti-dropdown-menu').style.display = 'none';
   if (noti && noti.orderId) {
     const hd = document.getElementById('history-date');
-    if (hd && noti.orderDate) { hd.value = noti.orderDate; ['history-week','history-month','history-date-from','history-date-to'].forEach(i => { const e = document.getElementById(i); if (e) e.value = ''; }); }
+    if (hd && noti.orderDate) { const _no = (DATA.orders || []).find(o => o.id === noti.orderId); hd.value = _no ? getOrderShiftDay(_no) : noti.orderDate; ['history-week','history-month','history-date-from','history-date-to'].forEach(i => { const e = document.getElementById(i); if (e) e.value = ''; }); }
     switchTab('history'); renderHistoryOrders();
     meoxamJumpTo('hist-order-' + noti.orderId, 'history');
     return;
@@ -13113,8 +13116,11 @@ function wDetailHtml(x){
     t += row('Giờ làm thực tế', r1(ac.hours) + 'h', ac.hours + 0.05 >= (parseFloat(s.hours) || 0) ? 'mxsd-ok' : 'mxsd-bad');
   } else { t += row('Chấm công', '<i class="mxsd-bad">Chưa có Vào ca / Ra ca</i>'); }
   h += `<div class="mxsd-sec"><div class="mxsd-h">⏱ Giờ giấc</div>${t}</div>`;
+  h += wEditHtml(x);
   /* 2. quỹ */
-  if(outR){
+  if(outR && outR.manualEdit && outR.expectedCash === undefined){
+    h += '<div class="mxsd-sec"><div class="mxsd-note">Giờ ra được nhập tay nên ca này không có số liệu quỹ và bán hàng.</div></div>';
+  } else if(outR){
     const disc = wAtt(x.shopId).find(a => a && a.isDiscrepancy && a.checkoutId === outR.id), d = disc ? Number(disc.discrepancyAmount) || 0 : 0;
     const spend = Number(outR.shiftFundSpend) || 0, gross = (Number(outR.expectedCash) || 0) + spend;
     let f = row('Kết quả', d === 0 ? '✅ Khớp quỹ' : `⚠️ Lệch quỹ ${d > 0 ? '+' : '-'}${fmt(Math.abs(d))}đ (${d > 0 ? 'thừa' : 'thiếu'})`, d === 0 ? 'mxsd-ok' : 'mxsd-bad');
@@ -13144,6 +13150,115 @@ function wDetailHtml(x){
   } else if(inR) h += `<div class="mxsd-sec"><div class="mxsd-h">🛒 Mua nguyên liệu trong ca</div><div class="mxsd-note">Không có khoản mua nào.</div></div>`;
   return h;
 }
+/* ---- Chủ quán / quản lý chỉnh giờ ca (đã làm, đang làm, sắp làm) ---- */
+function wCanEdit(x){
+  if(!CURRENT_USER || !canManageSchedules()) return false;
+  if(isOwnerUser()) return true;
+  const u = (DATA.users || []).find(a => String(a.id) === String(CURRENT_USER.id));
+  const shops = (u && u.managerShopIds) || CURRENT_USER.managerShopIds || [];
+  return shops.map(String).includes(String(x.shopId)) && canManagerEditShiftName(x.s.name, x.s.staffId);
+}
+function wStaffOf(s){ return (DATA.users || []).find(u => s.staffId ? String(u.id) === String(s.staffId) : getFormattedUserDisplayName(u) === s.name) || null; }
+/* Cặp Vào/Ra đúng của ca này (ngày có 2 ca thì không lấy nhầm cặp của ca kia) */
+function wPairOf(x){
+  const ac = wActual(x.shopId, x.s), pr = ac.best, win = ac.win;
+  if(!pr) return null;
+  const sameDay = wAll().filter(y => y.shopId === x.shopId && y.s.date === x.s.date && (x.s.staffId ? String(y.s.staffId) === String(x.s.staffId) : y.s.name === x.s.name));
+  if(sameDay.length < 2 || !win) return pr;
+  const i = pr.inRec.timestamp || 0, o = pr.outRec ? pr.outRec.timestamp : getVietnamTimeNow().getTime();
+  return Math.min(o, win.E) > Math.max(i, win.S) ? pr : null;
+}
+function wRecTime(r){ return r ? hhmm(r, r.timestamp) : ''; }
+function wEditHtml(x){
+  if(!wCanEdit(x)) return '';
+  const s = x.s, pr = wPairOf(x), future = s.date > toVNDateStr(getVietnamTimeNow());
+  const m = /(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/.exec(String(s.timeframe || ''));
+  const pad = v => String(v).padStart(2, '0');
+  const st = m ? pad(m[1]) + ':' + m[2] : '', en = m ? pad(m[3]) + ':' + m[4] : '';
+  const inp = (id, label, val, off) => `<label style="display:block;font-size:12px;font-weight:800">${label}<input type="time" id="${id}" value="${val}" ${off ? 'disabled' : ''} style="width:100%;margin-top:3px;font-size:16px"></label>`;
+  const grid = a => `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">${a}</div>`;
+  const by = s.editedBy || (pr && ((pr.inRec && pr.inRec.editedBy) || (pr.outRec && pr.outRec.editedBy)));
+  return `<div class="mxsd-sec"><div class="mxsd-h">✏️ Chỉnh giờ ca</div>
+    ${grid(inp('mxe-st', 'Phân công từ', st) + inp('mxe-en', 'Phân công đến', en))}
+    ${grid(inp('mxe-in', 'Vào ca thực tế', pr ? wRecTime(pr.inRec) : '', future) + inp('mxe-out', 'Ra ca thực tế', pr ? wRecTime(pr.outRec) : '', future))}
+    <div class="mxsd-note">Lương chỉ tính phần giờ thực tế nằm trong giờ phân công. Làm thêm giờ thì chỉnh cả hai.</div>
+    ${by ? `<div class="mxsd-note">Đã chỉnh bởi ${esc(by)}</div>` : ''}
+    <button type="button" class="btn success small" style="width:100%;margin-top:8px" onclick="mxwSaveTime('${esc(x.shopId)}','${esc(String(s.id))}')">💾 Lưu giờ ca</button></div>`;
+}
+async function wSaveTime(shopId, sid){
+  const x = wAll().find(y => y.shopId === shopId && String(y.s.id) === String(sid));
+  if(!x || !wCanEdit(x)){ alert('🔒 Bạn không có quyền chỉnh ca này.'); return; }
+  const s = x.s, val = id => (document.getElementById(id) || {}).value || '';
+  const st = val('mxe-st'), en = val('mxe-en'), vin = val('mxe-in'), vout = val('mxe-out');
+  if(!st || !en || st === en){ alert('⚠️ Nhập đủ giờ phân công (từ và đến phải khác nhau).'); return; }
+  const pr = wPairOf(x), inR = pr && pr.inRec, outR = pr && pr.outRec;
+  const inChanged = !!vin && vin !== wRecTime(inR), outChanged = !!vout && vout !== wRecTime(outR);
+  const staff = wStaffOf(s), staffId = staff ? staff.id : (s.staffId || (inR && inR.staffId) || '');
+  if(inChanged || outChanged){
+    if(!staffId){ alert('⚠️ Ca này không xác định được nhân viên. Hãy sửa lại ca trong lịch tháng rồi thử lại.'); return; }
+    if(!isOwnerUser() && String(staffId) === String(CURRENT_USER.id)){ alert('⚠️ Quản lý không được sửa công của chính mình.'); return; }
+    if(!inR && !vin){ alert('⚠️ Nhập giờ vào ca trước khi nhập giờ ra.'); return; }
+  }
+  const DAY = 86400000, p = s.date.split('-').map(Number);
+  const at = t => { const a = t.split(':').map(Number); return new Date(p[0], p[1] - 1, p[2], a[0], a[1], 0).getTime(); };
+  const S = at(st);
+  let tin = inR ? inR.timestamp : null, tout = outR ? outR.timestamp : null;
+  if(inChanged){ tin = at(vin); if(tin < S - DAY / 2) tin += DAY; else if(tin > S + DAY / 2) tin -= DAY; }
+  if(outChanged){ tout = at(vout); while(tout <= tin) tout += DAY; while(tout - DAY > tin) tout -= DAY; }
+  const now = getVietnamTimeNow().getTime();
+  if((inChanged && tin > now + 60000) || (outChanged && tout > now + 60000)){ alert('⚠️ Không thể ghi giờ thực tế ở tương lai.'); return; }
+  if((inChanged || outChanged) && tin && tout && (tout <= tin || tout - tin > 16 * 3600000)){ alert('⚠️ Giờ vào / giờ ra không hợp lý, vui lòng kiểm tra lại.'); return; }
+  const who = getFormattedUserDisplayName(CURRENT_USER), editedAt = Date.now();
+  const full = ts => { const d = new Date(ts), q = v => String(v).padStart(2, '0'); return `${q(d.getHours())}:${q(d.getMinutes())}:00 — ${q(d.getDate())}/${q(d.getMonth() + 1)}/${d.getFullYear()}`; };
+
+  /* 1. giờ phân công */
+  const timeframe = `${st} - ${en}`;
+  let patch = null;
+  if(String(s.timeframe || '').replace(/\s/g, '') !== timeframe.replace(/\s/g, '')){
+    let diff = at(en) - S; if(diff < 0) diff += DAY;
+    patch = { timeframe, hours: Math.round(diff / 360000) / 10, editedBy: who, editedAt };
+  }
+  /* 2. giờ thực tế */
+  const changes = [];
+  const make = (rec, type, ts, changed) => {
+    if(!rec && !changed) return;
+    if(rec && !changed && rec.dateStr === s.date) return;
+    const base = rec || { id: uid('att'), staffId, staffName: (inR && inR.staffName) || (staff && staff.name) || String(s.name || '').split(' (')[0], type };
+    const next = Object.assign({}, base, { dateStr: s.date, shiftDay: s.date });
+    if(changed) Object.assign(next, { timestamp: ts, time: full(ts), manualEdit: true, editedBy: who, editedAt }, rec ? { originalTime: rec.originalTime || rec.time || '' } : {});
+    changes.push(next);
+  };
+  if(inChanged || outChanged){ make(inR, 'Vào ca làm', tin, inChanged); make(outR, 'Ra ca làm', tout, outChanged); }
+  if(!patch && !changes.length){ showToast('Chưa có giờ nào thay đổi.'); return; }
+
+  const applyAtt = list => {
+    changes.forEach(c => { const i = list.findIndex(a => a.id === c.id); if(i >= 0) list[i] = c; else list.push(c); });
+    return list.sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0));
+  };
+  try{
+    if(shopId === CURRENT_SHOP_ID){
+      const rec = (DATA.monthlySchedules || []).find(a => String(a.id) === String(sid));
+      if(patch && rec) Object.assign(rec, patch);
+      if(changes.length) DATA.attendance = applyAtt((DATA.attendance || []).slice());
+      saveDataDirect();
+    } else {
+      if(!mxShiftMulti()){ alert('⚠️ Cần kết nối mạng để chỉnh ca của chi nhánh khác.'); return; }
+      if(patch){
+        const r = await mxShiftRemoteTx(shopId, a => { const i = a.findIndex(y => String(y.id) === String(sid)); if(i >= 0) a[i] = Object.assign({}, a[i], patch); return a; });
+        if(r && r.committed) W.cache[shopId] = ordersToArray(r.snapshot.val());
+      }
+      if(changes.length){
+        const r = await db.ref(shopDataPath(shopId) + '/attendance').transaction(cur => applyAtt(ordersToArray(cur)), null, false);
+        if(r && r.committed) W.att[shopId] = ordersToArray(r.snapshot.val());
+      }
+    }
+  }catch(err){ console.error(err); alert('⚠️ Không lưu được giờ ca: ' + ((err && err.message) || err)); return; }
+  B.cache = null;
+  try{ renderShiftTab(); }catch(e){ console.error(e); }
+  wRender(); wDetailOpen(shopId, sid);
+  showToast('✅ Đã cập nhật giờ ca.');
+}
+window.mxwSaveTime = wSaveTime;
 function wDetailOpen(shopId, sid){
   const x = wAll().find(y => y.shopId === shopId && String(y.s.id) === String(sid)); if(!x) return;
   let ov = document.getElementById('mx-sd-ov');
