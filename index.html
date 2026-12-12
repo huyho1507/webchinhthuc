@@ -3175,6 +3175,45 @@ function getFormattedUserDisplayName(u) {
   const realName = u.realName ? ` (${u.realName})` : '';
   return `${alias}${realName}`;
 }
+/* ===== NHẬN DIỆN NHÂN VIÊN: đổi biệt danh / tên thật / bổ nhiệm quản lý không làm mất số liệu cũ =====
+   Đơn, công, ca cũ lưu theo TÊN lúc đó. Mỗi nhân viên giữ thêm danh sách tên cũ (nameHistory) để mọi số liệu vẫn về đúng người. */
+const MX_NAME_CACHE = new Map();
+function mxNameKey(n){ return String(n || '').trim().toLocaleLowerCase(); }
+function mxOwnerObj(){ const c = (typeof DATA !== 'undefined' && DATA && DATA.config) || {}; const al = c.ownerAlias || 'Chủ Quán', rn = c.ownerRealName || 'Quản Lý'; return { role:'owner', id:'owner', alias:al, realName:rn, name:`${al} (${rn})` }; }
+function mxNamesOf(u){
+  if(!u) return new Set();
+  const isOw = (u.role === 'owner' || u.id === 'owner');
+  const hist = (u.nameHistory || []).concat(isOw ? ((DATA && DATA.config && DATA.config.ownerNameHistory) || []) : []);
+  const sig = [u.id, u.name, u.alias, u.realName, hist.join('|')].join('¦');
+  const hit = MX_NAME_CACHE.get(sig); if(hit) return hit;
+  const set = new Set(), add = v => { v = mxNameKey(v); if(v) set.add(v); };
+  add(u.name); try{ add(getFormattedUserDisplayName(u)); }catch(e){}
+  hist.forEach(add);
+  if(MX_NAME_CACHE.size > 400) MX_NAME_CACHE.clear();
+  MX_NAME_CACHE.set(sig, set); return set;
+}
+function mxIsStaffName(name, u){ return !!name && !!u && mxNamesOf(u).has(mxNameKey(name)); }
+function mxUserByName(name){
+  if(!name) return null;
+  const u = ((DATA && DATA.users) || []).find(x => mxIsStaffName(name, x));
+  if(u) return u;
+  const ow = mxOwnerObj(); return mxIsStaffName(name, ow) ? ow : null;
+}
+function mxCurUserObj(){ if(!CURRENT_USER) return null; if(CURRENT_USER.role === 'owner') return Object.assign({}, CURRENT_USER, { id:'owner' }); return ((DATA && DATA.users) || []).find(u => String(u.id) === String(CURRENT_USER.id)) || CURRENT_USER; }
+function mxIsMe(name){ if(!CURRENT_USER || !name) return false; return name === CURRENT_USER.name || mxIsStaffName(name, mxCurUserObj()); }
+function mxSamePerson(a, b){ if(a === b) return true; if(!a || !b) return false; const u = mxUserByName(a); return !!u && mxIsStaffName(b, u); }
+function mxCanonName(name){ const u = mxUserByName(name); return u ? (u.name || name) : name; }
+function mxSchedName(s){ const u = s && s.staffId ? ((DATA && DATA.users) || []).find(x => String(x.id) === String(s.staffId)) : null; return u ? getFormattedUserDisplayName(u) : ((s && s.name) || ''); }
+function mxLearnStaffNames(){
+  try{
+    const users = DATA.users || []; if(!users.length) return;
+    const byId = {}; users.forEach(u => { byId[String(u.id)] = u; });
+    const learn = (id, name) => { const u = byId[String(id || '')]; name = String(name || '').trim(); if(!u || !name || mxIsStaffName(name, u)) return; (u.nameHistory || (u.nameHistory = [])).push(name); };
+    (DATA.orders || []).forEach(o => { if(o && o.createdByUserId && o.creatorName && o.creatorName === o.staffName) learn(o.createdByUserId, o.staffName); });
+    (DATA.attendance || []).forEach(a => { if(a && a.staffId) learn(a.staffId, a.staffName); });
+    (DATA.monthlySchedules || []).forEach(x => { if(x && x.staffId) learn(x.staffId, x.name); });
+  }catch(e){ console.warn('mxLearnStaffNames', e); }
+}
 function getRawNum(elemId) {
   const elem = typeof elemId === 'string' ? document.getElementById(elemId) : elemId;
   if (!elem) return 0;
@@ -3591,7 +3630,7 @@ function syncSharedLoginAccounts(changed){
   if(!(useFirebase && db && CURRENT_USER && DATA && (isOwner || isManager))) return;
   const changedUsers = !!(changed && changed.users), changedConfig = !!(changed && changed.config && isOwner);
   if(!changedUsers && !changedConfig) return;
-  const sharedUsers = changedUsers ? (DATA.users || []).map(u => ({ id:u.id, name:u.name, alias:u.alias, realName:u.realName, emoji:u.emoji, pin:u.pin, tag6HistoryDisplay:u.tag6HistoryDisplay || null, managerShopIds:Array.isArray(u.managerShopIds) ? u.managerShopIds.slice() : [], managerIdentityNames:Array.isArray(u.managerIdentityNames) ? u.managerIdentityNames.slice() : [], ...(u.managerSecurityPin ? {managerSecurityPin:u.managerSecurityPin} : {}), ...(u.managerLevel3Pin ? {managerLevel3Pin:u.managerLevel3Pin} : {}) })) : null;
+  const sharedUsers = changedUsers ? (DATA.users || []).map(u => ({ id:u.id, name:u.name, alias:u.alias, realName:u.realName, emoji:u.emoji, pin:u.pin, tag6HistoryDisplay:u.tag6HistoryDisplay || null, managerShopIds:Array.isArray(u.managerShopIds) ? u.managerShopIds.slice() : [], managerIdentityNames:Array.isArray(u.managerIdentityNames) ? u.managerIdentityNames.slice() : [], nameHistory:Array.isArray(u.nameHistory) ? u.nameHistory.slice() : [], ...(u.managerSecurityPin ? {managerSecurityPin:u.managerSecurityPin} : {}), ...(u.managerLevel3Pin ? {managerLevel3Pin:u.managerLevel3Pin} : {}) })) : null;
   const sharedConfig = DATA.config || {};
   const authConfig = { ownerPin:sharedConfig.ownerPin, securityPin:sharedConfig.securityPin, level3Pin:sharedConfig.level3Pin, ownerAlias:sharedConfig.ownerAlias, ownerRealName:sharedConfig.ownerRealName, ownerEmoji:sharedConfig.ownerEmoji };
   SHOP_LIST.forEach(shop => {
@@ -3771,6 +3810,7 @@ function saveWithSecurity(){
     saveDataDirect();
     const activeBtn = document.querySelector('nav.tabs button.active');
     if(activeBtn) dirtyTabs[activeBtn.dataset.tab] = false;
+    window.MX_BASE_NAME = {};
     alert('✅ Đã lưu thay đổi thành công!');
     return true;
   } else { alert('❌ Mã PIN Cấp Hai không chính xác!'); return false; }
@@ -4068,6 +4108,7 @@ function ensureFundStructure(){
     if(!u.realName) u.realName = u.name;
     if(!u.emoji) u.emoji = '👤';
   });
+  if(!window.__mxLearnT || Date.now() - window.__mxLearnT > 60000){ window.__mxLearnT = Date.now(); mxLearnStaffNames(); }
   (DATA.ingredients || []).forEach(i => {
     if(i.stockPacks === undefined) i.stockPacks = 0;
     if(i.restockCount === undefined) i.restockCount = 1;
@@ -4124,18 +4165,19 @@ function isUnpaidOrder(o){ return !!o && o.unpaid === true; }
    Doanh số / số ly / KPI vẫn tính cho A (o.staffName); TIỀN nằm trong két của B nên quỹ ca + kiểm kê của B (o.collectedBy). ===== */
 function orderCashOwner(o){ return (o && (o.collectedBy || o.staffName)) || ''; }
 function isStaffClockedInByName(name){
-  const rec = ((DATA && DATA.attendance) || []).find(a => a.staffName === name && (a.type === 'Vào ca làm' || a.type === 'Ra ca làm'));
+  const _u = mxUserByName(name);
+  const rec = ((DATA && DATA.attendance) || []).find(a => (a.staffName === name || (_u && ((a.staffId && String(a.staffId) === String(_u.id)) || mxIsStaffName(a.staffName, _u)))) && (a.type === 'Vào ca làm' || a.type === 'Ra ca làm'));
   return !!rec && rec.type === 'Vào ca làm';
 }
 /* Ai được bấm "Đã thanh toán" cho bill chưa thu: chủ quán, người tạo bill, hoặc nhân viên khác KHI người tạo bill đã ra ca */
 function canCollectUnpaid(o){
   if(!CURRENT_USER || !o) return false;
   if(CURRENT_USER.role === 'owner') return true;
-  if(o.staffName === CURRENT_USER.name) return true;
+  if(mxIsMe(o.staffName)) return true;
   return !isStaffClockedInByName(o.staffName);
 }
 function paidOnBehalfTag(o){
-  return (o && o.collectedBy && o.collectedBy !== o.staffName) ? ` · 🤝 <b>${escapeHtml(o.collectedBy)}</b> thu hộ cho <b>${escapeHtml(o.staffName || '')}</b> (doanh số tính cho ${escapeHtml(o.staffName || '')})` : '';
+  return (o && o.collectedBy && !mxSamePerson(o.collectedBy, o.staffName)) ? ` · 🤝 <b>${escapeHtml(o.collectedBy)}</b> thu hộ cho <b>${escapeHtml(o.staffName || '')}</b> (doanh số tính cho ${escapeHtml(o.staffName || '')})` : '';
 }
 function mxUnassignedPending(o){ try{ return !!(o && isWebLikeOrder(o) && !o.assignedShopId && !o.webMirror && !isCompletedOrder(o)); }catch(e){ return false; } }
 function isNonRevenueOrder(o){ return isCancelledOrder(o) || isDebtOrder(o) || isUnpaidOrder(o) || mxForeignOrder(o) || mxUnassignedPending(o); }
@@ -4150,7 +4192,7 @@ function getOrderTs(o){
 function getStaffOrderTotals(staffName, opts){
   let cash = 0, bank = 0;
   (DATA.orders || []).forEach(o => {
-    if(orderCashOwner(o) !== staffName || isNonRevenueOrder(o)) return;
+    if(!mxSamePerson(orderCashOwner(o), staffName) || isNonRevenueOrder(o)) return;
     const match = opts.shiftDay ? (getOrderShiftDay(o) === opts.shiftDay) : (o.dateIso === opts.dateStr);
     if(!match) return;
     if(opts.sinceTs){ const ts = getOrderTs(o); if(ts !== null && ts <= opts.sinceTs) return; } // chỉ tính đơn SAU lúc ca trước kết ca
@@ -4570,7 +4612,7 @@ function discLabel(a){
 }
 function refreshDiscrepanciesForOrder(order){
   if(!order || !DATA.attendance) return;
-  DATA.attendance.filter(r => r.type === 'Ra ca làm' && r.countedCash !== undefined && (r.shiftWide || r.staffName === orderCashOwner(order))).forEach(rec => {
+  DATA.attendance.filter(r => r.type === 'Ra ca làm' && r.countedCash !== undefined && (r.shiftWide || mxSamePerson(r.staffName, orderCashOwner(order)))).forEach(rec => {
     const same = rec.shiftDay ? (rec.shiftDay === getOrderShiftDay(order)) : (rec.dateStr === order.dateIso);
     if(!same) return;
     if(rec.shiftWide){ const _ts = getOrderTs(order); if(_ts !== null && ((rec.sinceTs && _ts <= rec.sinceTs) || (rec.timestamp && _ts > rec.timestamp))) return; }
@@ -4619,7 +4661,7 @@ function openDiscrepancyDetail(attId){
     ? Object.keys(rec.denoms).sort((x,y)=>y-x).map(k => `${fmt(Number(k))}đ × ${rec.denoms[k]}`).join(' · ') : '';
   const logs = (DATA.cashFundLogs || []);
   const manual = logs.filter(l => l.source === 'manual' && getLogShiftDay(l) === day);
-  const orderAdj = logs.filter(l => l.orderShiftDay === day && l.orderStaff === rec.staffName);
+  const orderAdj = logs.filter(l => l.orderShiftDay === day && mxSamePerson(l.orderStaff, rec.staffName));
   const logRow = l => `<div style="display:flex; justify-content:space-between; gap:10px; padding:5px 0; border-bottom:1px dashed #e6e0d0; font-size:12px;">
       <span>${FUND_LABELS[l.fund] || l.fund}<div style="color:var(--muted); font-size:11px;">${escapeHtml(l.reason || '')} — 🕒 ${escapeHtml(l.time || '')}${l.staffName ? ' — ' + escapeHtml(l.staffName) : ''}</div></span>
       <b style="white-space:nowrap; color:${(l.amount||0) >= 0 ? 'var(--good)' : 'var(--bad)'};">${(l.amount||0) >= 0 ? '+' : ''}${fmt(l.amount||0)}đ</b></div>`;
@@ -5078,7 +5120,7 @@ function applyRolePermissions(){
   document.getElementById('clock-in-box').style.display = 'block';
   document.getElementById('shift-current-staff').textContent = CURRENT_USER.name;
   if(!isOwner){
-    const staffAtts = (DATA && DATA.attendance) ? DATA.attendance.filter(a => a.staffId === CURRENT_USER.id || a.staffName === CURRENT_USER.name) : [];
+    const staffAtts = (DATA && DATA.attendance) ? DATA.attendance.filter(a => a.staffId === CURRENT_USER.id || mxIsMe(a.staffName)) : [];
     const lastClockAtt = staffAtts.find(a => a.type === 'Vào ca làm' || a.type === 'Ra ca làm');
     const isClockedIn = lastClockAtt && lastClockAtt.type === 'Vào ca làm';
     document.getElementById('btn-clock-in').style.display = isClockedIn ? 'none' : 'inline-block';
@@ -5864,7 +5906,7 @@ function renderHistoryOrders(){
     const isCompleted = isCompletedOrder(o);
     const canComplete = !!CURRENT_USER && isWebOrder && !isCancelRequest && !isCancelledOrder(o) && !isCompleted;
     // Quyền: chỉ NGƯỜI TẠO BILL (trong ngày làm việc) hoặc CHỦ QUÁN mới sửa / thêm món / công nợ / in lại. Bill của người khác chỉ xem nội dung.
-    const isMine = !!(CURRENT_USER && o.staffName === CURRENT_USER.name);
+    const isMine = !!(CURRENT_USER && mxIsMe(o.staffName));
     const canPrint = (isOwnerNow || isMine || (!!CURRENT_USER && isWebLikeOrder(o))) && printerEnabled(); // chỉ hiện khi máy này đã chọn máy in; đơn khách đặt từ web thì mọi nhân viên đều in được
     const canDebt = (isOwnerNow || staffCanEdit) && !isCancelledOrder(o) && !isDebtOrder(o);
     const debtBtn = canDebt ? `<button class="btn small" style="background:#b3261e; color:#fff; border-color:#b3261e;" onclick="markOrderDebt('${o.id}')">📕 Công nợ</button>` : '';
@@ -5920,7 +5962,7 @@ function renderHistoryOrders(){
   `;}).join('') + (_listShown.length > _listCut.length ? `<button class="btn ghost" style="width:100%; margin:6px 0 10px;" onclick="window.__histLimit = (window.__histLimit || 60) + 60; renderHistoryOrders();">⬇️ Hiện thêm bill (đang hiện ${_listCut.length}/${_listShown.length})</button>` : '');
   _openDet.forEach(k => { const d = wrap.querySelector('details.order-detail-box[data-k="' + k + '"]'); if(d) d.open = true; });
 }
-function isMine0(o){ return !!(CURRENT_USER && o && o.staffName === CURRENT_USER.name); }
+function isMine0(o){ return !!(CURRENT_USER && o && mxIsMe(o.staffName)); }
 
 /* Khách ngồi lại: bấm "Đã thanh toán" → lúc này mới tính vào doanh thu + quỹ (tiền mặt / chuyển khoản trong ca) */
 function markOrderPaid(id){
@@ -5952,7 +5994,7 @@ function finalizeOrderPaid(id, method){
   order.time = timeStr; order.dateIso = toVNDateStr(nowVN);
   order.unpaid = false; order.paidAt = Date.now(); order.paidTime = timeStr; order.paidBy = getFormattedUserDisplayName(CURRENT_USER);
   // Thu hộ: nhân viên khác (không phải chủ quán) thu bill của người đã ra ca → doanh số vẫn của người tạo bill, tiền tính vào két + kiểm kê của người thu
-  if(CURRENT_USER.role !== 'owner' && order.staffName && order.staffName !== CURRENT_USER.name){ order.collectedBy = CURRENT_USER.name; order.paidOnBehalf = true; }
+  if(CURRENT_USER.role !== 'owner' && order.staffName && !mxIsMe(order.staffName)){ order.collectedBy = CURRENT_USER.name; order.paidOnBehalf = true; }
   else { delete order.collectedBy; delete order.paidOnBehalf; }
   const dCash = orderCashAmt(order), dBank = orderBankAmt(order);
   if(dCash) logCashFundOnly('order', 'shiftCash', dCash, `Khách ngồi lại thanh toán bàn ${order.table} - tiền mặt`, order.id);
@@ -5970,7 +6012,7 @@ let mergeDraftIds = [];
 function isWebLikeOrder(o){ return !!(o && (o.customerPhone || o.isGuest || o.source === 'web' || String(o.table || '').includes('App:'))); }
 /* Nhân viên: chỉnh đơn / gọi thêm món cho đơn CỦA MÌNH trong ca hôm nay (không xóa ly) */
 function canStaffEditOrder(o){
-  return !!(CURRENT_USER && CURRENT_USER.role !== 'owner' && o && !isCancelledOrder(o) && !isDebtOrder(o) && o.staffName === CURRENT_USER.name && getOrderShiftDay(o) === getShiftDayStr());
+  return !!(CURRENT_USER && CURRENT_USER.role !== 'owner' && o && !isCancelledOrder(o) && !isDebtOrder(o) && mxIsMe(o.staffName) && getOrderShiftDay(o) === getShiftDayStr());
 }
 /* Đơn khách đặt từ app: mọi nhân viên đang đăng nhập được ĐỔI PHƯƠNG THỨC THANH TOÁN (không sửa món) trong ngày làm việc hiện tại */
 function canStaffEditWebPayment(o){
@@ -6038,8 +6080,8 @@ function validateMergeSources(src){
   const anyUnpaid = src.some(o => isUnpaidOrder(o));
   if(!anyUnpaid){
     // Gộp toàn đơn ĐÃ thanh toán: giữ quy tắc cũ để tiền ca của từng người không bị lệch
-    if(CURRENT_USER.role !== 'owner' && src.some(o => !(o.staffName === CURRENT_USER.name && getOrderShiftDay(o) === getShiftDayStr()))) return 'Đơn đã thanh toán chỉ gộp được khi là đơn của bạn trong ca hôm nay (hoặc gộp kèm ít nhất 1 bill chưa thanh toán).';
-    if(new Set(src.map(o => o.staffName)).size > 1) return 'Chỉ gộp được các đơn đã thanh toán của cùng 1 nhân viên (để tiền ca của từng người không bị lệch). Hãy bỏ chọn bớt.';
+    if(CURRENT_USER.role !== 'owner' && src.some(o => !(mxIsMe(o.staffName) && getOrderShiftDay(o) === getShiftDayStr()))) return 'Đơn đã thanh toán chỉ gộp được khi là đơn của bạn trong ca hôm nay (hoặc gộp kèm ít nhất 1 bill chưa thanh toán).';
+    if(new Set(src.map(o => mxCanonName(o.staffName))).size > 1) return 'Chỉ gộp được các đơn đã thanh toán của cùng 1 nhân viên (để tiền ca của từng người không bị lệch). Hãy bỏ chọn bớt.';
     if(new Set(src.map(o => getOrderShiftDay(o))).size > 1) return 'Chỉ gộp được các đơn đã thanh toán trong cùng 1 ngày làm việc.';
   }
   return '';
@@ -6384,7 +6426,7 @@ function renderAppOrdersBox(){
     const isMixed = isMixedOrder(o);
     const staffCanEdit = canStaffEditOrder(o);
     const staffCanWebPay = !staffCanEdit && canStaffEditWebPayment(o);
-    const isMine = !!(CURRENT_USER && o.staffName === CURRENT_USER.name);
+    const isMine = !!(CURRENT_USER && mxIsMe(o.staffName));
     const canPrint = (isOwnerNow || isMine || (!!CURRENT_USER && isWebLikeOrder(o))) && printerEnabled();
     const canPay = isUnpaid && canCollectUnpaid(o);
     return `
@@ -6555,7 +6597,7 @@ function renderStaffCupsPanel(list){
   if(!live.length){ box.innerHTML = ''; return; }
   const by = {};
   live.forEach(o => {
-    const k = o.staffName || '(không rõ)';
+    const k = mxCanonName(o.staffName) || '(không rõ)';
     const g = by[k] || (by[k] = { cups:0, orders:0, revenue:0, items:{}, days:{} });
     g.cups += (o.totalQty || 0); g.orders++; g.revenue += (isDebtOrder(o) || isUnpaidOrder(o)) ? 0 : (o.totalPrice || 0);
     const d = getOrderShiftDay(o) || '';
@@ -7756,7 +7798,7 @@ function saveAttendanceCfg(){
 
 /* ============ FIX CHECKOUT: Nút Ra Ca ============ */
 document.getElementById('btn-clock-out').addEventListener('click', ()=>{
-  const _pend = (DATA && DATA.orders || []).filter(o => isUnpaidOrder(o) && !isCancelledOrder(o) && o.staffName === CURRENT_USER.name);
+  const _pend = (DATA && DATA.orders || []).filter(o => isUnpaidOrder(o) && !isCancelledOrder(o) && mxIsMe(o.staffName));
   if(_pend.length && !confirm(`⚠️ Bạn còn ${_pend.length} bill khách ngồi lại CHƯA THANH TOÁN (${fmt(_pend.reduce((s,o)=>s+(o.totalPrice||0),0))}đ).\n\nCác bill này chưa được tính vào quỹ ca của bạn. Sau khi bạn kết ca, nhân viên ca sau vẫn thu hộ được (doanh số vẫn tính cho bạn, tiền tính vào quỹ của người thu). Vẫn tiếp tục kết ca?`)) return;
   const todayStr = toVNDateStr(getVietnamTimeNow());
   const staffName = CURRENT_USER.name;
@@ -8136,7 +8178,7 @@ function getStaffCupsForShiftDay(userObj, shiftDay){
   let cups = 0;
   (DATA.orders || []).forEach(o => {
     if(isCancelledOrder(o)) return;
-    if(o.staffName !== userObj.name) return;
+    if(!mxIsStaffName(o.staffName, userObj)) return;
     if(getOrderShiftDay(o) !== shiftDay) return;
     cups += (o.totalQty || 0);
   });
@@ -8166,51 +8208,43 @@ function getStaffDayRate(userObj, dateStr){
   return { rate: base, base, kpiRate: 0, cups: 0, target: 0, achieved: false };
 }
 function calculateActualWorkedHoursAndPay(userObj, monthStrPrefix){
-  const identityNames=staffIdentityNames(userObj);
-  const atts = (DATA.attendance || []).filter(a => String(a.staffId||'') === String(userObj.id||'') || (!a.staffId && staffNameMatchesCandidates(a.staffName,identityNames)));
+  const identityNames = staffIdentityNames(userObj);
+  const mine = (id, name) => String(id || '') === String(userObj.id || '') || (!id && (staffNameMatchesCandidates(name, identityNames) || mxIsStaffName(name, userObj)));
+  const atts = (DATA.attendance || []).filter(a => mine(a.staffId, a.staffName));
+  /* Khung giờ phân công của nhân viên (mỗi ca một khung, ca qua 0h tự cộng sang hôm sau) */
+  const wins = (DATA.monthlySchedules || []).filter(x => x && x.date && x.timeframe && mine(x.staffId, x.name)).map(x => {
+    const m = /(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/.exec(String(x.timeframe)); if(!m) return null;
+    const p = x.date.split('-').map(Number);
+    const S = new Date(p[0], p[1] - 1, p[2], +m[1], +m[2], 0).getTime();
+    let E = new Date(p[0], p[1] - 1, p[2], +m[3], +m[4], 0).getTime(); if(E <= S) E += 24 * 3600 * 1000;
+    return { date: x.date, S, E };
+  }).filter(Boolean);
   let totalActualHours = 0, totalDeduction = 0, totalPay = 0, kpiDays = 0, kpiBonus = 0, badgeBonus = 0;
-  const attsByDate = {};
-  atts.forEach(a => { if(!a.dateStr) return; if(!attsByDate[a.dateStr]) attsByDate[a.dateStr] = []; attsByDate[a.dateStr].push(a); });
-  Object.keys(attsByDate).forEach(dateStr => {
-    if(!dateStr.startsWith(monthStrPrefix)) return;
-    const dayAtts = attsByDate[dateStr];
-    const assignedShift = (DATA.monthlySchedules || []).find(s => s.date === dateStr && (String(s.staffId||'') === String(userObj.id||'') || (!s.staffId && staffNameMatchesCandidates(s.name,identityNames))));
-    let shiftStartMs = null, shiftEndMs = null;
-    if(assignedShift && assignedShift.timeframe) {
-      const parts = assignedShift.timeframe.split('-');
-      if(parts.length === 2) {
-        const [sh, sm] = parts[0].trim().split(':').map(Number);
-        const [eh, em] = parts[1].trim().split(':').map(Number);
-        const dObj = new Date(dateStr);
-        shiftStartMs = new Date(dObj.getFullYear(), dObj.getMonth(), dObj.getDate(), sh, sm, 0).getTime();
-        shiftEndMs = new Date(dObj.getFullYear(), dObj.getMonth(), dObj.getDate(), eh, em, 0).getTime();
-        if(shiftEndMs < shiftStartMs) shiftEndMs += 24 * 3600 * 1000;
-      }
+  const dayHours = {};
+  const addH = (day, h) => { if(day && h > 0) dayHours[day] = (dayHours[day] || 0) + h; };
+  let lastIn = null;
+  atts.slice().sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0)).forEach(a => {
+    if(a.manualHours){ addH(a.dateStr, a.manualHours); }
+    else if(a.deductionAmount){ if(a.dateStr && a.dateStr.startsWith(monthStrPrefix)) totalDeduction += a.deductionAmount; }
+    else if(a.type === 'Vào ca làm'){ lastIn = a; }
+    else if(a.type === 'Ra ca làm' && lastIn){
+      const i = lastIn.timestamp, o = a.timestamp, inRec = lastIn; lastIn = null;
+      if(!(o > i)) return;
+      const days = [inRec.dateStr, inRec.shiftDay, a.shiftDay].filter(Boolean);
+      const cand = wins.filter(w => days.indexOf(w.date) >= 0);
+      if(!cand.length){ addH(inRec.dateStr, (o - i) / 3600000); return; }     /* không có ca phân công: tính đủ giờ như cũ */
+      cand.forEach(w => { const ov = Math.min(o, w.E) - Math.max(i, w.S); if(ov > 0) addH(w.date, ov / 3600000); });
     }
-    let lastClockIn = null, dayHours = 0;
-    dayAtts.sort((a, b) => a.timestamp - b.timestamp).forEach(a => {
-      if(a.manualHours){ dayHours += a.manualHours; }
-      else if(a.deductionAmount){ totalDeduction += a.deductionAmount; }
-      else if(a.type === 'Vào ca làm'){ lastClockIn = a.timestamp; }
-      else if(a.type === 'Ra ca làm' && lastClockIn){
-        let clockInTime = lastClockIn, clockOutTime = a.timestamp;
-        if(shiftStartMs !== null && shiftEndMs !== null) {
-          if(clockInTime < shiftStartMs) clockInTime = shiftStartMs;
-          if(clockInTime > shiftEndMs) clockInTime = shiftEndMs;
-          if(clockOutTime > shiftEndMs) clockOutTime = shiftEndMs;
-          if(clockOutTime < shiftStartMs) clockOutTime = shiftStartMs;
-        }
-        const diffMs = clockOutTime - clockInTime;
-        if(diffMs > 0) dayHours += diffMs / (1000 * 60 * 60);
-        lastClockIn = null;
-      }
-    });
-    totalActualHours += dayHours;
+  });
+  Object.keys(dayHours).forEach(dateStr => {
+    if(!dateStr.startsWith(monthStrPrefix)) return;
+    const dh = dayHours[dateStr];
+    totalActualHours += dh;
     const dr = getStaffDayRate(userObj, dateStr);
     const _bb = (typeof mxBadgeBonusAt === 'function') ? mxBadgeBonusAt(userObj, dateStr) : 0;
-    totalPay += dayHours * (dr.rate + _bb);
-    badgeBonus += dayHours * _bb;
-    if(dr.achieved && dayHours > 0){ kpiDays++; kpiBonus += dayHours * (dr.rate - dr.base); }
+    totalPay += dh * (dr.rate + _bb);
+    badgeBonus += dh * _bb;
+    if(dr.achieved && dh > 0){ kpiDays++; kpiBonus += dh * (dr.rate - dr.base); }
   });
   return { actualHours: Math.round(totalActualHours * 10) / 10, actualPay: totalPay, totalDeduction, kpiDays, kpiBonus, badgeBonus };
 }
@@ -8430,7 +8464,7 @@ function renderShiftTab(){
       <div class="calendar-cell ${isToday ? 'today' : ''} ${isMyShiftDay ? 'my-shift-day' : ''}" ${canScheduleHere ? `onclick="openShiftModal('${dateStr}')" style="cursor:pointer;"` : ''}>
         <div class="calendar-day-num"><span>${d}</span>${canScheduleHere ? `<span style="font-size:10px; color:var(--accent);">+ Set ca</span>` : ''}</div>
         <div style="display:flex; flex-direction:column; gap:2px; overflow-y:auto; max-height:65px;">
-          ${dayShifts.map(s => `<div class="shift-badge" ${canScheduleHere ? `onclick="event.stopPropagation(); openShiftModal('${dateStr}','${s.id}')" style="cursor:pointer;" title="Bấm để sửa ca này"` : ''}><span><b>${escapeHtml(s.name.replace('Nhân viên ', ''))}</b>: ${escapeHtml(s.shift)} (${s.timeframe || s.hours + 'h'})</span>${canScheduleHere ? `<span onclick="event.stopPropagation(); deleteCalendarShift('${s.id}')" style="color:var(--bad); cursor:pointer; font-weight:bold; margin-left:4px;">×</span>` : ''}</div>`).join('')}
+          ${dayShifts.map(s => `<div class="shift-badge" ${canScheduleHere ? `onclick="event.stopPropagation(); openShiftModal('${dateStr}','${s.id}')" style="cursor:pointer;" title="Bấm để sửa ca này"` : ''}><span><b>${escapeHtml(mxSchedName(s).replace('Nhân viên ', ''))}</b>: ${escapeHtml(s.shift)} (${s.timeframe || s.hours + 'h'})</span>${canScheduleHere ? `<span onclick="event.stopPropagation(); deleteCalendarShift('${s.id}')" style="color:var(--bad); cursor:pointer; font-weight:bold; margin-left:4px;">×</span>` : ''}</div>`).join('')}
           ${manualAtts.map(a => `<div class="shift-badge" style="background:#eaf4ed; border-color:var(--good);"><span><b>${escapeHtml(a.staffName.replace('Nhân viên ', ''))}</b>: Bù ${a.manualHours}h</span>${canEditAttendanceFor(a.staffId,a.staffName) ? `<span onclick="event.stopPropagation(); deleteAttendanceLog('${a.id}')" style="color:var(--bad); cursor:pointer; font-weight:bold; margin-left:4px;">×</span>` : ''}</div>`).join('')}
           ${deductionAtts.map(a => `<div class="shift-badge" style="background:#fbe9e7; border-color:var(--bad);"><span><b>${escapeHtml(a.staffName.replace('Nhân viên ', ''))}</b>: Phạt -${fmt(a.deductionAmount)}đ</span>${canEditAttendanceFor(a.staffId,a.staffName) ? `<span onclick="event.stopPropagation(); deleteAttendanceLog('${a.id}')" style="color:var(--bad); cursor:pointer; font-weight:bold; margin-left:4px;">×</span>` : ''}</div>`).join('')}
           ${diffAtts.map(a => `<div class="shift-badge" style="background:#fff3cd; border-color:#ffeeba; color:#856404;"><span ${isOwner ? `onclick="event.stopPropagation(); openDiscrepancyDetail('${a.id}')" style="cursor:pointer; text-decoration:underline dotted;" title="Bấm để xem chi tiết"` : ''}>⚠️ ${escapeHtml(a.staffName)}: ${escapeHtml(discLabel(a))}${isOwner ? ' 🔍' : ''}</span>${canEditAttendanceFor(a.staffId,a.staffName) ? `<span onclick="event.stopPropagation(); deleteAttendanceLog('${a.id}')" style="color:var(--bad); cursor:pointer; font-weight:bold; margin-left:4px;">×</span>` : ''}</div>`).join('')}
@@ -8662,10 +8696,11 @@ function openShiftModal(dateStr, editId, editShopId, newShopId){
   const h3 = document.querySelector('#shift-modal h3'); if(h3) h3.textContent = ed ? '✏️ Sửa Ca Làm Việc' : '📅 Set Ca & Giờ Làm Việc';
   document.getElementById('modal-shift-date-label').textContent = `Ngày: ${dateStr}`;
   const sel = document.getElementById('modal-shift-staff');
-  let opts = (DATA.users || []).filter(u => !isManagerUser() || String(u.id) !== String(CURRENT_USER.id)).map(u => getFormattedUserDisplayName(u));
-  if(ed && opts.indexOf(ed.name) < 0) opts.push(ed.name);
-  sel.innerHTML = opts.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
-  if(ed) sel.value = ed.name;
+  let opts = (DATA.users || []).filter(u => !isManagerUser() || String(u.id) !== String(CURRENT_USER.id)).map(u => ({ v: getFormattedUserDisplayName(u), label: getFormattedUserDisplayName(u) + ((Array.isArray(u.managerShopIds) && u.managerShopIds.length) ? ' · Quản lý' : '') }));
+  const edName = ed ? mxSchedName(ed) : '';
+  if(ed && !opts.some(o => o.v === edName)) opts.push({ v: edName, label: edName });
+  sel.innerHTML = opts.map(o => `<option value="${escapeHtml(o.v)}">${escapeHtml(o.label)}</option>`).join('');
+  if(ed) sel.value = edName;
   const shopWrap = document.getElementById('modal-shift-shop-wrap'), shopSel = document.getElementById('modal-shift-shop');
   if(shopWrap && shopSel){
     const multi = mxShiftMulti();
@@ -9544,6 +9579,7 @@ document.getElementById('btn-save-settings-tab').addEventListener('click', ()=>{
   const level3Pin = document.getElementById('level3-pin-setting-input').value.trim();
   if(!ownerPin || !secPin || !level3Pin){ alert('⚠️ Không được để trống mã PIN!'); return; }
   if(confirm(`⚠️ Đổi thông tin cài đặt hệ thống?`)){
+    { const _oldOw = mxOwnerObj().name; if(_oldOw !== `${ownerAlias} (${ownerRealName})`) DATA.config.ownerNameHistory = Array.from(new Set([...(DATA.config.ownerNameHistory || []), _oldOw])); }
     DATA.config.ownerAlias = ownerAlias; DATA.config.ownerRealName = ownerRealName; DATA.config.ownerEmoji = ownerEmoji;
     DATA.config.ownerPin = ownerPin; DATA.config.securityPin = secPin; DATA.config.level3Pin = level3Pin;
     if (CURRENT_USER && CURRENT_USER.role === 'owner') { CURRENT_USER.alias = ownerAlias; CURRENT_USER.realName = ownerRealName; CURRENT_USER.emoji = ownerEmoji; CURRENT_USER.name = `${ownerAlias} (${ownerRealName})`; saveSession(CURRENT_USER); }
@@ -9651,7 +9687,18 @@ function managerAddStaffAccount(){
   try{showToast('✅ Đã thêm nhân viên. Tài khoản sẽ được đồng bộ sang các quán.');}catch(e){}
 }
 document.getElementById('btn-manager-add-staff').addEventListener('click', managerAddStaffAccount);
-function updateStaffUser(idx, field, val){ if(!isOwnerUser()) return; DATA.users[idx][field] = val; DATA.users[idx].name = getFormattedUserDisplayName(DATA.users[idx]); }
+window.MX_BASE_NAME = {};
+function updateStaffUser(idx, field, val){
+  if(!isOwnerUser()) return;
+  const u = DATA.users[idx];
+  if(field === 'alias' || field === 'realName'){
+    const id = String(u.id);
+    if(!(id in MX_BASE_NAME)) MX_BASE_NAME[id] = u.name || getFormattedUserDisplayName(u);   // chỉ nhớ tên đã lưu, không nhớ từng chữ đang gõ dở
+  }
+  u[field] = val; u.name = getFormattedUserDisplayName(u);
+  const base = MX_BASE_NAME[String(u.id)];
+  if(base && !mxIsStaffName(base, u)) (u.nameHistory || (u.nameHistory = [])).push(base);
+}
 document.getElementById('btn-add-staff-account').addEventListener('click', ()=>{
   const alias = prompt('Nhập Biệt danh nhân viên:', 'Bé Mới');
   if(!alias) return;
@@ -9714,6 +9761,7 @@ document.getElementById('btn-staff-change-pin').addEventListener('click', ()=>{
   if(changeManagerPass3) userObj.managerLevel3Pin = managerPass3;
   const previousNames=[userObj.alias,userObj.realName,userObj.name].map(x=>String(x||'').trim()).filter(Boolean);
   userObj.managerIdentityNames=Array.from(new Set([...(Array.isArray(userObj.managerIdentityNames)?userObj.managerIdentityNames:[]),...previousNames]));
+  userObj.nameHistory=Array.from(new Set([...(Array.isArray(userObj.nameHistory)?userObj.nameHistory:[]),String(userObj.name||'').trim(),getFormattedUserDisplayName(userObj).trim()].filter(Boolean)));
   userObj.alias = newAlias; userObj.realName = newRealName; userObj.emoji = newEmoji;
   CURRENT_USER.managerIdentityNames=userObj.managerIdentityNames.slice();
   userObj.name = getFormattedUserDisplayName(userObj);
@@ -11207,7 +11255,7 @@ function posOpenReassignModal(){
   const users = (DATA.users || []).filter(function(u){ return u && u.id && u.status !== 'inactive'; });
   select.innerHTML = users.map(function(u){ return '<option value="' + escapeHtml(String(u.id)) + '">' + escapeHtml(getFormattedUserDisplayName(u)) + (u.role === 'owner' ? ' (Chủ quán)' : '') + '</option>'; }).join('');
   const current = state.list[0];
-  const preferred = current.assignedToUserId || current.attributionUserId || (DATA.users || []).find(function(u){ return u.name === current.staffName; })?.id;
+  const preferred = current.assignedToUserId || current.attributionUserId || (mxUserByName(current.staffName) || {}).id;
   if(preferred) select.value = String(preferred);
   document.getElementById('pos-reassign-modal').style.display = 'flex';
 }
@@ -11246,7 +11294,7 @@ var __posOriginalShiftCups = window.getStaffCupsForShiftDay;
 if(typeof __posOriginalShiftCups === 'function') window.getStaffCupsForShiftDay = function(userObj, shiftDay){
   let cups = 0;
   (DATA.orders || []).forEach(function(o){
-    if(isCancelledOrder(o) || o.staffName !== userObj.name) return;
+    if(isCancelledOrder(o) || !mxIsStaffName(o.staffName, userObj)) return;
     if((o.salesCreditShiftDay || o.shiftDay || getOrderShiftDay(o)) !== shiftDay) return;
     if(o.mergedInto){ const parent = (DATA.orders || []).find(function(x){ return x && x.id === o.mergedInto; }); if(parent && parent.salesCreditQty !== undefined) return; }
     cups += (o.salesCreditQty !== undefined ? Number(o.salesCreditQty) || 0 : Number(o.totalQty) || 0);
@@ -11373,7 +11421,7 @@ function posBuildShiftSummary(record){
   let kpiCups = 0, kpiValue = 0;
   all.forEach(function(o){
     if(!o || isCancelledOrder(o) || isDebtOrder(o) || (isWebLikeOrder(o) && !isCompletedOrder(o))) return;
-    if(o.staffName !== staffName || (o.salesCreditShiftDay || o.shiftDay || getOrderShiftDay(o)) !== shiftDay) return;
+    if(!mxSamePerson(o.staffName, staffName) || (o.salesCreditShiftDay || o.shiftDay || getOrderShiftDay(o)) !== shiftDay) return;
     if(o.mergedInto){ const parent = all.find(function(x){ return x && x.id === o.mergedInto; }); if(parent && parent.salesCreditQty !== undefined) return; }
     if(!inWin(o)) return;
     kpiCups += (o.salesCreditQty !== undefined ? Number(o.salesCreditQty)||0 : Number(o.totalQty)||0);
@@ -12945,7 +12993,7 @@ const dmy = d => d.slice(8) + '/' + d.slice(5, 7);
 function meUser(){ return (DATA && DATA.users || []).find(u => CURRENT_USER && u.id === CURRENT_USER.id) || CURRENT_USER; }
 function nameMatch(sName, u){
   if(!sName || !u) return false;
-  if(sName === getFormattedUserDisplayName(u)) return true;
+  if(sName === getFormattedUserDisplayName(u) || mxIsStaffName(sName, u)) return true;
   return !!((u.alias && sName.includes(u.alias)) || (u.realName && sName.includes(u.realName)));
 }
 
@@ -12961,7 +13009,7 @@ function wAll(){
   const out = [];
   SHOP_LIST.forEach(sh => {
     const arr = sh.id === CURRENT_SHOP_ID ? (DATA.monthlySchedules || []) : (W.cache[sh.id] || []);
-    ordersToArray(arr).forEach(s => { if(s && s.date) out.push({ s, shopId: sh.id }); });
+    ordersToArray(arr).forEach(s => { if(s && s.date) out.push({ s: (s.staffId ? Object.assign({}, s, { name: mxSchedName(s) }) : s), shopId: sh.id }); });
   });
   return out;
 }
@@ -12994,7 +13042,7 @@ function wRender(){
   let rows = '', totalShifts = 0, totalHours = 0, totalActual = 0;
   for(let k = 0; k < 7; k++){
     const d = addDaysToDateStr(W.start, k);
-    const list = all.filter(x => x.s.date === d && (W.mode === 'all' || nameMatch(x.s.name, me)))
+    const list = all.filter(x => x.s.date === d && (W.mode === 'all' || (x.s.staffId && me && me.id ? String(x.s.staffId) === String(me.id) : nameMatch(x.s.name, me))))
       .sort((a, b) => String(a.s.timeframe).localeCompare(String(b.s.timeframe)));
     list.forEach(x => { x.__ac = wActual(x.shopId, x.s); if(W.mode === 'mine'){ totalShifts++; totalHours += parseFloat(x.s.hours) || 0; totalActual += x.__ac.hours; } });
     const items = list.map(x => {
@@ -13054,6 +13102,7 @@ function wLoadExtra(force){
 function sameStaff(rec, s){
   if(!rec || !s) return false;
   if(rec.staffId && s.staffId) return String(rec.staffId) === String(s.staffId);
+  { const _u = s.staffId ? ((DATA.users || []).find(x => String(x.id) === String(s.staffId))) : mxUserByName(s.name); if(_u && rec.staffId) return String(rec.staffId) === String(_u.id); if(_u && mxIsStaffName(rec.staffName, _u)) return true; }
   const nm = String(rec.staffName || '').trim().toLowerCase(); if(!nm) return false;
   return String(s.name || '').split(/[()]/).map(x => x.trim().toLowerCase()).filter(Boolean)
     .some(p => p === nm || (nm.length >= 3 && p.includes(nm)) || (p.length >= 3 && nm.includes(p)));
@@ -13327,16 +13376,16 @@ function build(orders, atts){
   const cups = {}, days = {};
   ordersToArray(orders).forEach(o => {
     if(!o || isDeletedOrderMarker(o) || isCancelledOrder(o)) return;
-    const n = o.staffName, q = Number(o.totalQty) || 0; if(!n || !q) return;
+    const n = mxCanonName(o.staffName), q = Number(o.totalQty) || 0; if(!n || !q) return;
     const d = getOrderShiftDay(o); if(!d) return;
     const m = cups[n] || (cups[n] = {}); m[d] = (m[d] || 0) + q;
   });
   ordersToArray(atts).forEach(a => {
     if(!a || !a.dateStr) return;
     if(a.type === 'Vào ca làm' || a.manualHours){
-      const k = a.staffId ? String(a.staffId) : ('n:' + a.staffName);
+      const k = a.staffId ? String(a.staffId) : ('n:' + mxCanonName(a.staffName));
       (days[k] || (days[k] = {}))[a.dateStr] = 1;
-      if(a.staffName) (days['n:' + a.staffName] || (days['n:' + a.staffName] = {}))[a.dateStr] = 1;
+      if(a.staffName){ const _cn = mxCanonName(a.staffName); (days['n:' + _cn] || (days['n:' + _cn] = {}))[a.dateStr] = 1; }
     }
   });
   return { cups, days };
