@@ -1742,6 +1742,18 @@ html.lite .header-lite-hint{display:inline!important;}
 }
 </style>
 
+<style id="mx-v3-css">
+/* ô chuyển quán nhanh: mỗi quán một màu riêng, chữ trắng dễ đọc */
+.quick-z-badge.quick-shop-badge[data-sc="0"]{background:linear-gradient(135deg,#ffb347,#f57c00)!important;border-color:#c25e00!important;box-shadow:0 4px 12px rgba(194,94,0,.38)!important}
+.quick-z-badge.quick-shop-badge[data-sc="1"]{background:linear-gradient(135deg,#6db3ff,#1d5fd1)!important;border-color:#1546a0!important;box-shadow:0 4px 12px rgba(21,70,160,.38)!important}
+.quick-z-badge.quick-shop-badge[data-sc="2"]{background:linear-gradient(135deg,#c48bff,#7b2fd6)!important;border-color:#5b1fa3!important;box-shadow:0 4px 12px rgba(91,31,163,.38)!important}
+.quick-z-badge.quick-shop-badge[data-sc="3"]{background:linear-gradient(135deg,#4fd6bd,#0f8a76)!important;border-color:#0a6657!important;box-shadow:0 4px 12px rgba(10,102,87,.38)!important}
+.quick-shop-badge[data-sc] .z-quick-title,.quick-shop-badge[data-sc] .z-quick-value,.quick-shop-badge[data-sc] .z-quick-hint{color:#fff!important;text-shadow:0 1px 2px rgba(0,0,0,.28)}
+.quick-shop-badge[data-sc] .z-quick-title{border-bottom-color:rgba(255,255,255,.45)!important}
+/* logo: 4 chữ TIỆM TRÀ MÈO XÁM cùng cỡ chữ */
+.titles h1 .l1,.titles h1 .l2,header.top .titles h1 .l1,header.top .titles h1 .l2{font-size:26px!important;font-weight:900!important;letter-spacing:.5px!important;line-height:1!important;margin:0!important}
+.titles h1 .l1{margin-bottom:2px!important}
+</style>
 </head>
 <body>
 
@@ -2231,7 +2243,7 @@ html.lite .header-lite-hint{display:inline!important;}
 
 <div id="views-modal" onclick="if(event.target===this) closeMenuViewsModal()">
   <div class="vm-box">
-    <div class="vm-head"><span>👀 Khách xem món theo ngày</span><span style="cursor:pointer;color:var(--bad);font-weight:900;" onclick="closeMenuViewsModal()">✕</span></div>
+    <div class="vm-head"><span>🌐 Khách truy cập theo ngày</span><span style="cursor:pointer;color:var(--bad);font-weight:900;" onclick="closeMenuViewsModal()">✕</span></div>
     <div class="vm-body" id="views-modal-body"></div>
   </div>
 </div>
@@ -2247,8 +2259,8 @@ html.lite .header-lite-hint{display:inline!important;}
       <div class="quick-z-badge quick-clock-badge" id="quick-clock-badge" style="display:none;" onclick="mxQuickClock()" title="Vào ca / Ra ca nhanh">
         <span class="qc-icon" id="qc-icon"></span><span class="qc-text" id="qc-text">Vào ca</span>
       </div>
-      <div class="views-badge owner-only" id="menu-views-badge" onclick="openMenuViewsModal()" title="Bấm để xem lịch sử các ngày">
-        <div class="vb-title">👀 KHÁCH XEM MÓN</div>
+      <div class="views-badge owner-only" id="menu-views-badge" onclick="openMenuViewsModal()" title="Số khách mở trang đặt món trong ngày (mỗi thiết bị tính 1 lần). Bấm để xem các ngày trước">
+        <div class="vb-title">🌐 KHÁCH TRUY CẬP</div>
         <div class="money-row"><span>Hôm nay</span><b id="hdr-views-today">0</b></div>
         <div class="money-row"><input type="date" class="vb-date" id="views-date-input" onclick="event.stopPropagation()" onchange="renderMenuViewsBadge()"><b id="hdr-views-picked">0</b></div>
       </div>
@@ -3611,8 +3623,8 @@ function canEditAttendanceFor(staffId, staffName){
 }
 function canManagerEditShiftName(name, staffId){
   if(!isManagerUser()) return true;
-  if(String(staffId||'')) return String(staffId)!==String(CURRENT_USER.id) && !managerOwnStaffName(name);
-  return !managerOwnStaffName(name) && managerKnownOtherStaffName(name);
+  if(String(staffId||'')) return true;   /* quản lý được xếp ca cho cả chính mình */
+  return managerOwnStaffName(name) || managerKnownOtherStaffName(name);
 }
 function canManageSchedules(){ return isOwnerUser() || isManagerUser(); }
 function attendanceStaffOptionsHtml(){
@@ -8691,12 +8703,12 @@ function openShiftModal(dateStr, editId, editShopId, newShopId){
   selectedModalDateStr = dateStr; editingShiftId = null; editingShiftShopId = null;
   const srcShop = (editShopId && SHOP_LIST.some(x => x.id === editShopId)) ? editShopId : CURRENT_SHOP_ID;
   const ed = editId ? mxShiftList(srcShop).find(x => x.id === editId) : null;
-  if(ed && isManagerUser() && !canManagerEditShiftName(ed.name,ed.staffId)){ alert('⚠️ Quản lý không được sửa lịch của chính mình hoặc lịch cũ không xác định được nhân viên. Nhờ chủ quán xử lý lịch này.'); return; }
+  if(ed && isManagerUser() && !canManagerEditShiftName(ed.name,ed.staffId)){ alert('⚠️ Lịch cũ này không xác định được nhân viên. Nhờ chủ quán xử lý lịch này.'); return; }
   if(ed){ editingShiftId = ed.id; editingShiftShopId = srcShop; }
   const h3 = document.querySelector('#shift-modal h3'); if(h3) h3.textContent = ed ? '✏️ Sửa Ca Làm Việc' : '📅 Set Ca & Giờ Làm Việc';
   document.getElementById('modal-shift-date-label').textContent = `Ngày: ${dateStr}`;
   const sel = document.getElementById('modal-shift-staff');
-  let opts = (DATA.users || []).filter(u => !isManagerUser() || String(u.id) !== String(CURRENT_USER.id)).map(u => ({ v: getFormattedUserDisplayName(u), label: getFormattedUserDisplayName(u) + ((Array.isArray(u.managerShopIds) && u.managerShopIds.length) ? ' · Quản lý' : '') }));
+  let opts = (DATA.users || []).map(u => ({ v: getFormattedUserDisplayName(u), label: getFormattedUserDisplayName(u) + ((Array.isArray(u.managerShopIds) && u.managerShopIds.length) ? ' · Quản lý' : '') }));
   const edName = ed ? mxSchedName(ed) : '';
   if(ed && !opts.some(o => o.v === edName)) opts.push({ v: edName, label: edName });
   sel.innerHTML = opts.map(o => `<option value="${escapeHtml(o.v)}">${escapeHtml(o.label)}</option>`).join('');
@@ -8728,7 +8740,6 @@ document.getElementById('btn-save-calendar-shift').addEventListener('click', ()=
   const timeframe = `${start} - ${end}`;
   const hours = parseFloat(document.getElementById('modal-shift-hours').value) || 5;
   const _su = (DATA.users || []).find(u => getFormattedUserDisplayName(u) === staffName);
-  if(isManagerUser() && ((_su && String(_su.id) === String(CURRENT_USER.id)) || managerOwnStaffName(staffName))){ alert('⚠️ Quản lý không được tự xếp ca cho mình để tránh thay đổi tổng giờ làm.'); return; }
   const rate = _su ? (getHourlyRateAt(_su, selectedModalDateStr) || 25000) : 25000;
   if(!DATA.monthlySchedules) DATA.monthlySchedules = [];
   const shopSel = document.getElementById('modal-shift-shop');
@@ -8787,7 +8798,7 @@ function meoxamFlash(el){ if(!el) return; el.classList.remove('noti-flash'); voi
 function deleteCalendarShift(id, shopId){
   if(!canManageSchedules()){ alert('🔒 Bạn không có quyền xóa ca.'); return; }
   const ownSchedule=(shopId?mxShiftList(shopId):(DATA.monthlySchedules||[])).find(x=>String(x.id)===String(id));
-  if(isManagerUser() && ownSchedule && !canManagerEditShiftName(ownSchedule.name,ownSchedule.staffId)){ alert('⚠️ Quản lý không được xóa lịch của chính mình hoặc lịch cũ không xác định được nhân viên. Nhờ chủ quán xử lý lịch này.'); return; }
+  if(isManagerUser() && ownSchedule && !canManagerEditShiftName(ownSchedule.name,ownSchedule.staffId)){ alert('⚠️ Lịch cũ này không xác định được nhân viên. Nhờ chủ quán xử lý lịch này.'); return; }
   if(!confirm('Xóa ca?')) return;
   if(shopId && shopId !== CURRENT_SHOP_ID && mxShiftMulti()){
     mxShiftRemoteTx(shopId, a => a.filter(s => s.id !== id)).then(() => renderShiftTab()).catch(err => alert('⚠️ Không xóa được ca: ' + ((err && err.message) || err)));
@@ -9295,13 +9306,34 @@ function mxSimpleNotiMsg(n){
   if(n && n.type === 'order-edit'){ const p = m.match(/^(.*?\([^()]*(?:→|->)[^()]*\))\s*:/); if(p) return p[1]; }
   return m;
 }
+/* ---- Lịch sử bù ca → thông báo qua chuông cho nhân viên (lấy từ nhật ký bù ca ghi trên chính ca đó) ---- */
+function getCompSeen(){ const uid = CURRENT_USER && CURRENT_USER.id || 'guest'; try{ return JSON.parse(localStorage.getItem('mx_seen_comp_' + uid) || '{}') || {}; }catch(e){ return {}; } }
+function markCompSeen(id){ if(!id) return; const seen = getCompSeen(); seen[id] = 1; try{ localStorage.setItem('mx_seen_comp_' + (CURRENT_USER && CURRENT_USER.id || 'guest'), JSON.stringify(seen)); }catch(e){} }
+function getCompNotices(){
+  if(!CURRENT_USER || CURRENT_USER.role === 'owner' || !DATA) return [];
+  const seen = getCompSeen(), out = [], limit = Date.now() - 60 * 86400000, q = v => String(v).padStart(2, '0');
+  const tf = t => String(t || '').replace(/\s*-\s*/, '–');
+  (Array.isArray(SHOP_LIST) ? SHOP_LIST : [{ id: CURRENT_SHOP_ID }]).forEach(sh => {
+    let arr = []; try{ arr = mxShiftList(sh.id); }catch(e){}
+    ordersToArray(arr).forEach(s => {
+      if(!s || !Array.isArray(s.compLog)) return;
+      if(!(s.staffId ? String(s.staffId) === String(CURRENT_USER.id) : mxIsMe(s.name))) return;
+      s.compLog.forEach(e => {
+        if(!e || !e.at || e.at < limit) return;
+        const d = new Date(e.at), id = 'comp_' + s.id + '_' + e.at;
+        out.push({ id, type: 'comp', createdAt: e.at, message: `🔁 Chủ quán đã bù ca ${String(s.date || '').slice(8)}/${String(s.date || '').slice(5, 7)}: ${tf(e.from)} → ${tf(e.to)} (+${e.mins} phút)`, time: `${q(d.getHours())}:${q(d.getMinutes())} — ${q(d.getDate())}/${q(d.getMonth() + 1)}/${d.getFullYear()}`, read: !!seen[id] });
+      });
+    });
+  });
+  return out;
+}
 function renderNotifications() {
   renderShopRatingBadge();
   const isOwner=!!(CURRENT_USER&&CURRENT_USER.role==='owner');
   const localNotis = isOwner ? ((DATA && DATA.notifications) || []) : [];
   const qualityNotis = isOwner ? getShopServiceReviews().map(serviceReviewNotification) : [];
   const staffReviewNotis = getVisibleStaffReviewNotifications();
-  const allNotis = localNotis.concat(qualityNotis,staffReviewNotis).map((n,i)=>({n:n,t:mxNotiTs(n),i:i})).sort((a,b)=>(b.t-a.t)||(a.i-b.i)).map(x=>x.n);
+  const allNotis = localNotis.concat(qualityNotis,staffReviewNotis,getCompNotices()).map((n,i)=>({n:n,t:mxNotiTs(n),i:i})).sort((a,b)=>(b.t-a.t)||(a.i-b.i)).map(x=>x.n);
   const unreadNotis = allNotis.filter(n => !n.read);
   const badgeEl = document.getElementById('noti-badge-count');
   if (badgeEl) { if (unreadNotis.length > 0) { badgeEl.textContent = unreadNotis.length; badgeEl.style.display = 'inline-block'; } else badgeEl.style.display = 'none'; }
@@ -9342,6 +9374,7 @@ function markAllNotificationsAsRead() {
   if(CURRENT_USER&&CURRENT_USER.role==='owner'&&DATA&&DATA.notifications)DATA.notifications.forEach(n=>n.read=true);
   if(CURRENT_USER&&CURRENT_USER.role==='owner')getShopServiceReviews().forEach(r=>markServiceReviewSeen(r.id));
   getVisibleStaffReviewNotifications().forEach(n=>markStaffServiceReviewSeen(n.reviewId));
+  getCompNotices().forEach(n=>markCompSeen(n.id));
   if(CURRENT_USER&&CURRENT_USER.role==='owner')saveDataDirect();
   renderNotifications();
 }
@@ -9417,6 +9450,7 @@ function openAttendanceNotificationDetail(noti, attId){
 }
 function clickNotificationItem(notiId, ingName) {
   if (!DATA) return;
+  if(String(notiId).indexOf('comp_') === 0){ markCompSeen(notiId); renderNotifications(); const _m = document.getElementById('noti-dropdown-menu'); if(_m) _m.style.display = 'none'; return; }
   const noti = ((CURRENT_USER&&CURRENT_USER.role==='owner'&&DATA.notifications) || []).find(n => n.id === notiId) || getShopServiceReviews().map(serviceReviewNotification).find(n => n.id === notiId) || getVisibleStaffReviewNotifications().find(n => n.id === notiId);
   if(noti && (noti.type === 'service-review' || noti.type === 'staff-service-review')){
     if(noti.type==='service-review')markServiceReviewSeen(noti.reviewId); else markStaffServiceReviewSeen(noti.reviewId);
@@ -11816,7 +11850,15 @@ function mxEnsureMainIds(){
   db.ref(shopDataPath('main')+'/ingredientPurchases').once('value').then(sn=>{ MX_MAIN.ids=build(mxArr(sn.val())); MX_MAIN.loading=false; try{ renderIngPurchases(); }catch(e){} }).catch(()=>{ MX_MAIN.loading=false; });
 }
 function mxShort(n){ const t=String(n||'').replace(/^Tiệm Trà Mèo Xám\s*/i,'').trim(); return t||String(n||''); }
+const MX_SHOP_COLORS = [
+  { a:'#ffb347', b:'#f57c00', dark:'#c25e00', soft:'#fff1dc', ink:'#7a3b00' },
+  { a:'#6db3ff', b:'#1d5fd1', dark:'#1546a0', soft:'#e3efff', ink:'#0f3a85' },
+  { a:'#c48bff', b:'#7b2fd6', dark:'#5b1fa3', soft:'#f0e6ff', ink:'#46187f' },
+  { a:'#4fd6bd', b:'#0f8a76', dark:'#0a6657', soft:'#dcf7f1', ink:'#0a5246' }
+];
+function mxShopColorIdx(id){ const i = (Array.isArray(SHOP_LIST) ? SHOP_LIST : []).findIndex(s => s.id === id); return (i < 0 ? 0 : i) % MX_SHOP_COLORS.length; }
 function mxShopBadge(){
+  { const bd = document.getElementById('quick-shop-badge'); if(bd) bd.setAttribute('data-sc', String(mxShopColorIdx(CURRENT_SHOP_ID))); }
   const v=document.getElementById('hdr-shop-name'); if(v) v.textContent=mxShort(CURRENT_SHOP_NAME);
   const h=document.getElementById('hdr-shop-hint'); if(h) h.textContent=SHOP_LIST.length>1?('⇄ Bấm để đổi quán ('+SHOP_LIST.length+')'):'Chỉ có 1 quán';
   document.querySelectorAll('.mx-shop-tag').forEach(e=>{ e.textContent='· '+mxShort(CURRENT_SHOP_NAME); });
@@ -11827,7 +11869,7 @@ function mxOpenShopSwitch(){
   let m=document.getElementById('mx-shop-modal');
   if(!m){ m=document.createElement('div'); m.id='mx-shop-modal'; m.className='modal-overlay'; m.style.zIndex=1300; m.addEventListener('click',e=>{ if(e.target===m) mxCloseShopSwitch(); }); document.body.appendChild(m); }
   m.innerHTML='<div class="modal-card" style="max-width:380px;width:92%;"><h2 style="margin:0 0 4px;">🏪 Chuyển quán nhanh</h2><p style="margin:0 0 6px;font-size:12px;color:var(--muted);">Doanh thu, kho, quỹ, chấm công… tách riêng từng quán.</p>'
-   +SHOP_LIST.map(s=>{ const cur=s.id===CURRENT_SHOP_ID; return `<button type="button" class="btn ${cur?'success':'ghost'}" style="width:100%;margin-top:8px;text-align:left;" onclick="mxSwitchShop('${s.id}')">${cur?'✅':'🏪'} ${escapeHtml(s.name)}${cur?' · đang mở':''}</button>`; }).join('')
+   +SHOP_LIST.map(s=>{ const cur=s.id===CURRENT_SHOP_ID, c=MX_SHOP_COLORS[mxShopColorIdx(s.id)]; const st=cur?`background:linear-gradient(135deg,${c.a},${c.b});color:#fff;border:2px solid ${c.dark};`:`background:${c.soft};color:${c.ink};border:2px solid ${c.a};border-left:10px solid ${c.b};`; return `<button type="button" class="btn ghost" style="width:100%;margin-top:8px;text-align:left;font-weight:800;${st}" onclick="mxSwitchShop('${s.id}')">${cur?'✅':'🏪'} ${escapeHtml(s.name)}${cur?' · đang mở':''}</button>`; }).join('')
    +'<button type="button" class="btn ghost" style="width:100%;margin-top:12px;" onclick="mxCloseShopSwitch()">Đóng</button></div>';
   m.style.display='flex';
 }
@@ -12355,7 +12397,7 @@ setInterval(mxWoTick,3000); setTimeout(mxWoTick,1200);
 </script>
 
 <style id="mx-views-brand-css">
-/* ô Khách xem món nằm ngay cạnh tên quán ở đầu trang */
+/* ô Khách truy cập nằm ngay cạnh tên quán ở đầu trang */
 header.top > .brand{flex:1 1 100%;min-width:0;}
 header.top > .brand .titles{flex:1 1 auto;min-width:0;}
 .brand > .views-badge{flex:none;margin-left:auto;min-width:0;padding:5px 9px;border-radius:13px;align-self:flex-start;}
@@ -12920,6 +12962,9 @@ html.lite #quick-brew-badge,html.lite #mx-brew-chips,html.lite #mx-brew-ov,html.
 .mxw-seg{display:flex;gap:6px;margin-bottom:10px}
 .mxw-seg button{flex:1;border:1.5px solid var(--line);background:var(--soft);color:var(--ink);border-radius:999px;padding:8px 6px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit}
 .mxw-seg button.on{background:var(--good);border-color:var(--good);color:#fff}
+.mxw-seg button.mxw-comp{background:#2e9e5b;border-color:#2e9e5b;color:#fff}
+.mxw-item.mxw-ot{background:#d8f3e0!important;border-color:#2e9e5b}.mxw-item.mxw-ot .mxw-time,.mxw-item.mxw-ot .mxw-who{color:#14341f}
+.mxot-row{display:flex;gap:10px;align-items:center;border:1.5px solid var(--line,#ddd);border-radius:12px;padding:8px 10px;margin-bottom:6px;background:var(--soft,#f6f3ea);font-size:13.5px}.mxot-row span{flex:1}.mxot-row em{font-style:normal;font-weight:900;color:#2e9e5b}.mxot-row input{width:20px;height:20px}
 .mxw-days{display:flex;flex-direction:column;gap:7px}
 .mxw-day{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);background:var(--soft);border-radius:14px;padding:8px 10px}
 .mxw-day.today{border-color:var(--accent);background:var(--card);box-shadow:0 0 0 2px rgba(230,126,34,.18)}
@@ -13044,24 +13089,26 @@ function wRender(){
     const d = addDaysToDateStr(W.start, k);
     const list = all.filter(x => x.s.date === d && (W.mode === 'all' || (x.s.staffId && me && me.id ? String(x.s.staffId) === String(me.id) : nameMatch(x.s.name, me))))
       .sort((a, b) => String(a.s.timeframe).localeCompare(String(b.s.timeframe)));
-    list.forEach(x => { x.__ac = wActual(x.shopId, x.s); if(W.mode === 'mine'){ totalShifts++; totalHours += parseFloat(x.s.hours) || 0; totalActual += x.__ac.hours; } });
+    list.forEach(x => { x.__ac = wActual(x.shopId, x.s); if(isOwner()) x.__ot = wOvertime(x, all); if(W.mode === 'mine'){ totalShifts++; totalHours += parseFloat(x.s.hours) || 0; totalActual += x.__ac.hours; } });
     const items = list.map(x => {
       const shopLine = multi ? `<div class="mxw-shop">🏪 ${esc(shortShop(x.shopId))}</div>` : '';
       const who = W.mode === 'all' ? `<div class="mxw-who">${esc(String(x.s.name || '').split(' (')[0])}</div>` : '';
       const hrs = x.s.hours ? `<span class="mxw-h">${esc(x.s.hours)}h</span>` : '';
-      return `<div class="mxw-item mxw-click" style="--c:hsl(${hue(x.s.name)},60%,48%)" onclick="mxwDetail('${esc(x.shopId)}','${esc(String(x.s.id))}')" title="Bấm để xem chi tiết ca">${who}<div class="mxw-time">${esc(wTime(x.s.timeframe || (x.s.hours + 'h')))}${hrs}</div>${wActLine(x)}${shopLine}</div>`;
+      const otLine = x.__ot ? `<div class="mxw-act ok">➕ dư ${x.__ot.mins} phút</div>` : '';
+      return `<div class="mxw-item mxw-click${x.__ot ? ' mxw-ot' : ''}" style="--c:hsl(${hue(x.s.name)},60%,48%)" onclick="mxwDetail('${esc(x.shopId)}','${esc(String(x.s.id))}')" title="Bấm để xem chi tiết ca">${who}<div class="mxw-time">${esc(wTime(x.s.timeframe || (x.s.hours + 'h')))}${hrs}</div>${wActLine(x)}${otLine}${shopLine}</div>`;
     }).join('');
     rows += `<div class="mxw-day${d === today ? ' today' : ''}${d < today ? ' past' : ''}">
       <div class="mxw-d"><b>${WD[k]}</b><span>${dmy(d)}</span></div>
       <div class="mxw-list">${items || '<span class="mxw-off">Nghỉ</span>'}</div></div>`;
   }
+  const otCount = isOwner() ? wWeekOT(all).length : 0;
   const e = addDaysToDateStr(W.start, 6);
   const foot = W.mode === 'mine'
     ? `<div class="mxw-foot">Tuần này của bạn: <b>${totalShifts} ca</b> · <b>${Math.round(totalHours * 10) / 10} giờ</b> · thực tế <b>${Math.round(totalActual * 10) / 10} giờ</b></div>` : '';
   el.innerHTML = `
     <div class="mxw-top"><div class="mxw-title">⏰ Ca tuần ${dmy(W.start)} → ${dmy(e)}</div>
       <div class="mxw-nav"><button type="button" class="btn ghost small" onclick="mxwMove(-1)">◀</button><button type="button" class="btn ghost small" onclick="mxwToday()">Nay</button><button type="button" class="btn ghost small" onclick="mxwMove(1)">▶</button></div></div>
-    <div class="mxw-seg"><button type="button" class="${W.mode === 'mine' ? 'on' : ''}" onclick="mxwMode('mine')">👤 Ca của tôi</button><button type="button" class="${W.mode === 'all' ? 'on' : ''}" onclick="mxwMode('all')">👥 Cả quán</button></div>
+    <div class="mxw-seg">${isOwner() ? `<button type="button" class="mxw-comp" onclick="mxwCompWeek()">🔁 Bù ca cả tuần${otCount ? ' (' + otCount + ')' : ''}</button>` : `<button type="button" class="${W.mode === 'mine' ? 'on' : ''}" onclick="mxwMode('mine')">👤 Ca của tôi</button>`}<button type="button" class="${W.mode === 'all' ? 'on' : ''}" onclick="mxwMode('all')">👥 Cả quán</button></div>
     <div class="mxw-days">${rows}</div>${foot}
     ${isOwner() ? '' : `<button type="button" class="btn ghost small" style="margin-top:8px;width:100%" onclick="mxwToggleMonth()">${W.month ? '🙈 Ẩn lịch tháng' : '📅 Xem lịch tháng (chi tiết)'}</button>`}`;
 }
@@ -13207,12 +13254,104 @@ function wCanEdit(x){
   const shops = (u && u.managerShopIds) || CURRENT_USER.managerShopIds || [];
   return shops.map(String).includes(String(x.shopId)) && canManagerEditShiftName(x.s.name, x.s.staffId);
 }
+/* ---- Dư ca: làm ngoài giờ phân công > 15 phút → bù ca (nới giờ phân công cho đúng giờ vào/ra thực tế) ---- */
+const W_OT_MIN = 15;
+function wOvertime(x, all){
+  try{
+    const ac = x.__ac || (x.__ac = wActual(x.shopId, x.s));
+    if(!ac.win || ac.running || ac.forgot || ac.none) return null;
+    const pr = wPairOf(x, all);
+    if(!pr || !pr.inRec || !pr.outRec) return null;
+    const S = ac.win.S, E = ac.win.E, i = pr.inRec.timestamp || 0, o = pr.outRec.timestamp || 0;
+    if(!(o > i)) return null;
+    let lo = -Infinity, hi = Infinity;                       /* không lấn sang ca khác của cùng người trong ngày */
+    (all || wAll()).forEach(y => {
+      if(y.shopId !== x.shopId || String(y.s.id) === String(x.s.id) || y.s.date !== x.s.date) return;
+      if(!(x.s.staffId ? String(y.s.staffId) === String(x.s.staffId) : y.s.name === x.s.name)) return;
+      const w = shiftWin(y.s); if(!w) return;
+      if(w.E <= S) lo = Math.max(lo, w.E); else if(w.S >= E) hi = Math.min(hi, w.S);
+    });
+    const a = Math.max(i, lo), b = Math.min(o, hi);
+    const before = Math.max(0, S - a), after = Math.max(0, b - E);
+    const mins = Math.round((before + after) / 60000);
+    if(mins <= W_OT_MIN) return null;
+    const newS = Math.min(S, a), newE = Math.max(E, b);
+    const hm = ts => { const d = new Date(ts); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+    const endTs = Math.ceil(newE / 60000) * 60000, startTs = Math.floor(newS / 60000) * 60000;
+    if(endTs - startTs > 16 * 3600000) return null;
+    return { mins, timeframe: hm(startTs) + ' - ' + hm(endTs), hours: Math.round((endTs - startTs) / 360000) / 10 };
+  }catch(e){ return null; }
+}
+function wCanComp(x){ return isOwnerUser() && wCanEdit(x); }   /* chỉ chủ quán thấy ca dư và bù ca */
+async function wApplyComp(items){
+  const who = getFormattedUserDisplayName(CURRENT_USER), editedAt = Date.now();
+  const by = {}; items.forEach(it => { (by[it.shopId] = by[it.shopId] || []).push(it); });
+  const mk = (cur, it) => Object.assign({}, cur, { timeframe: it.timeframe, hours: it.hours, editedBy: who, editedAt, compFrom: cur.compFrom || cur.timeframe, compMins: (Number(cur.compMins) || 0) + it.mins, compLog: (Array.isArray(cur.compLog) ? cur.compLog : []).concat([{ at: editedAt, from: cur.timeframe, to: it.timeframe, mins: it.mins, by: who }]) });
+  for(const shopId of Object.keys(by)){
+    const list = by[shopId];
+    if(shopId === CURRENT_SHOP_ID){
+      list.forEach(it => { const i = (DATA.monthlySchedules || []).findIndex(a => String(a.id) === String(it.sid)); if(i >= 0) DATA.monthlySchedules[i] = mk(DATA.monthlySchedules[i], it); });
+      saveDataDirect();
+    } else {
+      if(!mxShiftMulti()) throw new Error('Cần kết nối mạng để bù ca của chi nhánh khác.');
+      const r = await mxShiftRemoteTx(shopId, arr => { list.forEach(it => { const i = arr.findIndex(a => String(a.id) === String(it.sid)); if(i >= 0) arr[i] = mk(arr[i], it); }); return arr; });
+      if(r && r.committed) W.cache[shopId] = ordersToArray(r.snapshot.val());
+    }
+  }
+  B.cache = null;
+  try{ renderShiftTab(); }catch(e){ console.error(e); }
+  wRender();
+}
+async function wComp(shopId, sid){
+  const x = wAll().find(y => y.shopId === shopId && String(y.s.id) === String(sid));
+  const ot = x && wCanComp(x) && wOvertime(x);
+  if(!ot){ alert('Ca này không còn dư giờ để bù.'); return; }
+  if(!confirm(`Bù ca ${x.s.name}: ${wTime(x.s.timeframe)} → ${wTime(ot.timeframe)} (+${ot.mins} phút)?`)) return;
+  try{ await wApplyComp([{ shopId, sid: String(sid), timeframe: ot.timeframe, hours: ot.hours, mins: ot.mins }]); }
+  catch(err){ console.error(err); alert('⚠️ Không bù được ca: ' + ((err && err.message) || err)); return; }
+  wDetailOpen(shopId, sid); showToast('✅ Đã bù ca.');
+}
+function wWeekOT(all){
+  const out = [];
+  for(let k = 0; k < 7; k++){
+    const d = addDaysToDateStr(W.start, k);
+    (all || wAll()).filter(x => x.s.date === d).forEach(x => { x.__ac = wActual(x.shopId, x.s); if(!wCanComp(x)) return; const ot = wOvertime(x, all); if(ot) out.push({ x, ot, d }); });
+  }
+  return out.sort((a, b) => a.d.localeCompare(b.d) || String(a.x.s.timeframe).localeCompare(String(b.x.s.timeframe)));
+}
+function wCompWeek(){
+  const list = wWeekOT(); W.otList = list;
+  let ov = document.getElementById('mx-sd-ov');
+  if(!ov){ ov = document.createElement('div'); ov.id = 'mx-sd-ov'; ov.addEventListener('click', e => { if(e.target === ov) wDetailClose(); }); document.body.appendChild(ov); }
+  ov.style.display = 'flex';
+  const e = addDaysToDateStr(W.start, 6);
+  const rows = list.map((it, i) => `<label class="mxot-row"><input type="checkbox" class="mxot-ck" data-i="${i}" checked onchange="mxwCompSum()">
+      <span><b>${esc(String(it.x.s.name || '').split(' (')[0])}</b> · ${dmy(it.d)}${SHOP_LIST.length > 1 ? ' · ' + esc(shortShop(it.x.shopId)) : ''}<br>
+      <small>${esc(wTime(it.x.s.timeframe))} → <b>${esc(wTime(it.ot.timeframe))}</b></small></span><em>+${it.ot.mins}p</em></label>`).join('');
+  ov.innerHTML = `<div class="mxsd-card"><div class="mxsd-head"><div><div class="mxsd-t">🔁 Bù ca cả tuần</div><div class="mxsd-s">${dmy(W.start)} → ${dmy(e)} · làm dư trên ${W_OT_MIN} phút</div></div><button type="button" class="mxsd-x" onclick="mxwDetailClose()">×</button></div>
+    ${list.length ? `<div class="mxsd-note" style="margin-bottom:8px">Bỏ tick ca nào bạn không muốn bù.</div>${rows}<button type="button" id="mxot-go" class="btn success small" style="width:100%;margin-top:10px;padding:12px" onclick="mxwCompGo()"></button>` : '<div class="mxsd-note" style="padding:18px;text-align:center">✅ Tuần này không có ca nào làm dư. Cần tải được giờ vào/ra của các quán thì danh sách mới đủ.</div>'}</div>`;
+  wCompSum();
+}
+function wCompSum(){
+  const cks = [...document.querySelectorAll('.mxot-ck')].filter(c => c.checked), b = document.getElementById('mxot-go'); if(!b) return;
+  const mins = cks.reduce((a, c) => a + ((W.otList[+c.dataset.i] || { ot: { mins: 0 } }).ot.mins), 0);
+  b.disabled = !cks.length; b.textContent = cks.length ? `✅ Xác nhận bù ${cks.length} ca (+${Math.round(mins / 6) / 10} giờ)` : 'Chưa chọn ca nào';
+}
+async function wCompGo(){
+  const items = [...document.querySelectorAll('.mxot-ck')].filter(c => c.checked).map(c => W.otList[+c.dataset.i]).filter(Boolean)
+    .map(it => ({ shopId: it.x.shopId, sid: String(it.x.s.id), timeframe: it.ot.timeframe, hours: it.ot.hours, mins: it.ot.mins }));
+  if(!items.length) return;
+  if(!confirm(`Bù ca cho ${items.length} ca làm dư trong tuần này?`)) return;
+  try{ await wApplyComp(items); }catch(err){ console.error(err); alert('⚠️ Không bù được: ' + ((err && err.message) || err)); return; }
+  wDetailClose(); showToast('✅ Đã bù ' + items.length + ' ca.');
+}
+window.mxwComp = wComp; window.mxwCompWeek = wCompWeek; window.mxwCompSum = wCompSum; window.mxwCompGo = wCompGo;
 function wStaffOf(s){ return (DATA.users || []).find(u => s.staffId ? String(u.id) === String(s.staffId) : getFormattedUserDisplayName(u) === s.name) || null; }
 /* Cặp Vào/Ra đúng của ca này (ngày có 2 ca thì không lấy nhầm cặp của ca kia) */
-function wPairOf(x){
-  const ac = wActual(x.shopId, x.s), pr = ac.best, win = ac.win;
+function wPairOf(x, all){
+  const ac = x.__ac || wActual(x.shopId, x.s), pr = ac.best, win = ac.win;
   if(!pr) return null;
-  const sameDay = wAll().filter(y => y.shopId === x.shopId && y.s.date === x.s.date && (x.s.staffId ? String(y.s.staffId) === String(x.s.staffId) : y.s.name === x.s.name));
+  const sameDay = (all || wAll()).filter(y => y.shopId === x.shopId && y.s.date === x.s.date && (x.s.staffId ? String(y.s.staffId) === String(x.s.staffId) : y.s.name === x.s.name));
   if(sameDay.length < 2 || !win) return pr;
   const i = pr.inRec.timestamp || 0, o = pr.outRec ? pr.outRec.timestamp : getVietnamTimeNow().getTime();
   return Math.min(o, win.E) > Math.max(i, win.S) ? pr : null;
@@ -13232,7 +13371,7 @@ function wEditHtml(x){
     ${grid(inp('mxe-in', 'Vào ca thực tế', pr ? wRecTime(pr.inRec) : '', future) + inp('mxe-out', 'Ra ca thực tế', pr ? wRecTime(pr.outRec) : '', future))}
     <div class="mxsd-note">Lương chỉ tính phần giờ thực tế nằm trong giờ phân công. Làm thêm giờ thì chỉnh cả hai.</div>
     ${by ? `<div class="mxsd-note">Đã chỉnh bởi ${esc(by)}</div>` : ''}
-    <button type="button" class="btn success small" style="width:100%;margin-top:8px" onclick="mxwSaveTime('${esc(x.shopId)}','${esc(String(s.id))}')">💾 Lưu giờ ca</button></div>`;
+    <button type="button" class="btn success small" style="width:100%;margin-top:8px" onclick="mxwSaveTime('${esc(x.shopId)}','${esc(String(s.id))}')">💾 Lưu giờ ca</button>${(() => { const ot = wCanComp(x) && wOvertime(x); return ot ? `<button type="button" class="btn small" style="width:100%;margin-top:8px;padding:13px;background:#2e9e5b;color:#fff;font-size:15px;font-weight:900" onclick="mxwComp('${esc(x.shopId)}','${esc(String(s.id))}')">🔁 Bù ca tự động (+${ot.mins} phút → ${esc(wTime(ot.timeframe))})</button>` : ''; })()}</div>`;
 }
 async function wSaveTime(shopId, sid){
   const x = wAll().find(y => y.shopId === shopId && String(y.s.id) === String(sid));
