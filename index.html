@@ -1753,6 +1753,15 @@ html.lite .header-lite-hint{display:inline!important;}
 /* logo: 4 chữ TIỆM TRÀ MÈO XÁM cùng cỡ chữ */
 .titles h1 .l1,.titles h1 .l2,header.top .titles h1 .l1,header.top .titles h1 .l2{font-size:26px!important;font-weight:900!important;letter-spacing:.5px!important;line-height:1!important;margin:0!important}
 .titles h1 .l1{margin-bottom:2px!important}
+/* ô xếp ca nhanh: tiền đã thêm / chỉnh sửa */
+.mx-qs-money{margin-top:12px;border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--soft,#fbf7ec)}
+.mxm-title{font-weight:900;font-size:14px;color:var(--accent);margin-bottom:6px}
+.mxm-day{display:flex;gap:10px;align-items:center;margin:8px 0 4px;font-size:13px}.mxm-day b{flex:1}
+.mxm-row{display:flex;gap:8px;align-items:baseline;font-size:12.5px;padding:3px 0;border-top:1px dashed var(--line)}
+.mxm-t{color:var(--muted);flex:none;width:38px}.mxm-x{flex:1;min-width:0}.mxm-empty{font-size:12px;color:var(--muted);padding:2px 0}
+.mxm-p{color:#1e8449;font-weight:900;flex:none}.mxm-m{color:#c0392b;font-weight:900;flex:none}
+/* nút chuyển quán nhanh luôn nổi khi cuộn xuống */
+#mx-float-shop{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:10px;z-index:900;display:none;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;border:2px solid;color:#fff;font-weight:900;font-size:13px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35);text-shadow:0 1px 2px rgba(0,0,0,.3);max-width:70vw;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -1945,6 +1954,7 @@ html.lite .header-lite-hint{display:inline!important;}
       <button type="button" class="btn small ghost" onclick="quickSetZ(2000000)">2tr</button>
       <button type="button" class="btn small ghost" onclick="quickSetZ(5000000)">5tr</button>
     </div>
+    <div id="z-money-history" style="margin:-6px 0 14px;"></div>
 
     <div style="display:flex; gap:10px;">
       <button class="btn ghost" style="flex:1;" id="btn-cancel-z-money">Hủy</button>
@@ -4840,6 +4850,35 @@ window.quickSetZ = function(amount){
   document.getElementById('z-money-input').value = amount;
 };
 
+/* Lịch sử quỹ đầu ngày đã nhập: hôm nay + hôm qua (lấy từ nhật ký quỹ và các lần ra ca) */
+function zMoneyHistoryHtml(){
+  const parseVnd = t => Number(String(t || '').replace(/[^\d]/g, '')) || 0;
+  const today = getShiftDayStr(), yest = addDaysToDateStr(today, -1), days = [today, yest], q = v => String(v).padStart(2, '0');
+  const hm = ts => { const d = new Date(Number(ts)); return q(d.getHours()) + ':' + q(d.getMinutes()); };
+  const rows = {}; days.forEach(d => rows[d] = []);
+  const seen = new Set();
+  (DATA.cashFundLogs || []).forEach(l => {
+    const r = String(l && l.reason || ''); if(!l || !l.timestamp || !/Quỹ [Đđ]ầu [Nn]gày/.test(r)) return;
+    const day = mxQsDayOf(l.timestamp); if(!rows[day]) return;
+    let m = /→\s*([\d.,]+)\s*đ/.exec(r) || /Z\s*([\d.,]+)\s*đ\)/.exec(r) || /lúc ra ca:\s*([\d.,]+)\s*đ/.exec(r);
+    if(!m) return;
+    const v = parseVnd(m[1]), key = day + '|' + v + '|' + Math.floor(l.timestamp / 120000);
+    if(seen.has(key)) return; seen.add(key);
+    rows[day].push({ ts: Number(l.timestamp), who: l.staffName || '', v, note: /lúc ra ca/.test(r) ? 'lúc ra ca' : '' });
+  });
+  days.forEach(d => {          /* không có nhật ký → lấy số Z ghi lúc ra ca của ngày đó */
+    if(rows[d].length) return;
+    const rec = (DATA.attendance || []).filter(a => a && a.type === 'Ra ca làm' && a.countedCash !== undefined && !a.fromHandover && (a.shiftDay || a.dateStr) === d).sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0))[0];
+    if(rec) rows[d].push({ ts: Number(rec.timestamp) || 0, who: rec.staffName || '', v: Number(rec.zMoney) || 0, note: 'ghi nhận khi ra ca' });
+  });
+  const line = (d, label) => {
+    const r = rows[d].sort((a, b) => a.ts - b.ts);
+    const head = `<div style="display:flex;justify-content:space-between;font-weight:800;font-size:13px;margin-top:6px"><span>${label} · ${d.slice(8)}/${d.slice(5, 7)}</span>${r.length ? `<span style="color:var(--good)">${fmt(r[r.length - 1].v)}đ</span>` : ''}</div>`;
+    if(!r.length) return head + '<div style="font-size:12px;color:var(--muted)">Chưa có ghi nhận quỹ đầu ngày.</div>';
+    return head + r.map(x => `<div onclick="quickSetZ(${x.v})" style="display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:3px 0;border-top:1px dashed var(--line);cursor:pointer" title="Bấm để điền số này vào ô nhập"><span style="color:var(--muted)">${x.ts ? hm(x.ts) : ''} · ${escapeHtml(String(x.who).split(' (')[0])}${x.note ? ' · ' + x.note : ''}</span><b>${fmt(x.v)}đ</b></div>`).join('');
+  };
+  return `<div style="border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--soft)"><div style="font-weight:900;font-size:13px;color:var(--accent)">🕘 Quỹ đầu ngày đã nhập</div>${line(yest, 'Hôm qua')}${line(today, 'Hôm nay')}<div style="font-size:11px;color:var(--muted);margin-top:4px">Bấm vào một dòng để điền nhanh số đó.</div></div>`;
+}
 function openQuickZMoney(){
   if(!canManageSchedules()){ alert('🔒 Chỉ chủ quán hoặc quản lý được bổ nhiệm mới có quyền nhập quỹ đầu ngày!'); return; }
   if(!DATA || !DATA.shiftCashFund){ alert('Đang tải dữ liệu quán, vui lòng thử lại.'); return; }
@@ -4847,6 +4886,7 @@ function openQuickZMoney(){
   document.getElementById('z-money-date').textContent = todayStr;
   document.getElementById('z-money-staff').textContent = CURRENT_USER.name;
   document.getElementById('z-money-input').value = DATA.shiftCashFund.zMoney || 0;
+  try{ document.getElementById('z-money-history').innerHTML = zMoneyHistoryHtml(); }catch(e){ console.warn(e); }
   document.getElementById('z-money-modal').style.display = 'flex';
 }
 document.getElementById('btn-open-z-money').addEventListener('click', openQuickZMoney);
@@ -5686,6 +5726,7 @@ function mxApplyAllBranches(){
     if(document.getElementById('stat-revenue-app')){ mxSet('stat-revenue-app', fmt(sum(appL, function(o){ return o.totalPrice; })) + 'đ'); mxSet('stat-revenue-app-sub', appL.length + ' đơn' + (appWait ? ' (' + appWait + ' chờ hoàn thành)' : '') + ' · đã tính vào doanh thu'); }
     if(document.getElementById('stat-revenue-debt')){ mxSet('stat-revenue-debt', fmt(sum(debt, function(o){ return o.totalPrice; })) + 'đ'); mxSet('stat-revenue-debt-sub', debt.length + ' đơn'); }
     if(document.getElementById('stat-revenue-unpaid')){ mxSet('stat-revenue-unpaid', fmt(sum(unpaid, function(o){ return o.totalPrice; })) + 'đ'); mxSet('stat-revenue-unpaid-sub', unpaid.length + ' đơn (mọi ngày)'); }
+    try{ window.__mxCupsScope = 'toàn bộ chi nhánh'; renderStaffCupsPanel(main.concat(unpaid, debt)); }catch(e){ console.error(e); } finally{ window.__mxCupsScope = ''; }
   };
   if(_mxSnap){ apply(_mxSnap.values); if(Date.now() - _mxSnap.t >= 30000) mxSysSnap(0).then(apply).catch(function(){}); }
   else { ['stat-orders-count','stat-cups-count','stat-revenue','stat-revenue-cash','stat-revenue-bank','stat-revenue-app','stat-revenue-debt','stat-revenue-unpaid'].forEach(function(id){ mxSet(id, '…'); }); mxSysSnap(0).then(apply).catch(function(){}); }
@@ -5867,7 +5908,7 @@ function renderHistoryOrders(){
   }
   try{ mxApplyAllBranches(); }catch(e){ console.error(e); }
   applyTag6HistoryDisplay();
-  try{ renderStaffCupsPanel(filtered.concat(_allShown.filter(isUnpaidOrder), _debtList)); }catch(e){ console.error(e); }
+  try{ if(!(window.__histAllBranches && mxBranchAvail() && _mxSnap)) renderStaffCupsPanel(filtered.concat(_allShown.filter(isUnpaidOrder), _debtList)); }catch(e){ console.error(e); }   /* đang bật Toàn bộ chi nhánh: số ly đã được gộp ở mxApplyAllBranches */
   const wrap = document.getElementById('history-order-list');
   const _view = window.__histView || 'all';
   const _mergedOrderIds = new Set((DATA.orders || []).filter(x => x && x.id).map(x => x.id));
@@ -6614,16 +6655,34 @@ function renderStaffCupsPanel(list){
     g.cups += (o.totalQty || 0); g.orders++; g.revenue += (isDebtOrder(o) || isUnpaidOrder(o)) ? 0 : (o.totalPrice || 0);
     const d = getOrderShiftDay(o) || '';
     g.days[d] = (g.days[d] || 0) + (o.totalQty || 0);
-    (o.items || []).forEach(i => { const key = `${i.name} (${i.size})`; g.items[key] = (g.items[key] || 0) + (i.qty || 0); });
+    (o.items || []).forEach(i => { const key = `${i.name} (${i.size})`; const it = g.items[key] || (g.items[key] = { qty:0, name:i.name, size:i.size, prodId:i.prodId || null }); it.qty += (i.qty || 0); });
   });
   const names = Object.keys(by).sort((a, b) => by[b].cups - by[a].cups);
   const total = names.reduce((s, n) => s + by[n].cups, 0);
   const multiDay = new Set(live.map(o => getOrderShiftDay(o))).size > 1;
   const showStaffRevenue = !!(CURRENT_USER && CURRENT_USER.role === 'owner');
+  /* thứ tự đề mục lớn + món theo đúng menu đang bán (Topping xếp cuối) */
+  const prodByKey = {}, catRank = {};
+  const prodIdx = new Map();
+  (DATA.products || []).forEach((p, idx) => { prodIdx.set(p, idx); prodByKey[p.id] = p; if(!prodByKey['n:' + p.name]) prodByKey['n:' + p.name] = p; if(p.category && !(p.category in catRank)) catRank[p.category] = p.category === 'Topping' ? 997 : Object.keys(catRank).length; });
   const _openSet = new Set(Array.prototype.map.call(box.querySelectorAll('details[open]'), d => d.getAttribute('data-k')));
-  box.innerHTML = `<div style="font-weight:800; font-size:13px; color:var(--accent); margin-bottom:6px;">🥤 Số ly bán theo từng người bán — tổng ${total} ly</div>` + names.map(n => {
+  box.innerHTML = `<div style="font-weight:800; font-size:13px; color:var(--accent); margin-bottom:6px;">🥤 Số ly bán theo từng người bán${window.__mxCupsScope ? ' · 🌐 ' + window.__mxCupsScope : ''} — tổng ${total} ly</div>` + names.map(n => {
     const g = by[n];
-    const itemsHtml = Object.keys(g.items).sort((a, b) => g.items[b] - g.items[a]).map(k => `<div style="display:flex; justify-content:space-between; gap:10px;"><span>• ${escapeHtml(k)}</span><b>${g.items[k]} ly</b></div>`).join('');
+    const itemsHtml = (() => {
+      const groups = {};
+      Object.keys(g.items).forEach(k => {
+        const it = g.items[k], p = (it.prodId && prodByKey[it.prodId]) || prodByKey['n:' + it.name];
+        const cat = p ? (p.category || 'Khác') : 'Khác';
+        const sizeIdx = p && p.sizes ? Math.max(0, Object.keys(p.sizes).indexOf(it.size)) : 0;
+        (groups[cat] || (groups[cat] = [])).push({ k, qty: it.qty, pi: p ? prodIdx.get(p) : 99999, si: sizeIdx });
+      });
+      return Object.keys(groups).sort((a, b) => (catRank[a] == null ? 998 : catRank[a]) - (catRank[b] == null ? 998 : catRank[b])).map(cat => {
+        const rows = groups[cat].sort((a, b) => (a.pi - b.pi) || (a.si - b.si) || a.k.localeCompare(b.k));
+        const sum = rows.reduce((t, r) => t + r.qty, 0);
+        return `<div style="margin:6px 0 2px; padding:3px 8px; border-radius:7px; background:#f3ead2; color:var(--accent); font-weight:800; display:flex; justify-content:space-between;"><span>${escapeHtml(cat)}</span><span>${sum} ly</span></div>`
+          + rows.map(r => `<div style="display:flex; justify-content:space-between; gap:10px; padding-left:6px;"><span>• ${escapeHtml(r.k)}</span><b>${r.qty} ly</b></div>`).join('');
+      }).join('');
+    })();
     const daysHtml = multiDay ? `<div style="margin-top:6px; padding-top:6px; border-top:1px dashed #e6d9bd;"><div style="font-weight:700; margin-bottom:2px;">Theo ngày:</div>` + Object.keys(g.days).sort().map(d => `<div style="display:flex; justify-content:space-between; gap:10px;"><span>${escapeHtml(d)}</span><b>${g.days[d]} ly</b></div>`).join('') + `</div>` : '';
     return `<details data-k="${escapeHtml(n)}" ${_openSet.has(n) ? 'open' : ''} style="background:#fffdf8; border:1.5px solid var(--line); border-radius:10px; padding:8px 10px; margin-bottom:6px;">
       <summary style="cursor:pointer; font-weight:800; font-size:13px;">👤 ${escapeHtml(n)} — <span style="color:var(--good);">${g.cups} ly</span> <span style="font-weight:600; color:var(--muted); font-size:12px;">· ${g.orders} đơn${showStaffRevenue ? ' · ' + fmt(g.revenue) + 'đ' : ''}</span></summary>
@@ -11857,7 +11916,24 @@ const MX_SHOP_COLORS = [
   { a:'#4fd6bd', b:'#0f8a76', dark:'#0a6657', soft:'#dcf7f1', ink:'#0a5246' }
 ];
 function mxShopColorIdx(id){ const i = (Array.isArray(SHOP_LIST) ? SHOP_LIST : []).findIndex(s => s.id === id); return (i < 0 ? 0 : i) % MX_SHOP_COLORS.length; }
+function mxFloatShopUpdate(){
+  let f = document.getElementById('mx-float-shop');
+  if(!f){ f = document.createElement('button'); f.type = 'button'; f.id = 'mx-float-shop'; f.title = 'Chuyển nhanh giữa các quán'; f.addEventListener('click', () => { try{ mxOpenShopSwitch(); }catch(e){} }); document.body.appendChild(f); }
+  const c = MX_SHOP_COLORS[mxShopColorIdx(CURRENT_SHOP_ID)];
+  f.style.background = `linear-gradient(135deg,${c.a},${c.b})`; f.style.borderColor = c.dark;
+  f.innerHTML = '🏪 ' + escapeHtml(mxShort(CURRENT_SHOP_NAME)) + ' <span style="opacity:.9">⇄</span>';
+  const owner = !!(CURRENT_USER && CURRENT_USER.role === 'owner');
+  f.style.display = (owner && window.__mxBadgeOut && Array.isArray(SHOP_LIST) && SHOP_LIST.length > 1) ? 'flex' : 'none';
+}
+(function(){
+  try{
+    const bd = document.getElementById('quick-shop-badge');
+    if(bd && 'IntersectionObserver' in window) new IntersectionObserver(es => { window.__mxBadgeOut = !es[es.length - 1].isIntersecting; mxFloatShopUpdate(); }, { threshold: 0 }).observe(bd);
+    setInterval(() => { try{ mxFloatShopUpdate(); }catch(e){} }, 2500);
+  }catch(e){ console.warn(e); }
+})();
 function mxShopBadge(){
+  try{ mxFloatShopUpdate(); }catch(e){}
   { const bd = document.getElementById('quick-shop-badge'); if(bd) bd.setAttribute('data-sc', String(mxShopColorIdx(CURRENT_SHOP_ID))); }
   const v=document.getElementById('hdr-shop-name'); if(v) v.textContent=mxShort(CURRENT_SHOP_NAME);
   const h=document.getElementById('hdr-shop-hint'); if(h) h.textContent=SHOP_LIST.length>1?('⇄ Bấm để đổi quán ('+SHOP_LIST.length+')'):'Chỉ có 1 quán';
@@ -12029,6 +12105,36 @@ function mxQsLoadOthers(){
     MX_QS_LIVE.refs.push({ref:ref,fn:fn});
   });
 }
+function mxQsDayOf(ts){ const d = new Date(Number(ts) - 6 * 3600000), q = v => String(v).padStart(2, '0'); return d.getFullYear() + '-' + q(d.getMonth() + 1) + '-' + q(d.getDate()); }
+function mxQsMoneyRows(days){
+  const rows = [], isOw = !!(CURRENT_USER && CURRENT_USER.role === 'owner'), hm = ts => { const d = new Date(Number(ts)), q = v => String(v).padStart(2, '0'); return q(d.getHours()) + ':' + q(d.getMinutes()); };
+  const tf = t => String(t || '').replace(/\s*-\s*/, '–'), dd = d => String(d || '').slice(8) + '/' + String(d || '').slice(5, 7);
+  const rateOf = (staffId, name, date) => { try{ const u = (DATA.users || []).find(x => staffId ? String(x.id) === String(staffId) : mxIsStaffName(name, x)); return u ? (Number(getStaffDayRate(u, date).rate) || 0) : 0; }catch(e){ return 0; } };
+  const push = (ts, who, icon, text, money, shop) => { const day = mxQsDayOf(ts); if(days.indexOf(day) < 0) return; rows.push({ ts: Number(ts), day, who: mxQsShortName(who), icon, text, money: isOw ? money : null, shop }); };
+  (DATA.attendance || []).forEach(a => {
+    if(!a || !a.timestamp) return;
+    if(a.manualHours) push(a.timestamp, a.staffName, '➕', `Bù công ${a.manualHours}h (${dd(a.dateStr)})`, Math.round(a.manualHours * rateOf(a.staffId, a.staffName, a.dateStr)));
+    else if(a.deductionAmount) push(a.timestamp, a.staffName, '➖', `Phạt: ${String(a.reason || String(a.time || '').replace(/^Lý do:\s*/, '').replace(/\s*\([^)]*\)\s*$/, '') || '—')}`, -Number(a.deductionAmount));
+    if(a.manualEdit && a.editedAt) push(a.editedAt, a.staffName, '✏️', `Sửa giờ ${a.type === 'Ra ca làm' ? 'ra' : 'vào'} ca → ${hm(a.timestamp)}`, null);
+  });
+  mxQsAll().forEach(sc => {
+    const who = mxSchedName(sc), shop = mxQsMulti() ? mxShort(getShopName(sc._shop)) : '';
+    (Array.isArray(sc.compLog) ? sc.compLog : []).forEach(e => push(e.at, who, '🔁', `Bù ca ${dd(sc.date)}: ${tf(e.from)} → ${tf(e.to)} (+${e.mins}p)`, Math.round(e.mins / 60 * rateOf(sc.staffId, who, sc.date)), shop));
+    (Array.isArray(sc.editLog) ? sc.editLog : []).forEach(e => push(e.at, who, '✏️', `Chỉnh giờ ca ${dd(sc.date)}: ${tf(e.from)} → ${tf(e.to)}`, e.dh ? Math.round(e.dh * rateOf(sc.staffId, who, sc.date)) : null, shop));
+  });
+  return rows.sort((a, b) => b.ts - a.ts);
+}
+function mxQsMoneyHtml(){
+  const today = getShiftDayStr(), yest = addDaysToDateStr(today, -1), rows = mxQsMoneyRows([today, yest]);
+  const fm = n => (n > 0 ? '+' : n < 0 ? '−' : '') + fmt(Math.abs(n)) + 'đ';
+  const day = (d, label) => {
+    const r = rows.filter(x => x.day === d), plus = r.reduce((t, x) => t + (x.money > 0 ? x.money : 0), 0), minus = r.reduce((t, x) => t + (x.money < 0 ? x.money : 0), 0);
+    const head = `<div class="mxm-day"><b>${label} · ${d.slice(8)}/${d.slice(5, 7)}</b>${plus ? `<span class="mxm-p">${fm(plus)}</span>` : ''}${minus ? `<span class="mxm-m">${fm(minus)}</span>` : ''}</div>`;
+    if(!r.length) return head + '<div class="mxm-empty">Không có điều chỉnh nào.</div>';
+    return head + r.slice(0, 30).map(x => `<div class="mxm-row"><span class="mxm-t">${new Date(x.ts).toTimeString().slice(0, 5)}</span><span class="mxm-x">${x.icon} <b>${escapeHtml(x.who)}</b> · ${escapeHtml(x.text)}${x.shop ? ' · 🏪 ' + escapeHtml(x.shop) : ''}</span>${x.money != null ? `<span class="${x.money < 0 ? 'mxm-m' : 'mxm-p'}">${fm(x.money)}</span>` : ''}</div>`).join('');
+  };
+  return `<div class="mxm-title">💰 Tiền đã thêm / chỉnh sửa</div>${day(today, 'Hôm nay')}${day(yest, 'Hôm qua')}`;
+}
 function mxQsRender(){
   const m=document.getElementById('mx-qs-modal'); if(!m||m.style.display==='none'||!DATA||!MX_QS.start) return;
   const today=getShiftDayStr(), nm=['T2','T3','T4','T5','T6','T7','CN']; let cols='';
@@ -12045,6 +12151,7 @@ function mxQsRender(){
   const vName=vAll?'Tất cả các quán':getShopName(MX_QS.view), vLoading=!vAll&&MX_QS.view!==CURRENT_SHOP_ID&&MX_QS_LIVE.status[MX_QS.view]==='loading', vErr=!vAll&&MX_QS.view!==CURRENT_SHOP_ID&&MX_QS_LIVE.status[MX_QS.view]==='err';
   m.querySelector('.mx-qs-title').innerHTML='⏰ Ca tuần '+w(MX_QS.start)+' → '+w(e)+(mxQsMulti()?' <span style="color:#2f5fa6;">· 🏪 '+escapeHtml(mxShort(vName))+(vLoading?' (đang tải…)':'')+(vErr?' <span style="color:#c0392b">(không đọc được)</span>':'')+'</span>':'');
   m.querySelector('.mx-qs-grid').innerHTML=cols;
+  try{ let mb=m.querySelector('.mx-qs-money'); if(!mb){ mb=document.createElement('div'); mb.className='mx-qs-money'; m.querySelector('.mx-qs-grid').after(mb); } mb.innerHTML=mxQsMoneyHtml(); }catch(e){ console.warn(e); }
   const tb=m.querySelector('.mx-qs-tabs');
   if(tb){
     tb.style.display=mxQsMulti()?'flex':'none';
@@ -13404,7 +13511,8 @@ async function wSaveTime(shopId, sid){
   let patch = null;
   if(String(s.timeframe || '').replace(/\s/g, '') !== timeframe.replace(/\s/g, '')){
     let diff = at(en) - S; if(diff < 0) diff += DAY;
-    patch = { timeframe, hours: Math.round(diff / 360000) / 10, editedBy: who, editedAt };
+    const nh = Math.round(diff / 360000) / 10;
+    patch = { timeframe, hours: nh, editedBy: who, editedAt, editLog: (Array.isArray(s.editLog) ? s.editLog : []).concat([{ at: editedAt, from: s.timeframe, to: timeframe, dh: Math.round((nh - (Number(s.hours) || 0)) * 10) / 10, by: who }]) };
   }
   /* 2. giờ thực tế */
   const changes = [];
