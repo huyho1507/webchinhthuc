@@ -1852,7 +1852,17 @@ html.lite .header-lite-hint{display:inline!important;}
   <div class="modal-card" style="max-width:620px; max-height:94vh; overflow-y:auto;">
     <h3 style="margin-top:0; font-size:20px;">🔴 Kiểm Kê Tiền Mặt &amp; Ra Ca</h3>
 
-    <!-- Tổng quan -->
+    <!-- Bảng kiểm quỹ đơn giản: quỹ đầu ca + tiền mặt bán − bill báo = tiền mặt phải có -->
+    <div id="co-simple" style="background:#f6fbf7; border:2px solid #bfe3cb; border-radius:14px; padding:12px 14px; margin-bottom:14px; font-size:14px;">
+      <div style="font-size:12px; font-weight:900; color:var(--muted); text-transform:uppercase; margin-bottom:6px;">🧮 Tiền mặt phải có trong két</div>
+      <div style="display:flex; justify-content:space-between; padding:4px 0;"><span>💰 Quỹ <span id="co-s-zlabel">đầu ngày</span></span><b id="co-s-z">0đ</b></div>
+      <div style="display:flex; justify-content:space-between; padding:4px 0;"><span>➕ Tiền mặt bán trong ca</span><b id="co-s-sales" style="color:var(--good);">0đ</b></div>
+      <div style="display:flex; justify-content:space-between; padding:4px 0;"><span>➖ Bill báo mua đồ (trừ quỹ)</span><b id="co-s-spend" style="color:var(--bad);">0đ</b></div>
+      <div id="co-s-list" style="font-size:12px; color:var(--muted); padding:0 0 4px 22px; line-height:1.6;"></div>
+      <div style="display:flex; justify-content:space-between; padding:8px 0 2px; border-top:2px solid #bfe3cb; margin-top:4px; font-size:16px;"><b>= Cần có trong két</b><b id="co-s-need" style="color:var(--good); font-size:20px;">0đ</b></div>
+      <div style="font-size:11.5px; color:var(--muted); margin-top:4px;">Bill báo của <b>mọi nhân viên</b> trong ca/ngày này đều được trừ. Đếm tiền mặt trong két đúng bằng số này là <b>khớp quỹ</b>.</div>
+    </div>
+    <div style="display:none;">
     <div style="background:var(--soft); padding:12px; border-radius:12px; margin-bottom:14px; font-size:14px;">
       <div style="font-size:11.5px; font-weight:800; color:var(--muted); text-transform:uppercase; margin-bottom:8px;">📊 Tiền thu trong ca (cả quán)</div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
@@ -1868,6 +1878,8 @@ html.lite .header-lite-hint{display:inline!important;}
         </div>
       </div>
       <div id="co-overview-extra" style="margin-top:8px;"></div>
+    </div>
+
     </div>
 
     <!-- Ô nhập Z -->
@@ -1894,7 +1906,9 @@ html.lite .header-lite-hint{display:inline!important;}
       <span id="co-counted-total" style="color:var(--good); font-size:20px;">0đ</span>
     </div>
 
-    <!-- Công thức -->
+    <!-- Kết quả -->
+    <div id="co-diff-result" style="margin-bottom:14px; padding:14px; border-radius:12px; text-align:center; font-weight:900; font-size:16px; display:none;"></div>
+    <div style="display:none;">
     <div style="background:#fffaf0; border:1.5px dashed var(--accent); border-radius:12px; padding:14px; margin-bottom:14px; font-size:13px;">
       <div style="font-weight:800; color:var(--accent); margin-bottom:10px; font-size:14px;">📐 Công thức kiểm kê:</div>
       <div id="co-formula-label" style="font-family:monospace; background:#fff; padding:8px; border-radius:6px; margin-bottom:12px; font-size:13px; text-align:center; font-weight:800;">(X1 + Y1 + Z) = (X2 + Y2 + Z)</div>
@@ -1922,11 +1936,11 @@ html.lite .header-lite-hint{display:inline!important;}
         <span style="border-top:1px dashed #ccc; padding-top:6px;"><b>VP = X2+Y2+Z</b></span>
         <b id="co-vp" style="text-align:right; border-top:1px dashed #ccc; padding-top:6px; font-size:15px;">0đ</b>
       </div>
-
-      <div id="co-diff-result" style="margin-top:12px; padding:12px; border-radius:10px; text-align:center; font-weight:900; font-size:15px; display:none;"></div>
     </div>
 
-    <div style="background:#fff4f2; border:2px solid #e57373; border-radius:12px; padding:10px 12px; margin-bottom:14px;">
+    </div>
+
+    <div style="display:none; background:#fff4f2; border:2px solid #e57373; border-radius:12px; padding:10px 12px; margin-bottom:14px;">
       <label for="co-oos-input" style="font-weight:900; font-size:14px; color:#b3261e; display:block; margin-bottom:6px;">📢 Báo hết nguyên liệu (nhập tay)</label>
       <textarea id="co-oos-input" rows="2" placeholder="VD: đá, sữa đặc, trân châu đen... (để trống nếu không có)" style="width:100%; font-size:14px; padding:8px 10px; border:2px solid #e8b4ae; border-radius:10px;"></textarea>
       <div style="font-size:11.5px; color:var(--muted); margin-top:4px;">Chủ quán và quản lý sẽ xem được ở Tab 5 · Kho, mục Báo hết nguyên liệu theo ngày.</div>
@@ -2484,9 +2498,29 @@ html.lite .header-lite-hint{display:inline!important;}
       </div>
       <div id="handover-info" style="margin-top:10px; font-size:13px; background:#fff8e1; border:1.5px dashed var(--accent); border-radius:10px; padding:8px 12px;"></div>
     </div>
-<div class="card owner-only" id="checkout-formula-card" style="border:2.5px solid #e67e22; background:#fffdf8;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
-        <h2 style="margin:0; color:#c2410c;">🧮 Cấu Hình Công Thức Kiểm Kê Quỹ (Chỉ Owner)</h2>
+    <div class="card" id="mx-week-card"></div>
+    <details class="card owner-manager-only ing-fold" id="salary-settings-fold" style="border: 2.5px solid var(--ink); background: #fffdf9;">
+      <summary><h2>💵 Cài Đặt Lương &amp; Quản Lý Nhân Sự</h2><span class="ing-fold-arrow"></span></summary>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; margin-bottom:10px;">
+        <button class="btn success small" id="btn-open-manual-att">➕ Bổ Sung Công Bù</button>
+        <button class="btn danger small" id="btn-open-deduction">➖ Trừ Lương</button><button type="button" id="btn-open-deduction-manual" style="display:none"></button>
+        <button class="btn ghost small" id="btn-open-reset-day">🗑️ Xóa Công Ngày</button>
+        <button class="btn success small owner-manager-only" id="btn-manager-add-staff">＋ Thêm nhân viên / user</button>
+        <button class="btn success small owner-only" id="btn-save-staff-rates">💾 LƯU LƯƠNG</button>
+      </div>
+      <div id="staff-hourly-rates-container" class="owner-manager-only" data-owner-display="grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 6px;"></div>
+      <div class="owner-only" style="font-size:11px; color:var(--muted); margin-top:8px;">💡 Ở đây chỉ nhập lương/giờ cơ bản. Tiền thưởng thêm lấy từ Huy hiệu (chỉ tiêu) ở mục 🏅 bên dưới.</div>
+    </details>
+    <div class="card" id="mx-mysalary-card" style="display:none;"></div>
+    <div class="card" id="mx-badge-card" style="display:none;"></div>
+    <details class="card ing-fold" id="salary-summary-fold" open>
+      <summary><h2>📊 Tổng Kết Giờ Làm &amp; Lương Tháng</h2><span class="ing-fold-arrow"></span></summary>
+      <div style="display:flex; justify-content:flex-end; margin-bottom:10px;"><button class="btn success owner-only" id="btn-close-month-payroll">🔒 Chốt Lương Tháng</button></div>
+      <div id="staff-salary-summary-cards" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px;"></div>
+    </details>
+<details class="card ing-fold" id="checkout-formula-card" style="display:none;">
+      <summary><h2 style="color:#c2410c;">🧮 Cấu Hình Quỹ · Công Thức Kiểm Kê (Chủ quán)</h2><span class="ing-fold-arrow"></span></summary>
+      <div style="display:flex; justify-content:flex-end; align-items:center; margin:10px 0; flex-wrap:wrap; gap:8px;">
         <div style="display:flex; gap:6px;">
           <button class="btn small ghost" onclick="resetCheckoutFormula()">↺ Mặc định</button>
           <button class="btn small success" onclick="saveCheckoutFormula()">💾 LƯU CÔNG THỨC</button>
@@ -2515,38 +2549,19 @@ html.lite .header-lite-hint{display:inline!important;}
         </div>
       </div>
       <div id="formula-preview" style="background:#eaf4ed; padding:12px; border-radius:10px; font-size:13px; font-weight:700; text-align:center;"></div>
-    </div>
-    <details class="card owner-manager-only ing-fold" id="salary-settings-fold" style="border: 2.5px solid var(--ink); background: #fffdf9;">
-      <summary><h2>💵 Cài Đặt Lương &amp; Quản Lý Nhân Sự</h2><span class="ing-fold-arrow"></span></summary>
-      <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; margin-bottom:10px;">
-        <button class="btn success small" id="btn-open-manual-att">➕ Bổ Sung Công Bù</button>
-        <button class="btn danger small" id="btn-open-deduction">➖ Trừ Lương</button><button type="button" id="btn-open-deduction-manual" style="display:none"></button>
-        <button class="btn ghost small" id="btn-open-reset-day">🗑️ Xóa Công Ngày</button>
-        <button class="btn success small manager-only" id="btn-manager-add-staff">＋ Thêm NV</button>
-        <button class="btn success small owner-only" id="btn-save-staff-rates">💾 LƯU LƯƠNG</button>
-      </div>
-      <div id="staff-hourly-rates-container" class="owner-manager-only" data-owner-display="grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 6px;"></div>
-      <div class="owner-only" style="font-size:11px; color:var(--muted); margin-top:8px;">💡 Ở đây chỉ nhập lương/giờ cơ bản. Tiền thưởng thêm lấy từ Huy hiệu (chỉ tiêu) ở mục 🏅 bên dưới.</div>
     </details>
     <details class="card ing-fold" id="staff-review-qr-card" style="border:2px solid #f0d18b; background:#fffaf0;">
       <summary><h2 style="color:#805400;">⭐ QR Đánh Giá Nhân Viên</h2><span class="ing-fold-arrow"></span></summary>
       <p style="font-size:12px; color:var(--muted); margin:10px 0 12px;">Khách quét mã sẽ mở thẳng biểu mẫu đánh giá đúng nhân viên. Nhân viên chỉ thấy QR của mình; Chủ quán thấy toàn bộ mã QR.</p>
-      <div id="staff-review-qr-list" style="display:flex; flex-wrap:wrap; gap:10px;"></div>
-    </details>
-    <div class="card" id="mx-week-card"></div>
-    <div class="card" id="mx-mysalary-card" style="display:none;"></div>
-    <div class="card" id="mx-badge-card" style="display:none;"></div>
-    <details class="card ing-fold" id="salary-summary-fold" open>
-      <summary><h2>📊 Tổng Kết Giờ Làm &amp; Lương Tháng</h2><span class="ing-fold-arrow"></span></summary>
-      <div style="display:flex; justify-content:flex-end; margin-bottom:10px;"><button class="btn success owner-only" id="btn-close-month-payroll">🔒 Chốt Lương Tháng</button></div>
-      <div id="staff-salary-summary-cards" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px;"></div>
+      <div id="staff-review-qr-list" style="display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:10px;"></div>
     </details>
     <details class="card owner-manager-only ing-fold" style="background:#fffaf0; border:2px dashed var(--accent);">
       <summary><h2>📂 Lịch Sử Báo Cáo &amp; Chốt Lương Các Tháng</h2><span class="ing-fold-arrow"></span></summary>
       <div id="closed-payrolls-container" style="display:flex; flex-direction:column; gap:10px; margin-top:10px;"><p style="font-size:12.5px; color:var(--muted); margin:0;">Chưa có tháng nào được chốt lương.</p></div>
     </details>
-    <div class="card" id="mx-month-card">
-      <div class="calendar-nav">
+    <details class="card ing-fold" id="mx-month-card">
+      <summary><h2>📅 Lịch Ca Tháng</h2><span class="ing-fold-arrow"></span></summary>
+      <div class="calendar-nav" style="margin-top:10px">
         <button class="btn small ghost" onclick="changeMonth(-1)">◀ Tháng trước</button>
         <h2 id="calendar-month-title" style="margin:0; font-size:16px;">Tháng --/----</h2>
         <button class="btn small ghost" onclick="changeMonth(1)">Tháng sau ▶</button>
@@ -2555,15 +2570,16 @@ html.lite .header-lite-hint{display:inline!important;}
         <div class="calendar-weekday">Thứ 2</div><div class="calendar-weekday">Thứ 3</div><div class="calendar-weekday">Thứ 4</div><div class="calendar-weekday">Thứ 5</div><div class="calendar-weekday">Thứ 6</div><div class="calendar-weekday">Thứ 7</div><div class="calendar-weekday">Chủ Nhật</div>
       </div>
       <div class="calendar-grid" id="calendar-days-grid" style="margin-top:6px;"></div>
-    </div>
-    <div class="card" id="attendance-log-card">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-        <h2 style="margin:0;">📋 Nhật Ký Chấm Công</h2>
+    </details>
+    <details class="card ing-fold" id="attendance-log-card">
+      <summary><h2>📋 Nhật Ký Chấm Công</h2><span class="ing-fold-arrow"></span></summary>
+      <div style="display:flex; justify-content:flex-end; margin-top:10px;">
         <button class="btn success small" id="btn-export-excel">📥 XUẤT EXCEL</button>
       </div>
       <div id="attendance-log-list" style="margin-top:14px;"></div>
-    </div>
-  </section>
+    </details>
+  
+</section>
 
   <section class="panel staff-visible" id="tab-ing">
     <details class="card ing-fold" id="mx-brew-card" style="border-color:#7bcf9b;">
@@ -2709,7 +2725,6 @@ html.lite .header-lite-hint{display:inline!important;}
           
           <p style="font-size:11.5px; color:var(--muted); margin:-4px 0 9px;">🏷️ Tag 6 · Tích các chỉ số nhân viên được xem trong Lịch sử. Bỏ tích để ẩn từng loại doanh thu/số liệu; nhấn <b>LƯU THIẾT LẬP</b> để áp dụng. Doanh thu hệ thống toàn chuỗi vẫn chỉ chủ quán xem được.</p>
           <table style="margin-bottom:10px;"><thead><tr><th>Biệt Danh</th><th>Tên Thật</th><th>Emoji</th><th>PIN</th><th></th></tr></thead><tbody id="staff-accounts-tbody"></tbody></table>
-          <button class="btn small ghost" id="btn-add-staff-account">+ Thêm NV</button>
         </details>
       </div>
 
@@ -3547,6 +3562,22 @@ function mergeOrdersForSave(remote, local, syncedSnapshot){
   rem.filter(isDeletedOrderMarker).forEach(pushOnce);
   return out;
 }
+/* Gộp danh sách theo id khi nhiều máy cùng ghi (không để bill của máy này đè mất bill của máy kia) */
+function mxMergeByIdForSave(remoteValue, localValue, baselineJson){
+  const toArray = function(v){ return Array.isArray(v) ? v.filter(Boolean) : (v && typeof v === 'object' ? Object.keys(v).map(function(k){ return v[k]; }).filter(Boolean) : []); };
+  const remote = toArray(remoteValue), local = toArray(localValue);
+  let baseline = []; try{ baseline = toArray(baselineJson ? JSON.parse(baselineJson) : []); }catch(e){}
+  const keyOf = function(a, i){ return a && a.id ? String(a.id) : 'legacy:' + i + ':' + JSON.stringify(a || {}); };
+  const baseMap = new Map(), localMap = new Map(), remoteMap = new Map();
+  baseline.forEach(function(a, i){ baseMap.set(keyOf(a, i), a); });
+  local.forEach(function(a, i){ localMap.set(keyOf(a, i), a); });
+  remote.forEach(function(a, i){ remoteMap.set(keyOf(a, i), a); });
+  baseMap.forEach(function(base, key){ if(!localMap.has(key) && remoteMap.has(key) && JSON.stringify(remoteMap.get(key)) === JSON.stringify(base)) remoteMap.delete(key); });
+  localMap.forEach(function(item, key){ const base = baseMap.get(key); if(!base || JSON.stringify(item) !== JSON.stringify(base)) remoteMap.set(key, item); });
+  const result = Array.from(remoteMap.values());
+  result.sort(function(a, b){ return (Number(b && b.timestamp) || 0) - (Number(a && a.timestamp) || 0); });
+  return result.length ? result : null;
+}
 function reportSaveError(err){
   console.error('Lỗi lưu Firebase:', err);
   const now = Date.now();
@@ -3755,13 +3786,15 @@ function saveDataDirect(){
         // Chỉ gửi những mục đã thay đổi so với lần đồng bộ trước
         const changed = {}; let nChanged = 0;
         const attendanceBaseJson = _syncedJson.attendance;
+        const purchasesBaseJson = _syncedJson.ingredientPurchases;
         Object.keys(dataToSave).forEach(function(k){
             if(k === 'brewLogs' || k === 'brewCfg') return; // nhật ký nấu trà ghi từng mẻ riêng, không ghi đè cả nhánh
             const j = JSON.stringify(dataToSave[k]);
-            if(_syncedJson[k] !== j){ changed[k] = dataToSave[k]; nChanged++; if(k !== 'attendance') _syncedJson[k] = j; }
+            if(_syncedJson[k] !== j){ changed[k] = dataToSave[k]; nChanged++; if(k !== 'attendance' && k !== 'ingredientPurchases') _syncedJson[k] = j; }
         });
         const localOrders = changed.orders; delete changed.orders;
         const localAttendance = changed.attendance; delete changed.attendance;
+        const localPurchases = changed.ingredientPurchases; delete changed.ingredientPurchases;
         if(Object.keys(changed).length){
             syncSharedLoginAccounts(changed);
             shopRef().update(changed).catch(function(err){
@@ -3793,6 +3826,14 @@ function saveDataDirect(){
                     reportSaveError(err || 'Giao dịch đồng bộ chấm công không được xác nhận'); return;
                 }
                 try{ _syncedJson.attendance = JSON.stringify(snapshot && snapshot.val() || []); }catch(e){ delete _syncedJson.attendance; }
+            }, false);
+        }
+        if(localPurchases !== undefined){
+            shopRef('ingredientPurchases').transaction(function(remote){
+                return mxMergeByIdForSave(remote, localPurchases, purchasesBaseJson);
+            }, function(err, committed, snapshot){
+                if(err || !committed){ delete _syncedJson.ingredientPurchases; reportSaveError(err || 'Giao dịch lưu bill mua hàng không được xác nhận'); return; }
+                try{ const v = snapshot && snapshot.val(); _syncedJson.ingredientPurchases = JSON.stringify(Array.isArray(v) ? v.filter(Boolean) : (v && typeof v === 'object' ? Object.keys(v).map(function(k){ return v[k]; }).filter(Boolean) : [])); }catch(e){ delete _syncedJson.ingredientPurchases; }
             }, false);
         }
         if(localOrders !== undefined){
@@ -3880,7 +3921,7 @@ function seedData(){
     config, users, ingredients, products, orders: [], monthlySchedules: [], attendance: [], closedPayrolls: [], inventoryLogs: [],
     cashFund: { cash: 0, bank: 0, float: 0 },
     shiftCashFund: { cash: 0, bank: 0, manualAdjustCash: 0, manualAdjustBank: 0, lastSettledDate: toVNDateStr(getVietnamTimeNow()), zMoney: 0 },
-    cashFundLogs: [], notifications: [], customers: [], productImages: {}, wheel_config: null
+    cashFundLogs: [], notifications: [], payWaivers: {}, payAppeals: {}, customers: [], productImages: {}, wheel_config: null
   };
 }
 
@@ -4119,6 +4160,8 @@ function ensureFundStructure(){
   if(!DATA.closedPayrolls) DATA.closedPayrolls = [];
   if(!DATA.inventoryLogs) DATA.inventoryLogs = [];
   if(!DATA.notifications) DATA.notifications = [];
+  if(!DATA.payWaivers) DATA.payWaivers = {};
+  if(!DATA.payAppeals) DATA.payAppeals = {};
   if(!DATA.cashFund) DATA.cashFund = { cash: 0, bank: 0, float: 0 };
   if(!DATA.shiftCashFund) DATA.shiftCashFund = { cash: 0, bank: 0, manualAdjustCash: 0, manualAdjustBank: 0, lastSettledDate: toVNDateStr(getVietnamTimeNow()), zMoney: 0 };
   if(DATA.shiftCashFund.manualAdjustCash === undefined) DATA.shiftCashFund.manualAdjustCash = 0;
@@ -4254,17 +4297,18 @@ function getShiftTotals(opts){
 }
 
 /* Tiền mua nguyên liệu đã chi từ quỹ ca (két) trong ca: phải trừ khỏi tiền mặt kỳ vọng lúc kết ca */
-function getShiftFundSpend(opts){
-  let sum = 0;
+function getShiftFundSpendList(opts){
+  const out = [];
   (DATA.ingredientPurchases || []).forEach(r => {
     if(!r || r.method !== 'shift') return;
     if((r.date || r.shiftDay) !== opts.shiftDay) return;
     if(r.shopId && r.shopId !== CURRENT_SHOP_ID) return;
     if(opts.sinceTs && Number(r.timestamp) && Number(r.timestamp) <= opts.sinceTs) return;
-    sum += Number(r.amount) || 0;
+    out.push({ id: r.id, ts: Number(r.timestamp) || 0, who: String(r.staffName || '').split(' (')[0] || '—', note: String(r.note || ''), amount: Number(r.amount) || 0, time: String(r.time || '').slice(0, 5) });
   });
-  return sum;
+  return out.sort((a, b) => a.ts - b.ts);
 }
+function getShiftFundSpend(opts){ return getShiftFundSpendList(opts).reduce((t, r) => t + r.amount, 0); }
 
 /* Nhập/đổi Quỹ Đầu Ngày (Z): lấy phần chênh từ Quỹ Tiền Mặt Tổng ra két; cuối ngày gom trả lại */
 function setShiftZ(newZ, note){
@@ -4377,6 +4421,22 @@ function renderHandoverInfo(){
   } else {
     el.innerHTML = `💰 Quỹ đầu ngày (Z): <b>${fmt(DATA.shiftCashFund.zMoney || 0)}đ</b> <span style="color:var(--muted);">(chưa có ca nào kết trong ngày làm việc này)</span>`;
   }
+  el.innerHTML += mxLiveCashLine();
+}
+/* Tiền mặt phải có trong két lúc này = quỹ đầu ca/ngày + tiền mặt bán − bill báo mua đồ (của MỌI nhân viên trong ca) */
+function mxLiveCashLine(){
+  try{
+    if(!CURRENT_USER) return '';
+    if(CURRENT_USER.role !== 'owner'){
+      const lastClock = (typeof posGetLatestClockRecord === 'function') ? posGetLatestClockRecord(CURRENT_USER) : null;
+      const lastDay = lastClock && (typeof posClockShiftDay === 'function' ? posClockShiftDay(lastClock) : (lastClock.shiftDay || lastClock.dateStr));
+      if(!lastClock || lastClock.type !== 'Ra ca làm' || lastDay !== getShiftDayStr()) return '';
+    }
+    const shiftDay = getShiftDayStr(), h = getActiveHandover(), o = h ? { shiftDay, sinceTs: h.ts } : { shiftDay };
+    const t = getShiftTotals(o), list = getShiftFundSpendList(o), spend = list.reduce((a, r) => a + r.amount, 0);
+    const z = h ? h.amount : ((DATA.shiftCashFund && DATA.shiftCashFund.zMoney) || 0), need = z + t.cash - spend;
+    return `<div style="margin-top:6px; padding-top:6px; border-top:1px dashed var(--accent); line-height:1.7;"><b>💵 Tiền mặt phải có trong két lúc này: ${fmt(need)}đ</b><br><span style="color:var(--muted); font-size:12px;">= ${h ? 'quỹ đầu ca' : 'quỹ đầu ngày'} ${fmt(z)}đ + tiền mặt bán ${fmt(t.cash)}đ − bill báo mua đồ ${fmt(spend)}đ${list.length ? ' (' + list.map(r => escapeHtml(r.who) + ' ' + fmt(r.amount) + 'đ').join(', ') + ')' : ''}</span></div>`;
+  }catch(e){ return ''; }
 }
 function editHandoverAmount(){
   if(!CURRENT_USER || CURRENT_USER.role !== 'owner'){ alert('🔒 Chỉ Chủ Quán mới có quyền này!'); return; }
@@ -7973,7 +8033,7 @@ function saveAttendanceCfg(){
 }
 
 /* ============ FIX CHECKOUT: Nút Ra Ca ============ */
-document.getElementById('btn-clock-out').addEventListener('click', ()=>{
+window.mxCheckoutCash = ()=>{
   const _pend = (DATA && DATA.orders || []).filter(o => isUnpaidOrder(o) && !isCancelledOrder(o) && mxIsMe(o.staffName));
   if(_pend.length && !confirm(`⚠️ Bạn còn ${_pend.length} bill khách ngồi lại CHƯA THANH TOÁN (${fmt(_pend.reduce((s,o)=>s+(o.totalPrice||0),0))}đ).\n\nCác bill này chưa được tính vào quỹ ca của bạn. Sau khi bạn kết ca, nhân viên ca sau vẫn thu hộ được (doanh số vẫn tính cho bạn, tiền tính vào quỹ của người thu). Vẫn tiếp tục kết ca?`)) return;
   const todayStr = toVNDateStr(getVietnamTimeNow());
@@ -7989,6 +8049,9 @@ document.getElementById('btn-clock-out').addEventListener('click', ()=>{
 
   window.__CHECKOUT_X1 = expectedCash;
   window.__CHECKOUT_Y1 = transferTotal;
+  window.__CHECKOUT_GROSS = _totals.cash;
+  window.__CHECKOUT_SPEND = getShiftFundSpendList(_ho ? { shiftDay, sinceTs: _ho.ts } : { shiftDay });
+  window.__CHECKOUT_FIRST = !_ho;
 
   document.getElementById('co-expected-cash').textContent = fmt(expectedCash) + 'đ' + (_fundSpend > 0 ? ` (đã trừ ${fmt(_fundSpend)}đ mua nguyên liệu từ quỹ ca)` : '');
   document.getElementById('co-transfer-bills').textContent = fmt(transferTotal) + 'đ';
@@ -8015,8 +8078,26 @@ document.getElementById('btn-clock-out').addEventListener('click', ()=>{
 
   document.getElementById('co-counted-total').textContent = '0đ';
   calculateDenomTotal();
-  { const _oi = document.getElementById('co-oos-input'); if(_oi) _oi.value = ''; }
+  { const _oi = document.getElementById('co-oos-input'); if(_oi) _oi.value = window.__mxOosText || ''; }
   document.getElementById('checkout-cash-modal').style.display = 'flex';
+};
+/* Bước 1 khi bấm Ra ca: màn hình ghi hết nguyên liệu gì (báo cho chủ quán + toàn bộ nhân viên) → Bước 2: đếm quỹ */
+document.getElementById('btn-clock-out').addEventListener('click', ()=>{
+  let ov = document.getElementById('mx-oos-ov');
+  if(!ov){
+    ov = document.createElement('div'); ov.id = 'mx-oos-ov'; ov.className = 'modal-overlay';
+    ov.innerHTML = '<div class="modal-card" style="max-width:440px"><h3 style="margin:0 0 4px;font-size:18px;color:#b3261e">📢 Báo hết nguyên liệu</h3>'
+      + '<div style="font-size:12.5px;color:var(--muted);margin-bottom:10px">Bước 1/2 · Ghi những nguyên liệu đã <b>hết</b> hoặc sắp hết. Nội dung sẽ gửi vào <b>thông báo của chủ quán và toàn bộ nhân viên</b>. Xong bấm tiếp để <b>đếm quỹ</b>.</div>'
+      + '<textarea id="mx-oos-text" rows="4" placeholder="VD: đá, sữa đặc, trân châu đen… (không có gì hết thì để trống)" style="width:100%;font-size:15px;padding:10px 12px;border:2px solid #e8b4ae;border-radius:12px"></textarea>'
+      + '<div style="display:flex;gap:8px;margin-top:12px"><button type="button" class="btn ghost" style="flex:1" id="mx-oos-cancel">Hủy</button><button type="button" class="btn success" style="flex:2" id="mx-oos-next">Tiếp tục → Đếm quỹ</button></div></div>';
+    ov.addEventListener('click', e => { if(e.target === ov) ov.style.display = 'none'; });
+    document.body.appendChild(ov);
+    ov.querySelector('#mx-oos-cancel').onclick = () => { ov.style.display = 'none'; };
+    ov.querySelector('#mx-oos-text').addEventListener('input', e => { ov.querySelector('#mx-oos-next').textContent = e.target.value.trim() ? '📢 Báo hết & đếm quỹ →' : 'Không có gì hết → Đếm quỹ'; });
+    ov.querySelector('#mx-oos-next').onclick = () => { window.__mxOosText = ov.querySelector('#mx-oos-text').value.trim(); ov.style.display = 'none'; window.mxCheckoutCash(); };
+  }
+  ov.querySelector('#mx-oos-text').value = ''; ov.querySelector('#mx-oos-next').textContent = 'Không có gì hết → Đếm quỹ'; window.__mxOosText = '';
+  ov.style.display = 'flex'; setTimeout(() => { try{ ov.querySelector('#mx-oos-text').focus(); }catch(e){} }, 80);
 });
 
 function changeDenomQty(denomVal, delta){
@@ -8151,12 +8232,16 @@ function calculateDenomTotal(){
   const x2 = total;
   const y2 = parseFloat(document.getElementById('co-y2-input').value) || 0;
 
-  // Dùng công thức tùy chỉnh từ config (owner có thể chỉnh)
-  const formula = getCheckoutFormula();
-  const values = { X1: x1, Y1: y1, Z: z, X2: x2, Y2: y2 };
-  const vt = evaluateFormulaSide(formula.left, values);
-  const vp = evaluateFormulaSide(formula.right, values);
-  const diff = vp - vt;
+  /* Công thức cố định, dễ hiểu: quỹ đầu ca + tiền mặt bán − bill báo mua đồ = tiền mặt đếm được */
+  const vt = z + x1, vp = x2, diff = vp - vt;
+  try{
+    const sp = window.__CHECKOUT_SPEND || [], spend = sp.reduce((t, r) => t + r.amount, 0), gross = window.__CHECKOUT_GROSS || 0;
+    const set = (id, v) => { const el = document.getElementById(id); if(el) el.textContent = v; };
+    set('co-s-zlabel', window.__CHECKOUT_FIRST === false ? 'đầu ca (nhận từ ca trước)' : 'đầu ngày');
+    set('co-s-z', fmt(z) + 'đ'); set('co-s-sales', fmt(gross) + 'đ'); set('co-s-spend', '−' + fmt(spend) + 'đ'); set('co-s-need', fmt(vt) + 'đ');
+    const lst = document.getElementById('co-s-list');
+    if(lst) lst.innerHTML = sp.length ? sp.map(r => `• ${escapeHtml(r.time)} · <b>${escapeHtml(r.who)}</b>${r.note ? ' · ' + escapeHtml(r.note) : ''}: −${fmt(r.amount)}đ`).join('<br>') : 'Chưa có bill báo mua đồ nào trong ca này.';
+  }catch(e){ console.warn(e); }
 
   document.getElementById('co-counted-total').textContent = fmt(total) + 'đ';
   { const _ca = document.getElementById('co-carry-amount'); if(_ca) _ca.textContent = fmt(z + x1) + 'đ'; }
@@ -8168,19 +8253,17 @@ function calculateDenomTotal(){
   document.getElementById('co-vp').textContent = fmt(vp) + 'đ';
 
   // Hiển thị công thức đang dùng
-  const formulaLabel = document.getElementById('co-formula-label');
-  if (formulaLabel) formulaLabel.textContent = `${formula.left} = ${formula.right}`;
 
   const diffBox = document.getElementById('co-diff-result');
   diffBox.style.display = 'block';
-  if(Math.abs(diff) < 1000){
-    diffBox.textContent = `✅ KHỚP QUỸ (VT = VP = ${fmt(vt)}đ)`;
+  if(Math.abs(diff) < 1){
+    diffBox.textContent = `✅ KHỚP QUỸ — đếm ${fmt(x2)}đ đúng bằng số cần có`;
     diffBox.style.background = '#e8f5e9'; diffBox.style.color = '#2e7d32';
   } else if(diff > 0){
-    diffBox.textContent = `⚠️ LỆCH QUỸ DƯƠNG: +${fmt(diff)}đ (Thực tế > Kỳ vọng)`;
+    diffBox.textContent = `⚠️ THỪA ${fmt(diff)}đ — đếm ${fmt(x2)}đ, cần có ${fmt(vt)}đ`;
     diffBox.style.background = '#fff3e0'; diffBox.style.color = '#e65100';
   } else {
-    diffBox.textContent = `⚠️ LỆCH QUỸ ÂM: ${fmt(diff)}đ (Thực tế < Kỳ vọng)`;
+    diffBox.textContent = `⚠️ THIẾU ${fmt(Math.abs(diff))}đ — đếm ${fmt(x2)}đ, cần có ${fmt(vt)}đ`;
     diffBox.style.background = '#fbe9e7'; diffBox.style.color = '#b3261e';
   }
 }
@@ -8202,10 +8285,8 @@ document.getElementById('btn-confirm-checkout').addEventListener('click', ()=>{
   const z  = _ho ? _ho.amount : (parseFloat(document.getElementById('co-z-money').value) || 0); // ca nối tiếp: lấy đúng số bàn giao
   const carryFund = z + expectedCash; // quỹ đầu ca sau = quỹ đầu ca + tiền mặt bán trong ca (KHÔNG phụ thuộc số đếm)
   const y2 = parseFloat(document.getElementById('co-y2-input').value) || 0;
-  const formula = getCheckoutFormula();
-  const values = { X1: expectedCash, Y1: transferTotal, Z: z, X2: countedCash, Y2: y2 };
-  const vt = evaluateFormulaSide(formula.left, values);
-  const vp = evaluateFormulaSide(formula.right, values);
+  const formula = { left: 'Z + X1', right: 'X2' };   /* cố định: quỹ đầu ca + tiền mặt bán − bill báo = tiền đếm */
+  const vt = z + expectedCash, vp = countedCash;
   const diff = vp - vt;
 
   const nowVN = getVietnamTimeNow();
@@ -8241,7 +8322,7 @@ document.getElementById('btn-confirm-checkout').addEventListener('click', ()=>{
       const _oid = uid('oos');
       DATA.outOfStockReports.unshift({ id: _oid, shiftDay, timestamp: nowVN.getTime(), time: timeStr, staffId: CURRENT_USER.id, staffName: getFormattedUserDisplayName(CURRENT_USER) || CURRENT_USER.name, shopId: CURRENT_SHOP_ID, shopName: CURRENT_SHOP_NAME, text: _oosText, source: 'ra ca' });
       if(!DATA.notifications) DATA.notifications = [];
-      DATA.notifications.unshift({ id: uid('noti'), logId: _oid, ingName: _oosText, message: `📢 ${CURRENT_USER.name} báo hết nguyên liệu khi ra ca: ${_oosText}`, time: timeStr, read: false });
+      DATA.notifications.unshift({ id: uid('noti'), forAll: true, logId: _oid, ingName: _oosText, message: `📢 ${CURRENT_USER.name} báo hết nguyên liệu khi ra ca: ${_oosText}`, time: timeStr, read: false });
     }
   }catch(e){ console.error('oos', e); }
   // Bàn giao: tiền kết ca này = quỹ đầu ca của ca kế tiếp
@@ -8406,10 +8487,15 @@ function mxAdCfg(){
     o.amount3 = raw.amount3 !== undefined ? (Number(raw.amount3) || 0) : o.amount2;      /* lần 3 trở đi (mặc định = lần 2) */
     return o;
   };
-  const dc = g('discrepancy', { tol:1000, exact:true, over:true });
+  const dc = g('discrepancy', { tol:1000, over:true });
   if(c.discrepancy && c.discrepancy.tol === undefined && c.discrepancy.min !== undefined) dc.tol = Number(c.discrepancy.min) || 0;
   dc.tol = Number(dc.tol) || 0;
-  return { late:g('late', { grace:5 }), early:g('early', { grace:5 }), discrepancy:dc, complaint:g('complaint', { maxStars:2 }) };
+  dc.exact = false;                                   /* không còn kiểu "trừ đúng số tiền lệch" */
+  const _draw = c.discrepancy || {};
+  if(dc.on && !(Number(_draw.amount) > 0)){ dc.amount = 20000; if(_draw.amount2 === undefined) dc.amount2 = 30000; if(_draw.amount3 === undefined) dc.amount3 = 50000; }   /* cấu hình cũ chưa có mức theo lần → mặc định 20k/30k/50k */
+  const cm = c.common || {};
+  const common = { from: /^\d{4}-\d{2}-\d{2}$/.test(String(cm.from || '')) ? cm.from : '', lockFirst: Math.max(0, Math.floor(Number(cm.lockFirst) || 0)), lockDays: Math.max(1, Math.floor(Number(cm.lockDays) || 7)) };
+  return { late:g('late', { grace:5 }), early:g('early', { grace:5 }), discrepancy:dc, complaint:g('complaint', { maxStars:2 }), common };
 }
 function mxAdAny(){ const c = mxAdCfg(); return !!(c.late.on || c.early.on || c.discrepancy.on || c.complaint.on); }
 function mxStaffWins(u, mineF){
@@ -8427,17 +8513,17 @@ function mxViolationsFor(u, month, ctx, opts){
   const mineF = (id, name) => String(id || '') === String(u.id || '') || (!id && (staffNameMatchesCandidates(name, staffIdentityNames(u)) || mxIsStaffName(name, u)));
   const atts = (ctx && ctx.atts) || (DATA.attendance || []).filter(a => mineF(a.staffId, a.staffName));
   const wins = (ctx && ctx.wins) || mxStaffWins(u, mineF);
-  const wv = (DATA && DATA.payWaivers) || {}, out = [], q = v => String(v).padStart(2, '0');
+  const wv = (DATA && DATA.payWaivers) || {}, appeals = (DATA && DATA.payAppeals) || {}, out = [], q = v => String(v).padStart(2, '0');
   const hm = ts => { const d = new Date(ts); return q(d.getHours()) + ':' + q(d.getMinutes()); };
   const nm = getFormattedUserDisplayName(u);
   const mkey = String(month).slice(0, 7);    /* đếm số lần vi phạm trong cả THÁNG */
-  const push = v => { if(!String(v.date || '').startsWith(mkey)) return; v.waived = !!wv[v.id]; v.staffId = u.id; v.staffName = nm; out.push(v); };
+  const push = v => { if(!String(v.date || '').startsWith(mkey)) return; if(cfg.common.from && String(v.date || '') < cfg.common.from) return; v.appeal = appeals[v.id] || null; v.waived = !!(v.appeal && v.appeal.status === 'approved') || (!!wv[v.id] && !(v.appeal && v.appeal.status === 'rejected')); v.staffId = u.id; v.staffName = nm; out.push(v); };
   const usedLate = new Set(); let lastIn = null;
   atts.slice().sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0)).forEach(a => {
     if(a.isDiscrepancy){
       const df = Number(a.discrepancyAmount) || 0, ab = Math.abs(df);
       if(cfg.discrepancy.on && ab > (Number(cfg.discrepancy.tol) || 0) && (df < 0 || (df > 0 && cfg.discrepancy.over !== false))){
-        push({ id:'disc:' + a.id, type:'discrepancy', date:a.shiftDay || a.dateStr, ts:a.timestamp, label:'Lệch quỹ ' + (df < 0 ? 'thiếu ' : 'dư ') + fmt(ab) + 'đ', amount: ab, tier: !cfg.discrepancy.exact });
+        push({ id:'disc:' + a.id, type:'discrepancy', date:a.shiftDay || a.dateStr, ts:a.timestamp, label:'Lệch quỹ ' + (df < 0 ? 'thiếu ' : 'dư ') + fmt(ab) + 'đ', amount: 0, tier: true });
       }
       return;
     }
@@ -8472,9 +8558,19 @@ function mxViolationsFor(u, month, ctx, opts){
   }
   /* Cứ N lần vi phạm (cài ở từng mục) thì trừ 1 lần tiền rồi đếm lại từ đầu. Mức trừ tăng theo lần BỊ TRỪ: lần 1 / lần 2 / lần 3 trở đi.
      Lần đã được chủ quán bỏ qua thì không tính vào số lần. Đếm trong cả THÁNG. */
-  const cnt = {};
+  const cnt = {}, seen = {}, cm = cfg.common; let gn = 0;
   out.slice().sort((a, b) => (a.ts || 0) - (b.ts || 0)).forEach(v => {
-    const c = cfg[v.type], every = Math.max(1, c.every || 1), n = (cnt[v.type] || 0) + 1, pos = ((n - 1) % every) + 1, isDed = pos === every;
+    const c = cfg[v.type], every = Math.max(1, c.every || 1);
+    const seenN = (seen[v.type] || 0) + 1;
+    v.violationNth = seenN;
+    if(!v.waived) seen[v.type] = seenN;
+    /* Giai đoạn khóa dùng bộ đếm tổng riêng; các lượt bị khóa chưa được tính vào mốc trừ riêng của lỗi. */
+    if(cm.lockFirst > 0 && !v.waived && gn < cm.lockFirst){
+      gn++; v.lock = true; v.amount = 0; v.lockUntil = addDaysToDateStr(v.date, cm.lockDays - 1);
+      v.label += ' · 🔒 khóa huy hiệu ' + cm.lockDays + ' ngày (lần ' + gn + '/' + cm.lockFirst + ')'; return;
+    }
+    if(!v.waived) gn++;
+    const n = (cnt[v.type] || 0) + 1, pos = ((n - 1) % every) + 1, isDed = pos === every;
     v.nth = n; v.cycle = pos; v.every = every;
     if(isDed){ if(v.tier) v.amount = [c.amount, c.amount2, c.amount3][Math.min(Math.floor(n / every) - 1, 2)]; }
     else { v.amount = 0; v.pending = true; }
@@ -8483,6 +8579,29 @@ function mxViolationsFor(u, month, ctx, opts){
   });
   return out.filter(v => String(v.date || '').startsWith(month)).sort((a, b) => (b.ts || 0) - (a.ts || 0));
 }
+const _mxLkCache = {};
+/* Huy hiệu bán hàng đang bị khóa tại ngày dateStr? (do vi phạm giai đoạn 1) → trả {from, until} hoặc null */
+function mxBadgeLockInfo(u, dateStr){
+  try{
+    if(!u || !dateStr) return null;
+    const cfg = mxAdCfg(); if(!(cfg.common.lockFirst > 0)) return null;
+    const m0 = dateStr.slice(0, 7), pm = addDaysToDateStr(m0 + '-01', -1).slice(0, 7); let best = null;
+    [m0, pm].forEach(m => {
+      const key = u.id + '|' + m, now = Date.now(); let e = _mxLkCache[key];
+      if(!e || now - e.t > 4000){ e = { t: now, list: mxViolationsFor(u, m).filter(v => v.lock && !v.waived) }; _mxLkCache[key] = e; }
+      e.list.forEach(v => { if(v.date <= dateStr && dateStr <= v.lockUntil && (!best || v.lockUntil > best.until)) best = { from: v.date, until: v.lockUntil }; });
+    });
+    return best;
+  }catch(e){ return null; }
+}
+window.mxBadgeLockInfo = mxBadgeLockInfo;
+function mxAdSetCommon(field, val){
+  if(!isOwnerUser()) return;
+  if(!DATA.config) DATA.config = {};
+  const root = DATA.config.autoDeduct || (DATA.config.autoDeduct = {}), c = root.common || (root.common = {});
+  if(field === 'from') c.from = String(val || ''); else c[field] = Math.max(0, Math.floor(Number(val) || 0));
+  saveDataDirect(); renderAutoDeduct(); try{ renderShiftTab(); }catch(e){}
+}
 const MX_AD_ICON = { late:'⏰', early:'🏃', discrepancy:'💸', complaint:'📢' };
 function mxAdSet(key, field, val){
   if(!isOwnerUser()) return;
@@ -8490,8 +8609,7 @@ function mxAdSet(key, field, val){
   const root = DATA.config.autoDeduct || (DATA.config.autoDeduct = {});
   const c = root[key] || (root[key] = {});
   const seedTiers = () => { if(!(Number(c.amount) > 0)){ const t = key === 'complaint' ? [50000, 100000, 150000] : [20000, 30000, 50000]; c.amount = t[0]; if(c.amount2 === undefined) c.amount2 = t[1]; if(c.amount3 === undefined) c.amount3 = t[2]; } };
-  if(field === 'on'){ c.on = !!val; if(c.on && key !== 'discrepancy') seedTiers(); if(c.on && key === 'discrepancy'){ if(c.exact === undefined) c.exact = true; if(c.over === undefined) c.over = true; } }
-  else if(field === 'exact'){ c.exact = !!val; if(!c.exact) seedTiers(); }
+  if(field === 'on'){ c.on = !!val; if(c.on) seedTiers(); if(c.on && key === 'discrepancy' && c.over === undefined) c.over = true; }
   else if(field === 'over'){ c.over = !!val; }
   else if(field === 'every'){ c.every = Math.max(1, Math.floor(Number(val) || 1)); }
   else c[field] = Math.max(0, Number(val) || 0);
@@ -8503,11 +8621,102 @@ function mxAdWaive(id, on){
   if(on) DATA.payWaivers[id] = { by: getFormattedUserDisplayName(CURRENT_USER), at: Date.now() }; else delete DATA.payWaivers[id];
   saveDataDirect(); renderAutoDeduct(); try{ renderShiftTab(); }catch(e){}
 }
-function openAutoDeductModal(){
+function mxCanReviewAppeals(){ return isOwnerUser() || isManagerUser(); }
+function mxAppealTime(ts){ try{ return ts ? new Date(Number(ts)).toLocaleString('vi-VN') : 'Không rõ thời gian'; }catch(e){ return 'Không rõ thời gian'; } }
+function mxAppealIdArg(id){ return encodeURIComponent(String(id || '')); }
+function mxAppealDecode(id){ try{ return decodeURIComponent(String(id || '')); }catch(e){ return String(id || ''); } }
+function mxAdAppealOpen(encodedId){
+  if(!CURRENT_USER || CURRENT_USER.role === 'owner'){ alert('🔒 Chức năng giải trình chỉ dành cho nhân viên.'); return; }
+  const id = mxAppealDecode(encodedId), u = (DATA.users || []).find(x => String(x.id) === String(CURRENT_USER.id));
+  const month = getShiftDayStr().slice(0,7), v = u && mxViolationsFor(u, month).find(x => String(x.id) === id);
+  if(!v){ alert('Không tìm thấy vi phạm trong tháng hiện tại.'); return; }
+  if(v.appeal){ mxAdAppealDetail(encodedId); return; }
+  let ov = document.getElementById('mx-appeal-ov');
+  if(!ov){ ov=document.createElement('div'); ov.id='mx-appeal-ov'; ov.className='modal-overlay'; ov.addEventListener('click',e=>{ if(e.target===ov) ov.style.display='none'; }); document.body.appendChild(ov); }
+  ov.dataset.violationId=id; ov.dataset.month=month;
+  ov.innerHTML=`<div class="modal-card" style="max-width:480px;width:calc(100% - 24px);max-height:90vh;overflow:auto"><h3 style="margin:0 0 8px;color:#187243">📝 Giải trình vi phạm</h3><div style="background:#f4f8f4;border:1px solid #cfe3d3;border-radius:10px;padding:9px 11px;font-size:12.5px;margin-bottom:10px"><b>${escapeHtml(v.staffName||'')}</b> · ${escapeHtml(String(v.date||''))}<br>${escapeHtml(v.label||'')}</div><label for="mx-appeal-text" style="font-size:12px;font-weight:800">Lý do giải trình</label><textarea id="mx-appeal-text" rows="5" maxlength="1200" placeholder="Ví dụ: Hôm đó quán hết nguyên liệu nên em không thể chuẩn bị đủ..." style="width:100%;box-sizing:border-box;margin-top:5px;resize:vertical"></textarea><div style="font-size:11px;color:var(--muted);margin-top:4px">Giải trình sẽ gửi đến chủ quán và quản lý được bổ nhiệm tại quán này.</div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button type="button" class="btn ghost" onclick="mxAdAppealClose()">Quay lại</button><button type="button" class="btn success" onclick="mxAdAppealSend()">Gửi</button></div></div>`;
+  ov.style.display='flex'; const ta=document.getElementById('mx-appeal-text'); if(ta) ta.focus();
+}
+function mxAdAppealClose(){ const ov=document.getElementById('mx-appeal-ov'); if(ov) ov.style.display='none'; }
+function mxAdAppealSend(){
+  const ov=document.getElementById('mx-appeal-ov'); if(!ov || !CURRENT_USER || CURRENT_USER.role==='owner') return;
+  const id=String(ov.dataset.violationId||''), month=String(ov.dataset.month||''), explanation=String((document.getElementById('mx-appeal-text')||{}).value||'').trim();
+  if(!explanation){ alert('Vui lòng nhập nội dung giải trình.'); return; }
+  const u=(DATA.users||[]).find(x=>String(x.id)===String(CURRENT_USER.id));
+  const v=u && mxViolationsFor(u,month).find(x=>String(x.id)===id);
+  if(!v || v.appeal){ alert('Giải trình này đã được gửi hoặc vi phạm không còn tồn tại.'); mxAdAppealClose(); return; }
+  if(!DATA.payAppeals) DATA.payAppeals={};
+  const now=Date.now(), staffName=getFormattedUserDisplayName(CURRENT_USER)||CURRENT_USER.name||'Nhân viên';
+  DATA.payAppeals[id]={violationId:id,month,shopId:CURRENT_SHOP_ID,staffId:CURRENT_USER.id,staffName,violationLabel:v.label,violationDate:v.date,explanation,status:'pending',submittedBy:staffName,submittedAt:now};
+  const managerUsers=(DATA.users||[]).concat((BASE_SHOP_DATA&&BASE_SHOP_DATA.users)||[]).filter(x=>x&&x.id&&Array.isArray(x.managerShopIds)&&x.managerShopIds.map(String).includes(String(CURRENT_SHOP_ID)));
+  const recipients=[{userId:'owner',role:'owner'}];
+  Array.from(new Set(managerUsers.map(x=>String(x.id)))).forEach(userId=>recipients.push({userId,role:'manager'}));
+  if(!DATA.notifications) DATA.notifications=[];
+  const d=new Date(now), z=n=>String(n).padStart(2,'0'), time=`${z(d.getHours())}:${z(d.getMinutes())} — ${z(d.getDate())}/${z(d.getMonth()+1)}/${d.getFullYear()}`;
+  recipients.forEach(r=>DATA.notifications.unshift({id:uid('noti'),type:'violation-appeal',appealId:id,violationId:id,appealMonth:month,staffId:CURRENT_USER.id,recipientUserId:r.userId,recipientRole:r.role,message:`📝 ${staffName} gửi giải trình sai phạm ngày ${String(v.date||'').slice(8)}/${String(v.date||'').slice(5,7)}: “${explanation.slice(0,150)}${explanation.length>150?'…':''}”`,time,createdAt:now,read:false}));
+  mxAdAppealClose(); saveDataDirect(); renderNotifications(); try{mxMyDeductRender();}catch(e){}
+  try{showToast('✅ Đã gửi giải trình đến chủ quán và quản lý.');}catch(e){}
+}
+function mxAdAppealDetail(encodedId){
+  const id=mxAppealDecode(encodedId), a=(DATA&&DATA.payAppeals||{})[id]; if(!a) return;
+  const status=a.status==='approved'?'ĐÃ DUYỆT · ĐÃ BỎ QUA':(a.status==='rejected'?'ĐÃ TỪ CHỐI · VẪN ĐƯỢC TÍNH':'ĐANG CHỜ DUYỆT');
+  const color=a.status==='rejected'?'#a51f1a':'#187243';
+  const decision=a.status==='pending'?'':`<div style="margin-top:10px;border-top:1px solid #ddd;padding-top:8px"><b>Quyết định:</b> ${escapeHtml(status)}<br><b>Người quyết định:</b> ${escapeHtml(a.decidedBy||'')} · ${escapeHtml(mxAppealTime(a.decidedAt))}<br><b>Lý do:</b> ${escapeHtml(a.decisionReason||'Không ghi chú thêm.')}</div>`;
+  showInfoModal('📝 Chi tiết giải trình',`<div style="font-size:12px;color:var(--muted);margin-bottom:8px">${escapeHtml(a.staffName||'')} · ${escapeHtml(a.violationDate||'')} · gửi ${escapeHtml(mxAppealTime(a.submittedAt))}</div><div style="border:1px solid #cfe3d3;background:#f3fbf5;border-radius:10px;padding:10px;white-space:pre-wrap">${escapeHtml(a.explanation||'')}</div><div style="margin-top:8px;color:${color};font-weight:900">${escapeHtml(status)}</div>${decision}`);
+}
+function mxAdAppealReview(encodedId){
+  if(!mxCanReviewAppeals()){ alert('🔒 Chỉ chủ quán hoặc quản lý được bổ nhiệm tại quán này mới được duyệt.'); return; }
+  const id=mxAppealDecode(encodedId), a=(DATA&&DATA.payAppeals||{})[id]; if(!a){ alert('Không tìm thấy giải trình.'); return; }
+  const u=(DATA.users||[]).find(x=>String(x.id)===String(a.staffId));
+  const v=u && mxViolationsFor(u,a.month||String(a.violationDate||'').slice(0,7)).find(x=>String(x.id)===id);
+  const label=(v&&v.label)||a.violationLabel||'Sai phạm';
+  let ov=document.getElementById('mx-appeal-review-ov');
+  if(!ov){ ov=document.createElement('div'); ov.id='mx-appeal-review-ov'; ov.className='modal-overlay'; ov.addEventListener('click',e=>{if(e.target===ov)ov.style.display='none';}); document.body.appendChild(ov); }
+  const state=a.status==='pending'?'Đang chờ duyệt':(a.status==='approved'?'Đã duyệt — lỗi được bỏ qua':'Đã từ chối — lỗi vẫn được tính');
+  const actions=a.status==='pending'?`<div style="display:flex;gap:8px;margin-top:14px"><button type="button" class="btn success" style="flex:1" onclick="mxAdAppealDecide('${mxAppealIdArg(id)}','approved')">✅ Phê duyệt · bỏ qua lỗi</button><button type="button" class="btn danger" style="flex:1" onclick="mxAdAppealDecide('${mxAppealIdArg(id)}','rejected')">❌ Từ chối · tính lỗi</button></div>`:`<div style="margin-top:10px;padding:8px;background:#f7f7f7;border-radius:8px"><b>Quyết định:</b> ${escapeHtml(state)}<br><b>Người quyết định:</b> ${escapeHtml(a.decidedBy||'')} · ${escapeHtml(mxAppealTime(a.decidedAt))}<br><b>Lý do:</b> ${escapeHtml(a.decisionReason||'Không ghi chú thêm.')}</div>`;
+  ov.innerHTML=`<div class="modal-card" style="max-width:500px;width:calc(100% - 24px);max-height:90vh;overflow:auto"><h3 style="margin:0 0 8px;color:#187243">📝 Giải trình sai phạm</h3><div style="font-size:12.5px;margin-bottom:8px"><b>Nhân viên:</b> ${escapeHtml(a.staffName||'')}<br><b>Ngày:</b> ${escapeHtml(a.violationDate||'')}<br><b>Vi phạm:</b> ${escapeHtml(label)}<br><b>Gửi lúc:</b> ${escapeHtml(mxAppealTime(a.submittedAt))}</div><div style="border:1px solid #cfe3d3;background:#f3fbf5;border-radius:10px;padding:10px;white-space:pre-wrap"><b>Nội dung giải trình</b><br>${escapeHtml(a.explanation||'')}</div><div style="margin-top:8px;color:${a.status==='rejected'?'#a51f1a':'#187243'};font-weight:900">${escapeHtml(state)}</div>${actions}<div style="display:flex;justify-content:flex-end;margin-top:10px"><button type="button" class="btn ghost" onclick="document.getElementById('mx-appeal-review-ov').style.display='none'">Đóng</button></div></div>`;
+  ov.style.display='flex';
+}
+function mxAdAppealDecide(encodedId, decision){
+  if(!mxCanReviewAppeals()){ alert('🔒 Bạn không có quyền duyệt giải trình.'); return; }
+  const id=mxAppealDecode(encodedId), a=(DATA&&DATA.payAppeals||{})[id];
+  if(!a || a.status!=='pending'){ alert('Giải trình này đã được xử lý.'); return; }
+  if(decision!=='approved' && decision!=='rejected') return;
+  let reason='Đã xem xét và phê duyệt; vi phạm được bỏ qua.';
+  if(decision==='rejected'){
+    reason=String(prompt('Nhập lý do từ chối (bắt buộc):','')||'').trim();
+    if(!reason){ alert('Vui lòng ghi rõ lý do từ chối để nhân viên biết.'); return; }
+  }
+  const now=Date.now(); a.status=decision; a.decidedBy=getFormattedUserDisplayName(CURRENT_USER)||CURRENT_USER.name||'Quản lý'; a.decidedAt=now; a.decisionReason=reason;
+  saveDataDirect(); const ro=document.getElementById('mx-appeal-review-ov'); if(ro) ro.style.display='none';
+  renderAutoDeduct(); try{renderShiftTab();}catch(e){};
+  try{showToast(decision==='approved'?'✅ Đã duyệt; sai phạm này không tính vào tổng hoặc mốc trừ.':'Đã từ chối; sai phạm vẫn được tính bình thường.');}catch(e){}
+}
+function mxAdWaiveControlHtml(v,isOw){
+  if(isOw && v.appeal && v.appeal.status==='approved') return '<small style="color:var(--good);font-weight:800">Đã duyệt · miễn tính</small>';
+  if(isOw) return `<button type="button" class="btn small ${v.waived ? 'success' : 'ghost'}" style="padding:3px 9px;font-size:11.5px" onclick="mxAdWaive('${esc(v.id)}',${v.waived ? 'false' : 'true'})">${v.waived ? '↩ Khôi phục trừ' : '🙈 Bỏ qua'}</button>`;
+  return `<small style="color:var(--muted)">${v.waived ? 'Đã bỏ qua' : 'Bị trừ'}</small>`;
+}
+function mxAdAppealMonthlyHtml(v){
+  const a=v&&v.appeal; if(!a) return '';
+  const pending=a.status==='pending', approved=a.status==='approved', color=approved||pending?'#187243':'#a51f1a';
+  const label=pending?'🟢 Giải trình đang chờ duyệt · bấm để xem/duyệt':(approved?'✅ Đã duyệt · không tính vi phạm':'❌ Đã từ chối · vẫn tính vi phạm');
+  const click=pending?`onclick="mxAdAppealReview('${mxAppealIdArg(v.id)}')"`:'';
+  return `<div style="margin-top:6px;border:1px solid ${pending||approved?'#a8d7b5':'#efaaa5'};background:${pending||approved?'#f0fbf3':'#fff4f2'};border-radius:9px;padding:7px 8px;color:${color}"><button type="button" ${click} class="${pending?'btn success small':'btn ghost small'}" style="padding:3px 8px;font-size:11px;${pending?'color:#176b39':''}" ${pending?'':'disabled'}>${label}</button><div style="margin-top:5px;white-space:pre-wrap"><b>Giải trình của ${escapeHtml(a.staffName||v.staffName||'nhân viên')}:</b> ${escapeHtml(a.explanation||'')}</div><div style="font-size:10.5px;margin-top:3px">Gửi lúc ${escapeHtml(mxAppealTime(a.submittedAt))}${a.decidedAt?` · ${approved?'Duyệt':'Từ chối'} bởi ${escapeHtml(a.decidedBy||'')} lúc ${escapeHtml(mxAppealTime(a.decidedAt))} · Lý do: ${escapeHtml(a.decisionReason||'Không ghi chú thêm.')}`:''}</div></div>`;
+}
+function mxMyAppealRowMarkup(v, dm){
+  const a=v.appeal, pending=a&&a.status==='pending', approved=a&&a.status==='approved', green=!!(pending||approved), color=green?'#187243':'#a51f1a', bg=green?'#effaf2':'#fff0ef';
+  const action=!a?`<button type="button" class="btn success small" style="white-space:nowrap;padding:4px 8px" onclick="mxAdAppealOpen('${mxAppealIdArg(v.id)}')">📝 Giải trình</button>`:`<button type="button" class="btn ${green?'success':'danger'} small" style="white-space:nowrap;padding:4px 8px" onclick="mxAdAppealDetail('${mxAppealIdArg(v.id)}')">${pending?'Đã gửi · chờ duyệt':(approved?'Đã duyệt':'Bị từ chối')}</button>`;
+  const detail=a?`<div style="margin-top:5px;color:${color};white-space:pre-wrap;font-size:11.5px"><b>Giải trình:</b> ${escapeHtml(a.explanation||'')}${a.decidedAt?`<br><b>Quyết định:</b> ${approved?'Đã duyệt · bỏ qua lỗi':'Từ chối · vẫn tính lỗi'} bởi ${escapeHtml(a.decidedBy||'')} · ${escapeHtml(a.decisionReason||'')}`:''}</div>`:'';
+  const state=a?`<br><small style="color:${color};font-weight:800">${pending?'🟢 Đã gửi giải trình · chờ chủ quán/quản lý duyệt':(approved?'✅ Đã duyệt · sai phạm được bỏ qua':'❌ Bị từ chối · sai phạm vẫn được tính')} · ${escapeHtml(mxAppealTime(a.submittedAt))}</small>`:'';
+  return `<div id="mx-my-vrow-${mxAppealIdArg(v.id)}" style="display:flex;align-items:flex-start;gap:8px;border-top:1px solid ${green?'#a8d7b5':'#efaaa5'};border-left:4px solid ${green?'#2e9d58':'#d93025'};background:${bg};padding:8px;font-size:12.5px;color:${color}"><div style="flex:1;min-width:0">${MX_AD_ICON[v.type]||'⚠️'} ${dm(v.date)} · ${escapeHtml(v.label)}${v.waived?' <i>(đã được bỏ qua)</i>':''}${state}${detail}</div><div style="flex:none;text-align:right">${action}<div style="font-weight:800;white-space:nowrap;margin-top:4px">${v.lock?'🔒 khóa đến '+dm(v.lockUntil):(v.waived?'đã bỏ qua':(v.pending?'chưa trừ':'-'+fmt(Number(v.amount)||0)+'đ'))}</div></div></div>`;
+}
+function openAutoDeductModal(monthOverride){
   if(!canManageAttendance()){ alert('🔒 Bạn không có quyền xem mục trừ lương.'); return; }
   let ov = document.getElementById('mx-ad-ov');
   if(!ov){ ov = document.createElement('div'); ov.id = 'mx-ad-ov'; ov.className = 'modal-overlay'; ov.addEventListener('click', e => { if(e.target === ov) ov.style.display = 'none'; }); document.body.appendChild(ov); }
   ov.style.display = 'flex'; renderAutoDeduct();
+  if(/^\d{4}-\d{2}$/.test(String(monthOverride||''))){ const mi=document.getElementById('mx-ad-month'); if(mi){ mi.value=String(monthOverride); renderAutoDeduct(); } }
 }
 function renderAutoDeduct(){
   const ov = document.getElementById('mx-ad-ov'); if(!ov) return;
@@ -8523,20 +8732,25 @@ function renderAutoDeduct(){
   (DATA.users || []).forEach(u => { list = list.concat(mxViolationsFor(u, month)); });
   list.sort((a, b) => (b.ts || 0) - (a.ts || 0));
   const total = list.reduce((t, v) => t + (v.waived ? 0 : (Number(v.amount) || 0)), 0);
+  const lockCount = list.filter(v => v.lock && !v.waived).length;
+  const countedTotal=list.filter(v=>!v.waived).length;
+  const policyLine = `<div style="border:1.5px solid #f3b4b0;background:#fff1f0;border-radius:10px;padding:8px 10px;margin:6px 0 8px;color:#9f1d18;font-size:12px;line-height:1.65"><b>🔴 Mốc vi phạm tháng:</b> ${countedTotal} lần đang được tính · <b>Khóa chỉ tiêu:</b> ${cfg.common.lockFirst > 0 ? `${cfg.common.lockFirst} lần vi phạm đầu tháng` : 'đang tắt'} (${lockCount} lần đã khóa trong tháng) · <b>Trừ lương:</b> tính riêng theo từng lỗi, đủ mốc cài ở từng mục mới trừ.</div>`;
   const dm = d => String(d || '').slice(8) + '/' + String(d || '').slice(5, 7);
-  const rows = list.map(v => `<div style="display:flex;gap:8px;align-items:center;border-top:1px dashed var(--line);padding:6px 0;${v.waived ? 'opacity:.55' : ''}">
-      <div style="flex:1;min-width:0;font-size:12.5px"><b>${MX_AD_ICON[v.type] || '⚠️'} ${escapeHtml(String(v.staffName).split(' (')[0])}</b> · ${dm(v.date)}<br><span style="color:var(--muted)">${escapeHtml(v.label)}</span></div>
-      <div style="text-align:right;flex:none"><b style="color:${v.waived ? 'var(--muted)' : (v.pending ? '#b07a00' : 'var(--bad)')};${v.waived ? 'text-decoration:line-through' : ''}">${v.pending ? 'chưa trừ' : '-' + fmt(Number(v.amount) || 0) + 'đ'}</b><br>${isOw ? `<button type="button" class="btn small ${v.waived ? 'success' : 'ghost'}" style="padding:3px 9px;font-size:11.5px" onclick="mxAdWaive('${esc(v.id)}',${v.waived ? 'false' : 'true'})">${v.waived ? '↩ Khôi phục trừ' : '🙈 Bỏ qua'}</button>` : `<small style="color:var(--muted)">${v.waived ? 'Đã bỏ qua' : 'Bị trừ'}</small>`}</div></div>`).join('');
+  const rows = list.map(v => `<div id="mx-ad-vrow-${mxAppealIdArg(v.id)}" style="display:flex;gap:8px;align-items:flex-start;border-top:1px dashed var(--line);padding:7px 0;${v.waived ? 'opacity:.78' : ''}">
+      <div style="flex:1;min-width:0;font-size:12.5px"><b>${MX_AD_ICON[v.type] || '⚠️'} ${escapeHtml(String(v.staffName).split(' (')[0])}</b> · ${dm(v.date)}<br><span style="color:var(--muted)">${escapeHtml(v.label)}</span>${mxAdAppealMonthlyHtml(v)}</div>
+      <div style="text-align:right;flex:none"><b style="color:${v.waived ? 'var(--muted)' : (v.pending ? '#b07a00' : 'var(--bad)')};${v.waived ? 'text-decoration:line-through' : ''}">${v.lock ? '🔒 khóa đến ' + dm(v.lockUntil) : (v.pending ? 'chưa trừ' : '-' + fmt(Number(v.amount) || 0) + 'đ')}</b><br>${mxAdWaiveControlHtml(v,isOw)}</div></div>`).join('');
   const tiers = key => `<div style="margin-top:2px">Mức trừ theo số <b>lần bị trừ</b> trong tháng:<br>Lần trừ 1 ${num(key, 'amount', cfg[key].amount, 'đ')} · Lần trừ 2 ${num(key, 'amount2', cfg[key].amount2, 'đ')}<br>Lần trừ 3 trở đi ${num(key, 'amount3', cfg[key].amount3, 'đ')}</div>`;
   const ev = key => `<div style="font-size:12px;color:#7a4b00;background:#fff7e0;border-radius:8px;padding:3px 8px;margin:2px 0 4px">Quá mức → tính <b>1 lần vi phạm</b>. Cứ ${num(key, 'every', cfg[key].every, 'lần vi phạm')}→ trừ <b>1 lần tiền</b> rồi đếm lại từ đầu${cfg[key].every > 1 ? ` (${cfg[key].every - 1} lần đầu của mỗi lượt chưa bị trừ)` : ' (đặt 1 = vi phạm lần nào trừ lần đó)'}.</div>`;
   const discExtra = `Lệch quá <b>${fmt(cfg.discrepancy.tol)}đ</b> (dư hoặc thiếu) là vi phạm`
     + `<br><label><input type="checkbox" ${cfg.discrepancy.over !== false ? 'checked' : ''} ${dis} onchange="mxAdSet('discrepancy','over',this.checked)"> Tính cả khi <b>dư</b> tiền (bỏ tick = chỉ tính khi thiếu)</label>`
-    + `<br><label><input type="checkbox" ${cfg.discrepancy.exact ? 'checked' : ''} ${dis} onchange="mxAdSet('discrepancy','exact',this.checked)"> Trừ đúng bằng số tiền lệch</label>`
-    + (cfg.discrepancy.exact ? '' : tiers('discrepancy'));
+    + ev('discrepancy') + tiers('discrepancy');
   const cmpExtra = `Đánh giá từ <select ${dis} onchange="mxAdSet('complaint','maxStars',this.value)">` + [1, 2, 3].map(n => `<option value="${n}" ${Number(cfg.complaint.maxStars) === n ? 'selected' : ''}>${n} sao trở xuống</option>`).join('') + '</select>' + ev('complaint') + tiers('complaint');
   ov.innerHTML = `<div class="modal-card" style="max-width:520px;max-height:92vh;overflow:auto">
     <h3 style="margin:0 0 4px;font-size:18px">➖ Trừ Lương Tự Động</h3>
     <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Bật mục nào thì mỗi lần vi phạm của mục đó tự nằm trong danh sách bên dưới và bị trừ vào lương. ${isOw ? 'Bạn có thể bấm <b>Bỏ qua</b> để không trừ lần đó.' : 'Chỉ chủ quán được đổi cài đặt và bỏ qua.'}</div>
+    <div style="border:1.5px solid #e6c99b;border-radius:12px;padding:8px 10px;margin-bottom:8px;background:#fff8ec"><div style="font-weight:900;font-size:14px;margin-bottom:4px">⚖️ Quy định chung</div>
+      <div style="font-size:12.5px;line-height:2.1">📅 Áp dụng <b>từ ngày</b> <input type="date" value="${cfg.common.from}" ${dis} onchange="mxAdSetCommon('from',this.value)" style="width:auto;font-weight:800"> <span style="color:var(--muted)">(để trống = tính cả quá khứ · vi phạm trước ngày này không bị tính)</span></div>
+      <div style="font-size:12.5px;line-height:2.1">🔒 <b>Khóa huy hiệu bán hàng trước khi trừ lương</b>: <input type="number" min="0" value="${cfg.common.lockFirst}" ${dis} onchange="mxAdSetCommon('lockFirst',this.value)" style="width:60px;text-align:right;font-weight:800;margin:0 4px"> lần vi phạm đầu mỗi tháng chỉ bị khóa huy hiệu <input type="number" min="1" value="${cfg.common.lockDays}" ${dis} onchange="mxAdSetCommon('lockDays',this.value)" style="width:60px;text-align:right;font-weight:800;margin:0 4px"> ngày (không cộng thưởng huy hiệu), các lần sau mới bị trừ lương. Đặt 0 = không khóa.</div></div>
     <div style="border:1.5px solid #cfe3d3;border-radius:12px;padding:8px 10px;margin-bottom:8px;background:#f1faf3"><div style="font-weight:900;font-size:14px;margin-bottom:4px">⏱ Thời gian cho phép</div>
       <div style="font-size:12.5px;line-height:2.1">Được <b>vào trễ</b> tối đa ${num('late', 'grace', cfg.late.grace, 'phút')}</div>${ev('late')}
       <div style="font-size:12.5px;line-height:2.1">Được <b>về sớm</b> tối đa ${num('early', 'grace', cfg.early.grace, 'phút')}</div>${ev('early')}
@@ -8547,27 +8761,54 @@ function renderAutoDeduct(){
     ${row('discrepancy', '💸 Lệch quỹ (dư / thiếu)', discExtra)}
     ${row('complaint', '📢 Bị khách phản ánh', cmpExtra)}
     <div style="display:flex;gap:8px;align-items:center;margin:12px 0 4px;flex-wrap:wrap"><b>⚠️ Sai phạm tháng</b><input type="month" id="mx-ad-month" value="${month}" onchange="renderAutoDeduct()" style="max-width:160px"><span style="margin-left:auto;font-weight:900;color:var(--bad)">Đang bị trừ: -${fmt(total)}đ</span></div>
+    ${policyLine}
     ${rows || '<div style="padding:14px;text-align:center;color:var(--muted);font-size:13px">' + (mxAdAny() ? 'Tháng này chưa có sai phạm nào.' : 'Chưa bật mục tự động nào.') + '</div>'}
     <div style="display:flex;gap:8px;margin-top:12px"><button type="button" class="btn danger small" style="flex:1" onclick="document.getElementById('mx-ad-ov').style.display='none';document.getElementById('btn-open-deduction-manual').click()">➕ Phạt thủ công</button><button type="button" class="btn ghost" style="flex:1" onclick="document.getElementById('mx-ad-ov').style.display='none'">Đóng</button></div></div>`;
 }
 function mxMyDeductRender(){
-  const card = document.getElementById('mx-mysalary-card'); if(!card || !CURRENT_USER || CURRENT_USER.role === 'owner') return;
+  const card = document.getElementById('mx-mysalary-card'); if(!card) return;
   let d = document.getElementById('mx-mydeduct-card');
-  if(!d){ d = document.createElement('div'); d.id = 'mx-mydeduct-card'; d.className = card.className; card.parentNode.insertBefore(d, card.nextSibling); }
+  if(!d){ d = document.createElement('div'); d.id = 'mx-mydeduct-card'; d.className = card.className; }
+  const badgeAnchor = document.getElementById('mx-badge-card') || card;
+  if(d.parentNode !== badgeAnchor.parentNode || d.previousElementSibling !== badgeAnchor) badgeAnchor.parentNode.insertBefore(d, badgeAnchor.nextSibling);
+  if(!CURRENT_USER || CURRENT_USER.role === 'owner'){ d.style.display = 'none'; return; }
   const u = (DATA.users || []).find(x => String(x.id) === String(CURRENT_USER.id));
   if(!u){ d.style.display = 'none'; return; }
-  const month = getShiftDayStr().slice(0, 7);
+  const month = getShiftDayStr().slice(0, 7), cfg = mxAdCfg();
   const auto = mxViolationsFor(u, month);
   const manual = (DATA.attendance || []).filter(a => a && a.deductionAmount && String(a.dateStr || '').startsWith(month) && (String(a.staffId || '') === String(u.id) || mxIsStaffName(a.staffName, u)));
-  if(!mxAdAny() && !auto.length && !manual.length){ d.style.display = 'none'; return; }
   const dm = x => String(x || '').slice(8) + '/' + String(x || '').slice(5, 7);
-  const total = auto.reduce((t, v) => t + (v.waived ? 0 : (Number(v.amount) || 0)), 0) + manual.reduce((t, a) => t + (Number(a.deductionAmount) || 0), 0);
+  const totalDeduct = auto.reduce((t, v) => t + (v.waived ? 0 : (Number(v.amount) || 0)), 0) + manual.reduce((t, a) => t + (Number(a.deductionAmount) || 0), 0);
+  const overallCount = auto.filter(v => !v.waived).length;
+  const lockMax = Math.max(0, Number(cfg.common.lockFirst) || 0);
+  const locked = auto.filter(v => v.lock && !v.waived).length;
+  const lockProgress = lockMax ? Math.min(overallCount, lockMax) : 0;
+  const lockPct = lockMax ? Math.min(100, Math.round(lockProgress / lockMax * 100)) : 0;
+  const totalBar = `<div class="mxb-perk" style="border-color:#d93025;background:#fff0ef"><div class="mxb-perk-h"><b style="color:#a51f1a">🔴 Tổng vi phạm · mốc khóa chỉ tiêu</b><span style="font-weight:900;color:#a51f1a">${lockMax ? `${lockProgress} / ${lockMax} lần` : `${overallCount} lần`}</span></div><div class="mxb-bar"><i style="width:${lockPct}%;background:#d93025"></i></div><div class="mxb-sub">${lockMax ? `Tổng ghi nhận ${overallCount} vi phạm trong tháng · ${lockMax} lần vi phạm đầu tháng sẽ khóa chỉ tiêu thưởng ${cfg.common.lockDays} ngày. Đã khóa ${locked} lần.` : `Tổng ghi nhận ${overallCount} vi phạm trong tháng · mốc khóa chỉ tiêu đang tắt trong Trừ Lương Tự Động.`}</div></div>`;
+  const types = ['late','early','discrepancy','complaint'];
+  const typeNames = {late:'⏰ Làm trễ ca',early:'🏃 Về sớm ca',discrepancy:'💸 Lệch quỹ',complaint:'📢 Khách phản ánh'};
+  const triggerInfo = {
+    late:`Ghi nhận khi vào trễ quá ${cfg.late.grace} phút`,
+    early:`Ghi nhận khi về sớm quá ${cfg.early.grace} phút`,
+    discrepancy:`Ghi nhận khi lệch ${cfg.discrepancy.over === false ? 'thiếu' : 'dư hoặc thiếu'} quá ${fmt(cfg.discrepancy.tol)}đ`,
+    complaint:`Ghi nhận khi khách đánh giá ${cfg.complaint.maxStars} sao trở xuống`
+  };
+  const metrics = types.filter(k => cfg[k].on).map(k => {
+    const all = auto.filter(v => v.type === k);
+    const counted = all.filter(v => !v.waived && !v.lock).length;
+    const waived = all.filter(v => v.waived).length;
+    const recorded = all.filter(v => !v.waived).length;
+    const every = Math.max(1, cfg[k].every || 1);
+    const current = counted ? (((counted - 1) % every) + 1) : 0;
+    const pct = Math.min(100, Math.round(current / every * 100));
+    const nextFineIndex = Math.min(Math.floor(counted / every), 2);
+    const nextFine = [cfg[k].amount, cfg[k].amount2, cfg[k].amount3][nextFineIndex] || 0;
+    const next = every - (counted % every);
+    return `<div class="mxb-perk" style="border-color:#e6a09b;background:#fff7f6"><div class="mxb-perk-h"><b style="color:#a51f1a">${typeNames[k]}</b><span style="font-weight:900;color:#a51f1a">${current} / ${every} lần</span></div><div class="mxb-bar"><i style="width:${pct}%;background:#d93025"></i></div><div class="mxb-sub">${triggerInfo[k]}.</div><div class="mxb-sub">${recorded} lần đang được tính · ${counted} lần tính vào mốc trừ${waived ? ` · ${waived} lần đã bỏ qua` : ''}</div><div class="mxb-sub"><b>Mốc trừ:</b> đủ ${every} lần lỗi này sau giai đoạn khóa → trừ lương · còn ${next} lần đến mốc kế tiếp · <b>mức trừ kế tiếp: ${fmt(nextFine)}đ</b></div></div>`;
+  }).join('');
+  const rows = (auto.length || manual.length) ? auto.map(v => mxMyAppealRowMarkup(v,dm)).join('') + manual.map(a => `<div style="display:flex;justify-content:space-between;gap:8px;border-top:1px solid #efaaa5;border-left:4px solid #d93025;background:#fff0ef;padding:7px 8px;font-size:12.5px;color:#a51f1a"><span>➖ ${dm(a.dateStr)} · Phạt: ${escapeHtml(a.reason || 'Vi phạm')}</span><b style="white-space:nowrap">-${fmt(Number(a.deductionAmount) || 0)}đ</b></div>`).join('') : '';
   d.style.display = '';
-  d.innerHTML = `<h2 style="margin:0 0 8px">➖ Trừ Lương Của Tôi</h2><div style="font-size:12px;color:var(--muted);margin-bottom:6px">Tháng ${month.slice(5)}/${month.slice(0, 4)}</div>`
-    + (auto.length || manual.length ? auto.map(v => `<div style="display:flex;justify-content:space-between;gap:8px;border-top:1px dashed var(--line);padding:6px 0;font-size:13px;${v.waived ? 'opacity:.55' : ''}"><span>${MX_AD_ICON[v.type] || '⚠️'} ${dm(v.date)} · ${escapeHtml(v.label)}${v.waived ? ' <i style="color:var(--good)">(đã được bỏ qua)</i>' : ''}</span><b style="color:${v.waived ? 'var(--muted)' : (v.pending ? '#b07a00' : 'var(--bad)')};${v.waived ? 'text-decoration:line-through' : ''}">${v.pending ? 'chưa trừ' : '-' + fmt(Number(v.amount) || 0) + 'đ'}</b></div>`).join('')
-      + manual.map(a => `<div style="display:flex;justify-content:space-between;gap:8px;border-top:1px dashed var(--line);padding:6px 0;font-size:13px"><span>➖ ${dm(a.dateStr)} · Phạt: ${escapeHtml(a.reason || 'Vi phạm')}</span><b style="color:var(--bad)">-${fmt(Number(a.deductionAmount) || 0)}đ</b></div>`).join('')
-      + `<div style="margin-top:6px;padding-top:6px;border-top:2px solid var(--line);font-weight:900;color:var(--bad)">Tổng đang bị trừ: -${fmt(total)}đ</div>`
-      : '<div class="mxb-sub">✅ Tháng này bạn chưa bị trừ lương khoản nào.</div>');
+  d.innerHTML = `<h2 style="margin:0 0 8px;color:#a51f1a">➖ Vi phạm &amp; Trừ Lương Của Tôi</h2><div style="font-size:12px;color:var(--muted);margin-bottom:7px">Tháng ${month.slice(5)}/${month.slice(0, 4)} · Thanh tổng tính mốc khóa chỉ tiêu; thanh từng lỗi lấy ngưỡng và mức trừ từ mục Trừ Lương Tự Động.</div>${totalBar}<div style="font-size:13px;font-weight:900;color:#a51f1a;margin:12px 0 5px">🔴 Mốc trừ theo từng loại vi phạm</div>${metrics || '<div class="mxb-sub">Chưa bật loại vi phạm tự động nào trong cài đặt.</div>'}<div style="border-top:2px solid #d93025;margin-top:10px;padding-top:8px;font-weight:900;color:#a51f1a">Tổng trừ lương tháng này: -${fmt(totalDeduct)}đ</div><div style="font-size:12px;font-weight:900;color:#a51f1a;margin:10px 0 3px">Chi tiết vi phạm / khoản trừ</div>${rows || '<div style="padding:8px 0;color:var(--muted);font-size:12.5px">✅ Tháng này chưa ghi nhận sai phạm hoặc khoản trừ lương nào.</div>'}`;
 }
 function calculateActualWorkedHoursAndPay(userObj, monthStrPrefix){
   const identityNames = staffIdentityNames(userObj);
@@ -8733,7 +8974,7 @@ function renderShiftTab(){
   (DATA.users || []).forEach((u, idx)=>{
     ratesHtml += `
       <div style="display:flex; align-items:center; gap:8px; background:#fff; border:1.5px solid var(--line); border-radius:10px; padding:6px 10px;">
-        <div style="flex:1; min-width:0; font-weight:800; font-size:13px;"><button type="button" onclick="openStaffReviewDetail('${encodeURIComponent(String(u.id||''))}')" title="Bấm xem các đánh giá của khách" style="border:0;background:transparent;color:inherit;font:inherit;text-align:left;padding:0;cursor:pointer;">${u.emoji || '👤'} ${escapeHtml(getFormattedUserDisplayName(u))}<div style="font-size:11px;color:#9a6700;margin-top:2px;">${(()=>{const q=getStaffReviewStats(u);return q.count?'⭐ '+q.average.toFixed(1)+'/5 · '+q.count+' đánh giá':'⭐ Chưa có đánh giá';})()}</div></button>${isOwner ? `<button type="button" class="btn small ${Array.isArray(u.managerShopIds) && u.managerShopIds.map(String).includes(String(CURRENT_SHOP_ID)) ? 'success' : 'ghost'}" style="padding:3px 7px;margin-top:4px;font-size:10px;" onclick="mxToggleManagerAppointment('${encodeURIComponent(String(u.id||''))}')">${Array.isArray(u.managerShopIds) && u.managerShopIds.map(String).includes(String(CURRENT_SHOP_ID)) ? '✓ Bỏ bổ nhiệm QL' : '👑 Bổ nhiệm quản lý'}</button>` : ''}</div>
+        <div style="flex:1; min-width:0; font-weight:800; font-size:13px;"><button type="button" onclick="openStaffReviewDetail('${encodeURIComponent(String(u.id||''))}')" title="Bấm xem các đánh giá của khách" style="border:0;background:transparent;color:inherit;font:inherit;text-align:left;padding:0;cursor:pointer;">${u.emoji || '👤'} ${escapeHtml(getFormattedUserDisplayName(u))}<div style="font-size:11px;color:#9a6700;margin-top:2px;">${(()=>{const q=getStaffReviewStats(u);return q.count?'⭐ '+q.average.toFixed(1)+'/5 · '+q.count+' đánh giá':'⭐ Chưa có đánh giá';})()}</div></button></div>
         ${isOwner ? `<input type="number" id="staff-rate-inp-${idx}" class="num" min="0" step="1000" value="${u.hourlyRate}" style="width:104px; flex:none; padding:6px 8px; font-weight:700; text-align:right;" oninput="markDirty('shift')"><span style="font-size:12px; font-weight:700; color:var(--muted);">đ/h</span>` : `<span style="font-size:12px;font-weight:800;color:var(--accent);white-space:nowrap;">${fmt(getHourlyRateAt(u,getShiftDayStr())||u.hourlyRate||25000)}đ/h</span>`}
       </div>`;
   });
@@ -8784,6 +9025,7 @@ function renderShiftTab(){
           ${monthReviewLine}
           <div style="font-size:13px; color:var(--muted); margin-bottom:6px;">⏱️ Thời gian làm: <b style="color:var(--accent); font-size:14px;">${actual.actualHours} giờ</b></div>${mxPayShopLines(actual)}
           ${kpiLine}${(typeof mxBadgeLine === 'function') ? mxBadgeLine(u, monthStrPrefix, actual) : ''}
+          <div style="font-size:12px; color:var(--bad); margin:4px 0;">➖ Trừ lương / phạt: <b>-${fmt(actual.totalDeduction || 0)}đ</b></div>
           <div style="font-size:14px; color:var(--good); font-weight:800; border-top:1px dashed #dcd5c2; margin-top:6px; padding-top:6px;">💎 Thực lãnh: ${fmt(netPay)}đ</div>
         </div>`;
     }
@@ -9713,10 +9955,20 @@ function getCompNotices(){
   });
   return out;
 }
+function getVisibleShopNotifications(){
+  if(!CURRENT_USER) return [];
+  return ((DATA&&DATA.notifications)||[]).filter(n=>{
+    if(!n) return false;
+    if(n.recipientUserId) return String(n.recipientUserId)===String(CURRENT_USER.id);
+    if(n.recipientRole==='owner') return isOwnerUser();
+    if(n.recipientRole==='manager') return isManagerUser();
+    return isOwnerUser() || !!n.forAll;
+  });
+}
 function renderNotifications() {
   renderShopRatingBadge();
   const isOwner=!!(CURRENT_USER&&CURRENT_USER.role==='owner');
-  const localNotis = isOwner ? ((DATA && DATA.notifications) || []) : [];
+  const localNotis = getVisibleShopNotifications();   /* thông báo cá nhân, chủ quán hoặc thông báo chung */
   const qualityNotis = isOwner ? getShopServiceReviews().map(serviceReviewNotification) : [];
   const staffReviewNotis = getVisibleStaffReviewNotifications();
   const allNotis = localNotis.concat(qualityNotis,staffReviewNotis,getCompNotices()).map((n,i)=>({n:n,t:mxNotiTs(n),i:i})).sort((a,b)=>(b.t-a.t)||(a.i-b.i)).map(x=>x.n);
@@ -9757,11 +10009,11 @@ function fitNotiDropdown() {
 window.addEventListener('resize', () => { const m = document.getElementById('noti-dropdown-menu'); if (m && m.style.display === 'flex') fitNotiDropdown(); });
 document.addEventListener('click', (e) => { const container = document.getElementById('noti-bell-container'); const menu = document.getElementById('noti-dropdown-menu'); if (container && menu && !container.contains(e.target)) menu.style.display = 'none'; });
 function markAllNotificationsAsRead() {
-  if(CURRENT_USER&&CURRENT_USER.role==='owner'&&DATA&&DATA.notifications)DATA.notifications.forEach(n=>n.read=true);
+  getVisibleShopNotifications().forEach(n=>n.read=true);
   if(CURRENT_USER&&CURRENT_USER.role==='owner')getShopServiceReviews().forEach(r=>markServiceReviewSeen(r.id));
   getVisibleStaffReviewNotifications().forEach(n=>markStaffServiceReviewSeen(n.reviewId));
   getCompNotices().forEach(n=>markCompSeen(n.id));
-  if(CURRENT_USER&&CURRENT_USER.role==='owner')saveDataDirect();
+  if(CURRENT_USER)saveDataDirect();
   renderNotifications();
 }
 /* Cuộn tới đúng mục của thông báo, mở nhóm ngày đang thu gọn và nháy sáng */
@@ -9837,7 +10089,7 @@ function openAttendanceNotificationDetail(noti, attId){
 function clickNotificationItem(notiId, ingName) {
   if (!DATA) return;
   if(String(notiId).indexOf('comp_') === 0){ markCompSeen(notiId); renderNotifications(); const _m = document.getElementById('noti-dropdown-menu'); if(_m) _m.style.display = 'none'; return; }
-  const noti = ((CURRENT_USER&&CURRENT_USER.role==='owner'&&DATA.notifications) || []).find(n => n.id === notiId) || getShopServiceReviews().map(serviceReviewNotification).find(n => n.id === notiId) || getVisibleStaffReviewNotifications().find(n => n.id === notiId);
+  const noti = getVisibleShopNotifications().find(n => n.id === notiId) || getShopServiceReviews().map(serviceReviewNotification).find(n => n.id === notiId) || getVisibleStaffReviewNotifications().find(n => n.id === notiId);
   if(noti && (noti.type === 'service-review' || noti.type === 'staff-service-review')){
     if(noti.type==='service-review')markServiceReviewSeen(noti.reviewId); else markStaffServiceReviewSeen(noti.reviewId);
     renderNotifications();
@@ -9848,6 +10100,12 @@ function clickNotificationItem(notiId, ingName) {
   saveDataDirect();
   renderNotifications();
   document.getElementById('noti-dropdown-menu').style.display = 'none';
+  if(noti && noti.type==='violation-appeal'){
+    openAutoDeductModal(noti.appealMonth);
+    const rid='mx-ad-vrow-'+mxAppealIdArg(noti.violationId||noti.appealId);
+    setTimeout(()=>{const row=document.getElementById(rid); if(row){row.scrollIntoView({behavior:'smooth',block:'center'}); meoxamFlash(row);} },260);
+    return;
+  }
   if (noti && noti.orderId) {
     const hd = document.getElementById('history-date');
     if (hd && noti.orderDate) { const _no = (DATA.orders || []).find(o => o.id === noti.orderId); hd.value = _no ? getOrderShiftDay(_no) : noti.orderDate; ['history-week','history-month','history-date-from','history-date-to'].forEach(i => { const e = document.getElementById(i); if (e) e.value = ''; }); }
@@ -10094,16 +10352,17 @@ function applyTag6HistoryDisplay(){
   });
 }
 function managerAddStaffAccount(){
-  if(!isManagerUser()){ alert('🔒 Chức năng này chỉ dành cho quản lý được bổ nhiệm.'); return; }
+  if(!isOwnerUser() && !isManagerUser()){ alert('🔒 Chức năng này chỉ dành cho chủ quán hoặc quản lý được bổ nhiệm.'); return; }
   if(!DATA){ alert('Dữ liệu quán chưa tải xong.'); return; }
   const alias=prompt('Nhập biệt danh nhân viên mới:', 'Bé Mới'); if(!alias) return;
   const realName=prompt('Nhập tên thật nhân viên:', 'Nguyễn Văn B'); if(!realName) { alert('⚠️ Phải nhập tên thật!'); return; }
   const emoji=prompt('Nhập avatar Emoji:', '🐱') || '🐱';
   const pin=prompt('Tạo mã PIN đăng nhập cho nhân viên:', '1234') || '1234';
-  const newUser={id:uid('u'),alias:alias.trim(),realName:realName.trim(),emoji,pin,hourlyRate:25000,managerShopIds:[],tag6HistoryDisplay:{orders:true,cups:true,revenue:true,cash:true,bank:true,debt:true,unpaid:true}};
+  const newUser={id:uid('u'),alias:alias.trim(),realName:realName.trim(),emoji,pin,hourlyRate:(window.mxLevelRate ? window.mxLevelRate('trainee') : 25000),managerShopIds:[],tag6HistoryDisplay:{orders:true,cups:true,revenue:true,cash:true,bank:true,debt:true,unpaid:true}};
   newUser.name=getFormattedUserDisplayName(newUser);
   DATA.users=DATA.users||[]; DATA.users.push(newUser);
   saveDataDirect(); renderShiftTab();
+  try{ renderSettingsTab(); renderLoginDropdown(); }catch(e){}
   try{showToast('✅ Đã thêm nhân viên. Tài khoản sẽ được đồng bộ sang các quán.');}catch(e){}
 }
 document.getElementById('btn-manager-add-staff').addEventListener('click', managerAddStaffAccount);
@@ -10119,19 +10378,6 @@ function updateStaffUser(idx, field, val){
   const base = MX_BASE_NAME[String(u.id)];
   if(base && !mxIsStaffName(base, u)) (u.nameHistory || (u.nameHistory = [])).push(base);
 }
-document.getElementById('btn-add-staff-account').addEventListener('click', ()=>{
-  const alias = prompt('Nhập Biệt danh nhân viên:', 'Bé Mới');
-  if(!alias) return;
-  const realName = prompt('Nhập Tên thật nhân viên:', 'Nguyễn Văn B');
-  if(!realName) { alert('⚠️ Phải nhập tên thật!'); return; }
-  const emoji = prompt('Nhập Avatar Emoji:', '🐱') || '🐱';
-  const pin = prompt('Nhập Mã PIN:', '1234') || '1234';
-  markDirty('settings');
-  const newUser = { id: uid('u'), alias, realName, emoji, pin, hourlyRate: 25000, tag6HistoryDisplay: {orders:true, cups:true, revenue:true, cash:true, bank:true, debt:true, unpaid:true} };
-  newUser.name = getFormattedUserDisplayName(newUser);
-  DATA.users.push(newUser);
-  renderSettingsTab();
-});
 function delStaffUser(idx){ if(!isOwnerUser()) return; if(confirm('Xóa nhân viên?')){ DATA.users.splice(idx, 1); renderSettingsTab(); } }
 document.getElementById('btn-staff-change-pin').addEventListener('click', ()=>{
   const userObj = DATA.users.find(u => u.id === CURRENT_USER.id);
@@ -13549,7 +13795,7 @@ function wRender(){
 /* ---- Lương của tôi (nhân viên): mức chủ quán cài + thưởng huy hiệu đang chạy ---- */
 function sRender(){
   const el = document.getElementById('mx-mysalary-card'); if(!el) return;
-  if(!DATA || !CURRENT_USER || isOwner()){ el.style.display = 'none'; return; }
+  if(!DATA || !CURRENT_USER || isOwner()){ el.style.display = 'none'; const d = document.getElementById('mx-mydeduct-card'); if(d) d.style.display = 'none'; return; }
   attach();
   const u = meUser(), today = getShiftDayStr(), base = Number(getHourlyRateAt(u, today)) || 0;
   const act = [];
@@ -13937,7 +14183,8 @@ function normSys(v){
     managerTier: hasT(up.managerTier) ? up.managerTier : ((tiers[3] || tiers[tiers.length - 1] || {}).id || ''),
     maxLate: up.maxLate === undefined ? 3 : Math.max(0, Math.round(num(up.maxLate))),
     maxDisc: up.maxDisc === undefined ? 2 : Math.max(0, Math.round(num(up.maxDisc))),
-    windowDays: up.windowDays === undefined ? 90 : Math.max(0, Math.round(num(up.windowDays)))
+    windowDays: up.windowDays === undefined ? 90 : Math.max(0, Math.round(num(up.windowDays))),
+    rates: { trainee: Math.max(0, Math.round(num(up.rates && up.rates.trainee, 23000))), official: Math.max(0, Math.round(num(up.rates && up.rates.official, 25000))), manager: Math.max(0, Math.round(num(up.rates && up.rates.manager, 27000))) }
   };
   return { configured, enabled: !!v.enabled, tiers, perks, grants: (v.grants && typeof v.grants === 'object') ? v.grants : {},
     upgrade, levels: (v.levels && typeof v.levels === 'object') ? v.levels : {}, requests: (v.requests && typeof v.requests === 'object') ? v.requests : {} };
@@ -13985,11 +14232,30 @@ function eligibility(u, to){
   }
   return { ok: reqs.every(x => x.ok), reqs };
 }
+window.mxLevelRate = function(lv){ try{ return upOn() ? (Number(B.sys.upgrade.rates[lv]) || 25000) : 25000; }catch(e){ return 25000; } };
+/* Đổi bậc → lương/giờ tự cập nhật theo mức của bậc mới, CHỈ khi lương hiện tại đang đúng mức của bậc cũ.
+   Lương đã được chủ quán chỉnh tay (khác mức bậc cũ, ví dụ Thảo) thì giữ nguyên. Chủ quán vẫn chỉnh được sau đó ở mục Lương. */
+function applyLevelRate(u, fromLv, toLv){
+  if(!upOn() || !u || fromLv === toLv) return '';
+  const R = B.sys.upgrade.rates, prev = R[fromLv], nxt = R[toLv], cur = Number(u.hourlyRate);
+  if(!nxt) return '';
+  if(cur === nxt) return '';
+  if(cur !== prev) return ` (lương ${fmt(cur)}đ/giờ được giữ nguyên vì đã chỉnh tay)`;
+  const today = getShiftDayStr();
+  if(!Array.isArray(u.rateHistory) || !u.rateHistory.length) u.rateHistory = [{ from: '0000-00-00', rate: cur }];
+  u.rateHistory = u.rateHistory.filter(x => x.from !== today).concat([{ from: today, rate: nxt }]).sort((a, b) => a.from < b.from ? -1 : 1);
+  u.hourlyRate = nxt; saveDataDirect();
+  return ` · lương tự chỉnh ${fmt(cur)}đ → ${fmt(nxt)}đ/giờ`;
+}
 function sysWrite(map){
   if(useFirebase && db) return db.ref(SYS_PATH).update(map).catch(e => alert('Không lưu được: ' + (e.message || e)));
   Object.keys(map).forEach(k => { const p = k.split('/'); const root = B.sys[p[0]] || (B.sys[p[0]] = {}); if(map[k] === null) delete root[p[1]]; else root[p[1]] = map[k]; });
   try{ localStorage.setItem(LS_KEY, JSON.stringify(B.sys)); }catch(e){}
   B.cache = null; onSysChanged(); return Promise.resolve();
+}
+function lockBanner(u){
+  const lk = window.mxBadgeLockInfo ? window.mxBadgeLockInfo(u, getShiftDayStr()) : null;
+  return lk ? `<div class="mxb-lockbox">⛔ <b>Huy hiệu bán hàng đang bị khóa</b> đến hết ${dmy2(lk.until)} (vi phạm ngày ${dmy2(lk.from)}). Trong thời gian này không được cộng thưởng huy hiệu.</div>` : '';
 }
 function levelCard(u){
   if(!upOn() || !u) return '';
@@ -14007,13 +14273,21 @@ function levelCard(u){
   return h + '</div>';
 }
 function lvControls(u){
-  if(!upOn()) return '';
   const lv = levelOf(u), rq = B.sys.requests && B.sys.requests[u.id];
+  const isM = Array.isArray(u.managerShopIds) && u.managerShopIds.map(String).indexOf(String(CURRENT_SHOP_ID)) >= 0;
+  const mgrBtn = `<button type="button" class="btn small ${isM ? 'success' : 'ghost'}" onclick="mxToggleManagerAppointment('${encodeURIComponent(String(u.id || ''))}')">${isM ? '✓ Bỏ bổ nhiệm QL' : '👑 Bổ nhiệm quản lý'}</button>`;
+  const lk = window.mxBadgeLockInfo ? window.mxBadgeLockInfo(u, getShiftDayStr()) : null;
+  const lkTag = lk ? `<span class="mxb-lock">⛔ Huy hiệu bị khóa đến ${dmy2(lk.until)}</span>` : '';
+  if(!upOn()) return `<div class="mxb-lvrow">${mgrBtn}${lkTag}</div>`;
   let h = `<div class="mxb-lvrow"><span>${LV[lv].e} Bậc: </span>`;
-  if(lv === 'manager') h += '<b>Quản lý (đang bổ nhiệm)</b>';
+  if(lv === 'manager') h += '<b>Quản lý</b>';
   else h += `<select onchange="mxbSetLevel('${u.id}',this.value)"><option value="trainee" ${lv === 'trainee' ? 'selected' : ''}>🌱 Tập sự</option><option value="official" ${lv === 'official' ? 'selected' : ''}>🧑‍🍳 Chính thức</option></select>`;
+  h += mgrBtn + lkTag;
   if(rq && LV[rq.to]) h += `<span class="mxb-reqbox">🟢 Xin lên <b>${LV[rq.to].n}</b> <button type="button" class="btn success small" onclick="mxbApprove('${u.id}')">✔ Duyệt</button><button type="button" class="btn ghost small" onclick="mxbReject('${u.id}')">✖ Từ chối</button></span>`;
   return h + '</div>';
+}
+function mgrOnlyList(){
+  return '<div class="mxb-h3">👑 Bổ nhiệm quản lý</div>' + ((DATA.users || []).map(u => `<div class="mxb-orow"><div class="mxb-oname">${u.emoji || '👤'} ${esc(getFormattedUserDisplayName(u))}</div>${lvControls(u)}</div>`).join('') || '<div class="mxb-sub">Chưa có nhân viên.</div>');
 }
 window.mxbRequestUp = function(uidv){
   const u = meUser(); if(!u || u.id !== uidv || !upOn()) return;
@@ -14036,12 +14310,14 @@ window.mxbApprove = function(uidv){
   const rq = B.sys.requests && B.sys.requests[uidv], u = (DATA.users || []).find(x => x.id === uidv); if(!rq || !u) return;
   const to = rq.to, nm = getFormattedUserDisplayName(u);
   if(!confirm(to === 'manager' ? `Duyệt ${nm} lên QUẢN LÝ?\n\nSẽ bổ nhiệm quản lý tại quán "${CURRENT_SHOP_NAME}" (giống nút Bổ nhiệm quản lý). Muốn thêm quán còn lại, đăng nhập quán đó và bổ nhiệm tiếp.` : `Duyệt ${nm} lên CHÍNH THỨC?\n\nMở khóa chỉ tiêu thưởng cho nhân viên này.`)) return;
+  const _fromLv = levelOf(u);
   if(to === 'manager'){
     const shops = Array.isArray(u.managerShopIds) ? u.managerShopIds.map(String) : [];
     if(shops.indexOf(String(CURRENT_SHOP_ID)) < 0) shops.push(String(CURRENT_SHOP_ID));
     u.managerShopIds = shops; saveDataDirect();
   }
-  sysWrite({ ['levels/' + uidv]: to, ['requests/' + uidv]: null }).then(() => { try{ showToast('✅ Đã nâng ' + nm + ' lên ' + LV[to].n); }catch(e){} });
+  const _rn = applyLevelRate(u, _fromLv, to);
+  sysWrite({ ['levels/' + uidv]: to, ['requests/' + uidv]: null }).then(() => { try{ showToast('✅ Đã nâng ' + nm + ' lên ' + LV[to].n + _rn); }catch(e){} });
 };
 window.mxbReject = function(uidv){
   if(!isOwner()) return;
@@ -14050,7 +14326,9 @@ window.mxbReject = function(uidv){
 };
 window.mxbSetLevel = function(uidv, val){
   if(!isOwner() || (val !== 'trainee' && val !== 'official')) return;
-  sysWrite({ ['levels/' + uidv]: val });
+  const u = (DATA.users || []).find(x => x.id === uidv), old = u ? levelOf(u) : val;
+  const rn = u ? applyLevelRate(u, old, val) : '';
+  sysWrite({ ['levels/' + uidv]: val }).then(() => { if(rn){ try{ showToast('✅ Đã đổi bậc' + rn); }catch(e){} } });
 };
 
 /* --- thống kê gọn (ly theo ngày + ngày làm) --- */
@@ -14221,6 +14499,7 @@ function bonusAt(u, dateStr){
   attach();
   const s = B.sys; if(!s || !s.enabled || !u) return 0;
   if(upOn() && levelOf(u) === 'trainee') return 0;      /* User tập sự: chưa mở khóa chỉ tiêu thưởng */
+  if(window.mxBadgeLockInfo && window.mxBadgeLockInfo(u, dateStr)) return 0;   /* đang bị khóa huy hiệu do vi phạm */
   loadOthers(false);
   let sum = 0;
   s.perks.forEach(p => { if(!p.enabled) return; const x = grantFor(u, p); if(x && grantActiveOn(x.g, dateStr)) sum += p.bonus; });
@@ -14332,7 +14611,7 @@ function staffView(u){
     return `<div class="mxb-perk${cls}"><div class="mxb-perk-h"><b>${p.emoji} ${esc(p.name)}</b><span>${fmt(val)} / ${fmt(p.target)} ${unit}</span></div>${bar(val, p.target, S.state === 'ready' ? '#f59e0b' : '')}<div class="mxb-sub">${perkDesc(p)}</div>${st}</div>`;
   }).join('');
   return `<div class="mxb-hero">${tierTxt}<div class="mxb-sub">Đã bán <b>${fmt(r.total)} ly</b> · làm <b>${Object.keys(r.workDays).length} ngày</b> (tháng này: ${monthDays})</div></div></div>
-    ${monthReviewLine}${prog}<div class="mxb-ladder">${ladder}</div>${levelCard(u)}${perks ? `<div class="mxb-h3">🎯 Chỉ tiêu thưởng</div>${perks}` : ''}`;
+    ${monthReviewLine}${prog}<div class="mxb-ladder">${ladder}</div>${lockBanner(u)}${levelCard(u)}${perks ? `<div class="mxb-h3">🎯 Chỉ tiêu thưởng</div>${perks}` : ''}`;
 }
 function ownerOverview(){
   const s = B.sys, today = getShiftDayStr();
@@ -14372,6 +14651,7 @@ function upgradeEditor(){
     <label class="mxb-sw big"><input type="checkbox" id="mxb-up-en" ${up.enabled ? 'checked' : ''} onchange="mxbDirty()"> Bật phân bậc user</label>
     <div class="mxb-sub">Nhân viên đạt mốc huy hiệu sẽ có nút xanh <b>Yêu cầu nâng cấp</b>, chủ quán duyệt từng bậc. Khi bật lần đầu: nhân viên đang được cộng chỉ tiêu thưởng sẽ được xếp <b>Chính thức</b>, người còn lại xếp <b>Tập sự</b> (chủ quán chỉnh lại từng người được).</div>
     <div class="mxb-uprow"><b>🌱 Tập sự</b>: mọi huy hiệu từ <i>chưa có huy hiệu</i> đến hết bậc trước <b id="mxb-up-sum">${ot ? esc(ot.name) : '…'}</b> · dùng đủ tính năng như hiện tại nhưng <b>khóa chỉ tiêu thưởng</b>.</div>
+    <div class="mxb-uprow">💵 <b>Lương/giờ tự động theo bậc</b>: Tập sự <input id="mxb-up-r1" class="mxb-nu" style="width:76px" inputmode="numeric" value="${up.rates.trainee}" oninput="mxbDirty()"> · Chính thức <input id="mxb-up-r2" class="mxb-nu" style="width:76px" inputmode="numeric" value="${up.rates.official}" oninput="mxbDirty()"> · Quản lý <input id="mxb-up-r3" class="mxb-nu" style="width:76px" inputmode="numeric" value="${up.rates.manager}" oninput="mxbDirty()"> đ. Khi duyệt lên bậc mới, lương tự đổi theo mức này (nhân viên đã được chỉnh tay mức khác thì giữ nguyên). Vẫn chỉnh được ở mục Lương.</div>
     <div class="mxb-uprow"><b>🧑‍🍳 Chính thức</b>: từ huy hiệu <select id="mxb-up-off" onchange="mxbUpSum();mxbDirty()">${tierOpts(up.officialTier)}</select> trở lên → <b>mở khóa chỉ tiêu thưởng</b>.</div>
     <div class="mxb-uprow"><b>🧑‍💼 Ứng cử Quản lý</b>: từ huy hiệu <select id="mxb-up-mgr" onchange="mxbDirty()">${tierOpts(up.managerTier)}</select>, đi trễ tối đa <input id="mxb-up-late" class="mxb-nu" inputmode="numeric" value="${up.maxLate}" oninput="mxbDirty()"> lần, lệch quỹ tối đa <input id="mxb-up-disc" class="mxb-nu" inputmode="numeric" value="${up.maxDisc}" oninput="mxbDirty()"> lần, tính trong <input id="mxb-up-win" class="mxb-nu" inputmode="numeric" value="${up.windowDays}" oninput="mxbDirty()"> ngày gần nhất (0 = toàn bộ thời gian).</div>`;
 }
@@ -14406,7 +14686,7 @@ function bRender(){
     let ready = 0;
     if(B.sys.enabled){ (DATA.users || []).forEach(u => B.sys.perks.filter(p => p.enabled).forEach(p => { if(perkState(u, p).state === 'ready') ready++; })); }
     const pend = (B.sys.upgrade && B.sys.upgrade.enabled) ? Object.keys(B.sys.requests || {}).length : 0;
-    el.innerHTML = `<details class="ing-fold" ${B.open ? 'open' : ''} ontoggle="mxbFold(this.open)"><summary><h2>🏅 Huy Hiệu Bán Hàng</h2>${ready ? `<span class="ing-fold-badge" style="color:#b45309">🌟 ${ready} chờ áp dụng</span>` : ''}${pend ? `<span class="ing-fold-badge" style="color:#16794a">🟢 ${pend} xin nâng cấp</span>` : ''}<span class="ing-fold-arrow"></span></summary>${B.sys.enabled ? ownerOverview() : '<div class="mxb-sub">Hệ thống đang <b>tắt</b> — nhân viên chưa thấy huy hiệu.</div>'}${ownerEditor()}</details>`;
+    el.innerHTML = `<details class="ing-fold" ${B.open ? 'open' : ''} ontoggle="mxbFold(this.open)"><summary><h2>🏅 Huy Hiệu Bán Hàng</h2>${ready ? `<span class="ing-fold-badge" style="color:#b45309">🌟 ${ready} chờ áp dụng</span>` : ''}${pend ? `<span class="ing-fold-badge" style="color:#16794a">🟢 ${pend} xin nâng cấp</span>` : ''}<span class="ing-fold-arrow"></span></summary>${B.sys.enabled ? ownerOverview() : '<div class="mxb-sub">Hệ thống đang <b>tắt</b> — nhân viên chưa thấy huy hiệu.</div>' + mgrOnlyList()}${ownerEditor()}</details>`;
   } else {
     el.innerHTML = `<h2 style="margin:0 0 6px">🏅 Huy Hiệu Của Tôi</h2>${staffView(meUser())}`;
   }
@@ -14468,7 +14748,7 @@ window.mxbSave = function(){
     if(upEn.checked && (!offT || !mgrT)){ alert('⚠️ Hãy chọn huy hiệu mốc cho bậc Chính thức và Quản lý.'); return; }
     if(upEn.checked && (ix(offT) < 0 || ix(mgrT) < 0)){ alert('⚠️ Huy hiệu mốc không còn trong danh sách bậc. Hãy chọn lại.'); return; }
     if(upEn.checked && ix(mgrT) < ix(offT)){ alert('⚠️ Huy hiệu ứng cử Quản lý phải cao hơn hoặc bằng huy hiệu Chính thức.'); return; }
-    payload.upgrade = { enabled: !!upEn.checked, officialTier: offT, managerTier: mgrT, maxLate: dg('mxb-up-late'), maxDisc: dg('mxb-up-disc'), windowDays: dg('mxb-up-win') };
+    payload.upgrade = { enabled: !!upEn.checked, officialTier: offT, managerTier: mgrT, maxLate: dg('mxb-up-late'), maxDisc: dg('mxb-up-disc'), windowDays: dg('mxb-up-win'), rates: { trainee: dg('mxb-up-r1'), official: dg('mxb-up-r2'), manager: dg('mxb-up-r3') } };
     const wasOn = !!(B.sys && B.sys.upgrade && B.sys.upgrade.enabled);
     if(upEn.checked && !wasOn){      /* bật lần đầu: xếp bậc ban đầu cho nhân viên chưa có bậc */
       (DATA.users || []).forEach(u => {
@@ -14777,6 +15057,10 @@ i.mxsd-bad{font-style:normal;font-size:12px}
 .mxb-uprow{font-size:12.5px;line-height:2.1;border-top:1px dashed var(--line);padding-top:4px;margin-top:4px}
 .mxb-uprow select{padding:3px 6px;border-radius:8px;border:1.5px solid var(--line);font-family:inherit;max-width:100%}
 .mxb-uprow .mxb-nu{width:56px;text-align:center}
+</style>
+<style id="mx-lock-css">
+.mxb-lockbox{border:2px solid #e57373;background:#fff1f0;color:#b3261e;border-radius:12px;padding:8px 12px;margin:10px 0;font-size:13px}
+.mxb-lock{background:#fff1f0;border:1.5px solid #e57373;color:#b3261e;border-radius:99px;padding:2px 9px;font-size:11.5px;font-weight:800}
 </style>
 </body>
 </html>
