@@ -8534,8 +8534,9 @@ function mxViolationsFor(u, month, ctx, opts){
         const days = [a.dateStr, a.shiftDay].filter(Boolean); let best = null;
         wins.forEach(w => { if(days.indexOf(w.date) < 0) return; const d = a.timestamp - w.S; if(d > -4 * 3600000 && (best === null || Math.abs(d) < Math.abs(a.timestamp - best.S))) best = w; });
         if(best){
-          const m = (a.timestamp - best.S) / 60000, key = best.date + '|' + best.S;
-          if(m > (Number(cfg.late.grace) || 0) && m <= 240 && !usedLate.has(key)){ usedLate.add(key); push({ id:'late:' + a.id, type:'late', date:best.date, ts:a.timestamp, label:'Vào trễ ' + Math.round(m) + ' phút (ca ' + hm(best.S) + '–' + hm(best.E) + ')', amount:0, tier:true }); }
+          const m = (a.timestamp - best.S) / 60000, wholeMinutes = Math.floor(m), key = best.date + '|' + best.S;
+          /* So ngưỡng theo phút trọn vẹn như số phút hiển thị; 15 phút 59 giây vẫn nằm trong hạn 15 phút. */
+          if(wholeMinutes > (Number(cfg.late.grace) || 0) && m <= 240 && !usedLate.has(key)){ usedLate.add(key); push({ id:'late:' + a.id, type:'late', date:best.date, ts:a.timestamp, label:'Vào trễ ' + wholeMinutes + ' phút (ca ' + hm(best.S) + '–' + hm(best.E) + ')', amount:0, tier:true }); }
         }
       }
     } else if(a.type === 'Ra ca làm' && lastIn){
@@ -8544,8 +8545,8 @@ function mxViolationsFor(u, month, ctx, opts){
         const days = [inRec.dateStr, inRec.shiftDay, a.shiftDay].filter(Boolean); let best = null, bo = 0;
         wins.forEach(w => { if(days.indexOf(w.date) < 0) return; const ov = Math.min(o, w.E) - Math.max(i, w.S); if(ov > bo){ bo = ov; best = w; } });
         if(best){
-          const m = (best.E - o) / 60000;
-          if(m > (Number(cfg.early.grace) || 0) && m <= 360) push({ id:'early:' + a.id, type:'early', date:best.date, ts:o, label:'Về sớm ' + Math.round(m) + ' phút (ca ' + hm(best.S) + '–' + hm(best.E) + ')', amount:0, tier:true });
+          const m = (best.E - o) / 60000, wholeMinutes = Math.floor(m);
+          if(wholeMinutes > (Number(cfg.early.grace) || 0) && m <= 360) push({ id:'early:' + a.id, type:'early', date:best.date, ts:o, label:'Về sớm ' + wholeMinutes + ' phút (ca ' + hm(best.S) + '–' + hm(best.E) + ')', amount:0, tier:true });
         }
       }
     }
@@ -8595,12 +8596,43 @@ function mxBadgeLockInfo(u, dateStr){
   }catch(e){ return null; }
 }
 window.mxBadgeLockInfo = mxBadgeLockInfo;
+function mxAdShopKey(name){
+  return String(name||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]/g,'');
+}
+function mxAdPolicyPeerShop(){
+  const cur=mxAdShopKey(CURRENT_SHOP_NAME), target=cur.includes('vinhvien')?'ngogiatu':(cur.includes('ngogiatu')?'vinhvien':'');
+  if(!target) return null;
+  return (SHOP_LIST||[]).find(sh=>sh&&mxAdShopKey(sh.name).includes(target))||null;
+}
+function mxAdSyncPeerPolicy(){
+  const peer=mxAdPolicyPeerShop();
+  if(!isOwnerUser()||!peer||String(peer.id)===String(CURRENT_SHOP_ID)||!(useFirebase&&db)||window.DATA_IS_STALE||!DATA||!DATA.config||!DATA.config.autoDeduct) return Promise.resolve(false);
+  const policy=JSON.parse(JSON.stringify(DATA.config.autoDeduct));
+  return db.ref(shopDataPath(peer.id)+'/config/autoDeduct').set(policy).then(()=>true).catch(err=>{console.warn('Không đồng bộ được chính sách vi phạm sang quán '+peer.name,err); try{showToast('⚠️ Chưa đồng bộ được mức phạt sang '+escapeHtml(peer.name)+'. Kiểm tra kết nối mạng.');}catch(e){} return false;});
+}
+function mxAdLoadNgoGiaTuPolicy(){
+  const current=mxAdShopKey(CURRENT_SHOP_NAME);
+  if(!current.includes('vinhvien')||!(useFirebase&&db)||window.DATA_IS_STALE||!DATA) return Promise.resolve(false);
+  const source=(SHOP_LIST||[]).find(sh=>sh&&mxAdShopKey(sh.name).includes('ngogiatu'));
+  if(!source||String(source.id)===String(CURRENT_SHOP_ID)) return Promise.resolve(false);
+  const editAt=Number(window.__mxAdPolicyChangeAt)||0;
+  return db.ref(shopDataPath(source.id)+'/config/autoDeduct').once('value').then(snap=>{
+    const policy=snap.val();
+    if(!policy||Number(window.__mxAdPolicyChangeAt||0)!==editAt) return false;
+    const prior=JSON.stringify((DATA.config&&DATA.config.autoDeduct)||{}), next=JSON.stringify(policy);
+    if(prior===next) return false;
+    if(!DATA.config) DATA.config={};
+    DATA.config.autoDeduct=JSON.parse(JSON.stringify(policy));
+    if(isOwnerUser()) saveDataDirect();
+    return true;
+  }).catch(err=>{console.warn('Không tải được chính sách từ quán Ngô Gia Tự',err); return false;});
+}
 function mxAdSetCommon(field, val){
   if(!isOwnerUser()) return;
   if(!DATA.config) DATA.config = {};
   const root = DATA.config.autoDeduct || (DATA.config.autoDeduct = {}), c = root.common || (root.common = {});
   if(field === 'from') c.from = String(val || ''); else c[field] = Math.max(0, Math.floor(Number(val) || 0));
-  saveDataDirect(); renderAutoDeduct(); try{ renderShiftTab(); }catch(e){}
+  window.__mxAdPolicyChangeAt=Date.now(); saveDataDirect(); mxAdSyncPeerPolicy(); renderAutoDeduct(); try{ renderShiftTab(); }catch(e){}
 }
 const MX_AD_ICON = { late:'⏰', early:'🏃', discrepancy:'💸', complaint:'📢' };
 function mxAdSet(key, field, val){
@@ -8613,7 +8645,7 @@ function mxAdSet(key, field, val){
   else if(field === 'over'){ c.over = !!val; }
   else if(field === 'every'){ c.every = Math.max(1, Math.floor(Number(val) || 1)); }
   else c[field] = Math.max(0, Number(val) || 0);
-  saveDataDirect(); renderAutoDeduct(); try{ renderShiftTab(); }catch(e){}
+  window.__mxAdPolicyChangeAt=Date.now(); saveDataDirect(); mxAdSyncPeerPolicy(); renderAutoDeduct(); try{ renderShiftTab(); }catch(e){}
 }
 function mxAdWaive(id, on){
   if(!isOwnerUser()){ alert('🔒 Chỉ chủ quán được bỏ qua khoản trừ lương.'); return; }
@@ -8715,8 +8747,16 @@ function openAutoDeductModal(monthOverride){
   if(!canManageAttendance()){ alert('🔒 Bạn không có quyền xem mục trừ lương.'); return; }
   let ov = document.getElementById('mx-ad-ov');
   if(!ov){ ov = document.createElement('div'); ov.id = 'mx-ad-ov'; ov.className = 'modal-overlay'; ov.addEventListener('click', e => { if(e.target === ov) ov.style.display = 'none'; }); document.body.appendChild(ov); }
-  ov.style.display = 'flex'; renderAutoDeduct();
-  if(/^\d{4}-\d{2}$/.test(String(monthOverride||''))){ const mi=document.getElementById('mx-ad-month'); if(mi){ mi.value=String(monthOverride); renderAutoDeduct(); } }
+  ov.style.display = 'flex';
+  const renderForMonth = () => {
+    if(ov.style.display !== 'flex') return;
+    renderAutoDeduct();
+    if(/^\d{4}-\d{2}$/.test(String(monthOverride||''))){ const mi=document.getElementById('mx-ad-month'); if(mi){ mi.value=String(monthOverride); renderAutoDeduct(); } }
+  };
+  if(mxAdShopKey(CURRENT_SHOP_NAME).includes('vinhvien') && useFirebase && db && !window.DATA_IS_STALE){
+    ov.innerHTML = '<div style="background:#fff;border-radius:16px;padding:22px 24px;max-width:90vw;text-align:center;font-weight:800;color:#555">Đang tải cấu hình mức phạt dùng chung từ quán Ngô Gia Tự…</div>';
+    mxAdLoadNgoGiaTuPolicy().then(renderForMonth);
+  } else renderForMonth();
 }
 function renderAutoDeduct(){
   const ov = document.getElementById('mx-ad-ov'); if(!ov) return;
@@ -8747,7 +8787,8 @@ function renderAutoDeduct(){
   const cmpExtra = `Đánh giá từ <select ${dis} onchange="mxAdSet('complaint','maxStars',this.value)">` + [1, 2, 3].map(n => `<option value="${n}" ${Number(cfg.complaint.maxStars) === n ? 'selected' : ''}>${n} sao trở xuống</option>`).join('') + '</select>' + ev('complaint') + tiers('complaint');
   ov.innerHTML = `<div class="modal-card" style="max-width:520px;max-height:92vh;overflow:auto">
     <h3 style="margin:0 0 4px;font-size:18px">➖ Trừ Lương Tự Động</h3>
-    <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Bật mục nào thì mỗi lần vi phạm của mục đó tự nằm trong danh sách bên dưới và bị trừ vào lương. ${isOw ? 'Bạn có thể bấm <b>Bỏ qua</b> để không trừ lần đó.' : 'Chỉ chủ quán được đổi cài đặt và bỏ qua.'}</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:6px">Bật mục nào thì mỗi lần vi phạm của mục đó tự nằm trong danh sách bên dưới và bị trừ vào lương. ${isOw ? 'Bạn có thể bấm <b>Bỏ qua</b> để không trừ lần đó.' : 'Chỉ chủ quán được đổi cài đặt và bỏ qua.'}</div>
+    <div style="font-size:11.5px;color:#176b39;background:#f0fbf3;border:1px solid #cfe3d3;border-radius:9px;padding:7px 9px;margin-bottom:10px">⚖️ Ngưỡng thời gian, số lần vi phạm và mức phạt được dùng chung giữa quán <b>Vĩnh Viễn</b> và <b>Ngô Gia Tự</b>. Lịch chấm công, số lần vi phạm và tiền lương vẫn tính riêng theo từng quán.</div>
     <div style="border:1.5px solid #e6c99b;border-radius:12px;padding:8px 10px;margin-bottom:8px;background:#fff8ec"><div style="font-weight:900;font-size:14px;margin-bottom:4px">⚖️ Quy định chung</div>
       <div style="font-size:12.5px;line-height:2.1">📅 Áp dụng <b>từ ngày</b> <input type="date" value="${cfg.common.from}" ${dis} onchange="mxAdSetCommon('from',this.value)" style="width:auto;font-weight:800"> <span style="color:var(--muted)">(để trống = tính cả quá khứ · vi phạm trước ngày này không bị tính)</span></div>
       <div style="font-size:12.5px;line-height:2.1">🔒 <b>Khóa huy hiệu bán hàng trước khi trừ lương</b>: <input type="number" min="0" value="${cfg.common.lockFirst}" ${dis} onchange="mxAdSetCommon('lockFirst',this.value)" style="width:60px;text-align:right;font-weight:800;margin:0 4px"> lần vi phạm đầu mỗi tháng chỉ bị khóa huy hiệu <input type="number" min="1" value="${cfg.common.lockDays}" ${dis} onchange="mxAdSetCommon('lockDays',this.value)" style="width:60px;text-align:right;font-weight:800;margin:0 4px"> ngày (không cộng thưởng huy hiệu), các lần sau mới bị trừ lương. Đặt 0 = không khóa.</div></div>
