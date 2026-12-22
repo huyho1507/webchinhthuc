@@ -1829,7 +1829,7 @@ html.lite .header-lite-hint{display:inline!important;}
       <div style="font-size:13px; font-weight:700; color:var(--muted); margin-bottom:6px;">Khách dùng tại quán hay mang đi?</div>
       <div style="display:flex; flex-direction:column; gap:10px; margin:8px 0;">
         <button class="btn" style="padding:13px; font-size:16px; background:#e67e22; border-color:#e67e22; color:#fff;" onclick="chooseTakeaway()">🥡 KHÁCH MANG ĐI<br><span style="font-size:11.5px; font-weight:600;">Thanh toán luôn — chọn tiền mặt / chuyển khoản ở bước sau</span></button>
-        <button class="btn" style="padding:13px; font-size:16px; background:#2f5fa6; border-color:#2f5fa6; color:#fff;" onclick="submitOrderBill(true)">🪑 KHÁCH NGỒI LẠI QUÁN<br><span style="font-size:11.5px; font-weight:600;">Ghi "chưa thanh toán" — khách trả xong thì chọn hình thức ở tab 2</span></button>
+        <button class="btn" style="padding:13px; font-size:16px; background:#2f5fa6; border-color:#2f5fa6; color:#fff;" onclick="submitOrderBill(true)">🪑 NGỒI LẠI<br><span style="font-size:11.5px; font-weight:600;">Ghi "chưa thanh toán" — khách trả xong thì chọn hình thức ở tab 2</span></button>
       </div>
       <button class="btn ghost small" onclick="closeOrderTypeModal()">Hủy</button>
     </div>
@@ -1847,7 +1847,7 @@ html.lite .header-lite-hint{display:inline!important;}
 </div>
 <div class="modal-overlay" id="order-pay-modal" style="display:none;" onclick="if(event.target===this) closeOrderPayModal()">
   <div class="modal-card" style="max-width:420px; text-align:center; max-height:92vh; overflow:auto;">
-    <h3 style="margin:0 0 2px; font-size:18px;">Thu tiền khách ngồi lại</h3>
+    <h3 style="margin:0 0 2px; font-size:18px;">Thu tiền ngồi lại</h3>
     <div id="opm-title" style="font-size:13px; color:var(--muted); font-weight:700;"></div>
     <div id="opm-total" style="font-weight:800; color:var(--good); font-size:22px; margin:4px 0 10px;"></div>
     <div id="opm-split" style="display:none; text-align:left; margin-bottom:10px;"></div>
@@ -1986,14 +1986,19 @@ html.lite .header-lite-hint{display:inline!important;}
       <button type="button" class="btn small ghost" onclick="quickSetZ(0)">0đ</button>
       <button type="button" class="btn small ghost" onclick="quickSetZ(200000)">200k</button>
       <button type="button" class="btn small ghost" onclick="quickSetZ(500000)">500k</button>
-      <button type="button" class="btn small ghost" onclick="quickSetZ(1000000)">1tr</button>
-      <button type="button" class="btn small ghost" onclick="quickSetZ(2000000)">2tr</button>
-      <button type="button" class="btn small ghost" onclick="quickSetZ(5000000)">5tr</button>
-    </div>
-    <div id="z-money-history" style="margin:-6px 0 14px;"></div>
+	      <button type="button" class="btn small ghost" onclick="quickSetZ(1000000)">1tr</button>
+	      <button type="button" class="btn small ghost" onclick="quickSetZ(2000000)">2tr</button>
+	      <button type="button" class="btn small ghost" onclick="quickSetZ(5000000)">5tr</button>
+	    </div>
+	    <div id="z-money-history" style="margin:-6px 0 14px;"></div>
+	    <div id="quick-shift-cash-shortcut" style="display:none; border:1.5px solid #b6e6c2; border-radius:12px; padding:10px 12px; margin:-4px 0 14px; background:#f0fdf4;">
+	      <div style="font-weight:900; font-size:13px; color:#15803d;">⚡ Điều chỉnh quỹ ca hiện tại</div>
+	      <div style="font-size:11.5px; color:var(--muted); margin:3px 0 8px;">Mở phiếu chỉnh Tiền Mặt Trong Ca. Khi lưu vẫn cần PIN cấp hai và được ghi vào sổ quỹ.</div>
+	      <button type="button" class="btn small success" style="width:100%;" onclick="openQuickShiftCashAdjustment()">MỞ ĐIỀU CHỈNH QUỸ CA</button>
+	    </div>
 
-    <div style="display:flex; gap:10px;">
-      <button class="btn ghost" style="flex:1;" id="btn-cancel-z-money">Hủy</button>
+	    <div style="display:flex; gap:10px;">
+	      <button class="btn ghost" style="flex:1;" id="btn-cancel-z-money">Hủy</button>
       <button class="btn success" style="flex:1.5;" id="btn-save-z-money">💾 LƯU QUỸ ĐẦU NGÀY</button>
     </div>
   </div>
@@ -2462,7 +2467,7 @@ html.lite .header-lite-hint{display:inline!important;}
         <div><label style="font-size:11.5px; font-weight:700; color:var(--muted); display:block; margin-bottom:2px;">📅 Tuần:</label><input type="week" id="history-week"></div>
         <div class="hf-month"><label style="font-size:11.5px; font-weight:700; color:var(--muted); display:block; margin-bottom:2px;">📅 Tháng:</label><input type="month" id="history-month"></div>
         <div class="hf-range"><label style="font-size:11.5px; font-weight:700; color:var(--muted); display:block; margin-bottom:2px;">🗓️ Khoảng ngày:</label><div style="display:flex; gap:4px; align-items:center;"><input type="date" id="history-date-from"><span>đến</span><input type="date" id="history-date-to"></div></div>
-        <div style="display:flex; gap:6px; align-items:flex-end; padding-bottom:2px;"><button class="btn small ghost" id="btn-today">Hôm nay</button><button class="btn small ghost" id="btn-all-dates">Tất cả</button><button class="btn small" id="btn-all-branches" type="button" style="display:none" aria-pressed="false" onclick="mxToggleAllBranches()">🌐 Toàn bộ chi nhánh</button></div>
+        <div style="display:flex; gap:6px; align-items:flex-end; padding-bottom:2px;"><button class="btn small ghost" id="btn-yesterday" type="button">Hôm qua</button><button class="btn small ghost" id="btn-today">Hôm nay</button><button class="btn small ghost" id="btn-all-dates">Tất cả</button><button class="btn small" id="btn-all-branches" type="button" style="display:none" aria-pressed="false" onclick="mxToggleAllBranches()">🌐 Toàn bộ chi nhánh</button></div>
       </div>
       <div style="margin-top:8px; font-size:12px; font-weight:700; color:var(--accent);" id="history-filter-active-label">Đang hiển thị</div>
       <div class="daily-summary" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-top:10px;">
@@ -2473,7 +2478,7 @@ html.lite .header-lite-hint{display:inline!important;}
         <div class="stat-card hist-view-card" data-view="bank" onclick="setHistoryView('bank')" title="Bấm để xem đúng loại bill này" style="background:#f3f7fd; border:1.5px solid var(--line); border-radius:10px; padding:10px; cursor:pointer;"><div class="lbl" style="font-size:11px; color:var(--muted)">📱 DT Chuyển khoản</div><div class="num" id="stat-revenue-bank" style="font-weight:800; font-size:18px; color:#2f5fa6;">0đ</div><div id="stat-revenue-bank-sub" style="font-size:10.5px; color:var(--muted); margin-top:2px;">0 đơn</div></div>
         <div class="stat-card hist-view-card" data-view="app" onclick="setHistoryView('app')" title="Bấm để xem các đơn từ App Order" style="background:#fffbe6; border:1.5px solid #e0b020; border-radius:10px; padding:10px; cursor:pointer;"><div class="lbl" style="font-size:11px; color:#8a6d00">📱 Đơn từ App Order</div><div class="num" id="stat-revenue-app" style="font-weight:800; font-size:18px; color:#8a6d00;">0đ</div><div id="stat-revenue-app-sub" style="font-size:10.5px; color:#8a6d00; margin-top:2px;">0 đơn · đã tính vào doanh thu</div></div>
         <div class="stat-card hist-view-card" data-view="debt" onclick="setHistoryView('debt')" title="Bấm để xem đúng loại bill này" style="background:#fdeceb; border:1.5px solid #e8a6a1; border-radius:10px; padding:10px; cursor:pointer;"><div class="lbl" style="font-size:11px; color:#b3261e">📕 Công nợ (chưa thu)</div><div class="num" id="stat-revenue-debt" style="font-weight:800; font-size:18px; color:#b3261e;">0đ</div><div id="stat-revenue-debt-sub" style="font-size:10.5px; color:#b3261e; margin-top:2px;">0 đơn</div></div>
-        <div class="stat-card hist-view-card" data-view="unpaid" onclick="setHistoryView('unpaid')" title="Bấm để xem đúng loại bill này" style="background:#fff4e5; border:1.5px solid #f0b66b; border-radius:10px; padding:10px; cursor:pointer;"><div class="lbl" style="font-size:11px; color:#b45309">🪑 Khách ngồi lại - chưa thanh toán</div><div class="num" id="stat-revenue-unpaid" style="font-weight:800; font-size:18px; color:#b45309;">0đ</div><div id="stat-revenue-unpaid-sub" style="font-size:10.5px; color:#b45309; margin-top:2px;">0 đơn</div></div>
+        <div class="stat-card hist-view-card" data-view="unpaid" onclick="setHistoryView('unpaid')" title="Bấm để xem đúng loại bill này" style="background:#fff4e5; border:1.5px solid #f0b66b; border-radius:10px; padding:10px; cursor:pointer;"><div class="lbl" style="font-size:11px; color:#b45309">🪑 Ngồi lại - chưa thanh toán</div><div class="num" id="stat-revenue-unpaid" style="font-weight:800; font-size:18px; color:#b45309;">0đ</div><div id="stat-revenue-unpaid-sub" style="font-size:10.5px; color:#b45309; margin-top:2px;">0 đơn</div></div>
         <div class="stat-card system-revenue-card owner-only" style="border-radius:14px; padding:12px;"><div class="lbl" style="font-size:11px; font-weight:900;">🌐 DOANH THU HỆ THỐNG · TẤT CẢ QUÁN</div><div class="num" id="stat-system-revenue" style="font-weight:950; font-size:20px; margin-top:4px;">Đang tải…</div><div id="stat-system-revenue-sub" style="font-size:10.5px; margin-top:3px; opacity:.9;">Đang cộng theo bộ lọc hiện tại</div></div>
       </div>
       <div id="history-staff-cups" style="margin-top:12px;"></div>
@@ -5003,11 +5008,36 @@ function openQuickZMoney(){
   const todayStr = toVNDateStr(getVietnamTimeNow());
   document.getElementById('z-money-date').textContent = todayStr;
   document.getElementById('z-money-staff').textContent = CURRENT_USER.name;
-  document.getElementById('z-money-input').value = DATA.shiftCashFund.zMoney || 0;
-  try{ document.getElementById('z-money-history').innerHTML = zMoneyHistoryHtml(); }catch(e){ console.warn(e); }
-  document.getElementById('z-money-modal').style.display = 'flex';
-}
-document.getElementById('btn-open-z-money').addEventListener('click', openQuickZMoney);
+	  document.getElementById('z-money-input').value = DATA.shiftCashFund.zMoney || 0;
+	  try{ document.getElementById('z-money-history').innerHTML = zMoneyHistoryHtml(); }catch(e){ console.warn(e); }
+	  const shiftCashShortcut = document.getElementById('quick-shift-cash-shortcut');
+	  if(shiftCashShortcut) shiftCashShortcut.style.display = CURRENT_USER && CURRENT_USER.role === 'owner' ? 'block' : 'none';
+	  document.getElementById('z-money-modal').style.display = 'flex';
+	}
+	window.openQuickShiftCashAdjustment = function(){
+	  if(!CURRENT_USER || CURRENT_USER.role !== 'owner'){ alert('🔒 Chỉ Chủ Quán được điều chỉnh quỹ ca hiện tại.'); return; }
+	  const fundEl = document.getElementById('cashfund-adjust-fund');
+	  const amountEl = document.getElementById('cashfund-adjust-amount');
+	  const reasonEl = document.getElementById('cashfund-adjust-reason');
+	  const hasDraft = !!((Number(amountEl && amountEl.value) || 0) > 0 || (reasonEl && reasonEl.value.trim()));
+	  if(fundEl && fundEl.value !== 'shiftCash' && hasDraft && !confirm('Phiếu hiện có đang chỉnh quỹ khác. Chuyển sang Tiền Mặt Trong Ca sẽ xóa số tiền và lý do đang nhập. Bạn muốn tiếp tục?')) return;
+	  switchTab('cashfund');
+	  const activeTab = document.querySelector('nav.tabs button.active');
+	  if(!activeTab || activeTab.dataset.tab !== 'cashfund') return;
+	  document.getElementById('z-money-modal').style.display = 'none';
+	  if(fundEl && fundEl.value !== 'shiftCash'){
+	    fundEl.value = 'shiftCash';
+	    if(hasDraft){ if(amountEl) amountEl.value = 0; if(reasonEl) reasonEl.value = ''; }
+	    fundEl.dispatchEvent(new Event('change', {bubbles:true}));
+	    if(hasDraft){
+	      if(amountEl) amountEl.dispatchEvent(new Event('input', {bubbles:true}));
+	      if(reasonEl) reasonEl.dispatchEvent(new Event('input', {bubbles:true}));
+	    }
+	  }
+	  const saveButton = document.getElementById('btn-save-cashfund-adjust');
+	  if(saveButton) saveButton.scrollIntoView({behavior:'smooth', block:'center'});
+	};
+	document.getElementById('btn-open-z-money').addEventListener('click', openQuickZMoney);
 
 document.getElementById('btn-cancel-z-money').addEventListener('click', ()=>{
   document.getElementById('z-money-modal').style.display = 'none';
@@ -5698,7 +5728,7 @@ let _payOrderId = null, _payMethod = 'Tiền mặt';
 function openOrderPayModal(order){
   _payOrderId = order.id;
   _payMethod = isMixedOrder(order) ? PAY_MIXED : (isBankOrder(order) ? 'Chuyển khoản' : 'Tiền mặt');
-  document.getElementById('opm-title').textContent = '🪑 ' + (order.table || 'Khách ngồi lại') + ' · ' + (order.totalQty || 0) + ' ly' + (order.prepaid && order.prepaid.length ? ' (chỉ phần còn phải thu)' : '');
+  document.getElementById('opm-title').textContent = '🪑 ' + mxTblName(order.table || 'Ngồi lại') + ' · ' + (order.totalQty || 0) + ' ly' + (order.prepaid && order.prepaid.length ? ' (chỉ phần còn phải thu)' : '');
   document.getElementById('opm-total').textContent = fmt(order.totalPrice || 0) + 'đ';
   document.getElementById('order-pay-modal').style.display = 'flex';
   if(isMixedOrder(order)){
@@ -5802,7 +5832,7 @@ function submitOrderBill(dineIn){
   _orderSubmitLockUntil=_submitNow+2500;
   setTimeout(function(){ if(Date.now()>=_orderSubmitLockUntil) _orderSubmitLockUntil=0; },2600);
   closeOrderTypeModal();
-  const tableName = document.getElementById('table-number').value.trim() || (dineIn ? 'Khách ngồi lại' : 'Mang đi');
+  const tableName = document.getElementById('table-number').value.trim() || (dineIn ? 'Ngồi lại' : 'Mang đi');
   const paymentMethod = dineIn ? 'Tiền mặt' : document.getElementById('order-payment-method').value; // ngồi lại: chưa biết hình thức, chọn lúc thu tiền ở tab 2
   const generalNote = document.getElementById('order-general-note').value.trim();
   const nowVN = getVietnamTimeNow();
@@ -5843,7 +5873,7 @@ function submitOrderBill(dineIn){
   let _printed = false;
   try { if(printerEnabled() && prnCfg().auto){ printOrder(order); _printed = true; } } catch(e){ console.error('print error', e); }
   const _okMsg = dineIn
-    ? `✅ Gửi Order thành công! (${order.totalQty} ly - ${fmt(order.totalPrice)}đ) — 🪑 khách ngồi lại, bill đang chờ thanh toán ở tab 2`
+    ? `✅ Gửi Order thành công! (${order.totalQty} ly - ${fmt(order.totalPrice)}đ) — 🪑 ngồi lại, bill đang chờ thanh toán ở tab 2`
     : `✅ Gửi Order thành công! (${order.totalQty} ly - ${fmt(order.totalPrice)}đ | ${paymentMethod})`;
   const _offlineNote = (useFirebase && window.__fbConnected === false) ? '\n\n📵 ĐANG MẤT MẠNG: đơn đã được lưu tạm trên máy này, sẽ tự gửi lên máy chủ khi có mạng. ĐỪNG xóa dữ liệu trình duyệt.' : '';
   if(_printed) showToast(_okMsg + ' — đang in bill...' + _offlineNote.replace(/\n/g, '<br>')); else alert(_okMsg + _offlineNote);
@@ -5861,10 +5891,12 @@ function checkDateRangeFilter(){
   if(from && to){ document.getElementById('history-date').value=''; document.getElementById('history-week').value=''; document.getElementById('history-month').value=''; renderHistoryOrders(); }
 }
 window.__histToday = ()=>{ document.getElementById('history-date').value = getShiftDayStr(); document.getElementById('history-week').value=''; document.getElementById('history-month').value=''; document.getElementById('history-date-from').value=''; document.getElementById('history-date-to').value=''; renderHistoryOrders(); };
+window.__histYesterday = ()=>{ const d=document.getElementById('history-date'), base=(d && d.value) || getShiftDayStr(); if(d) d.value=addDaysToDateStr(base,-1); document.getElementById('history-week').value=''; document.getElementById('history-month').value=''; document.getElementById('history-date-from').value=''; document.getElementById('history-date-to').value=''; renderHistoryOrders(); };
 window.__histAll = ()=>{ document.getElementById('history-date').value=''; document.getElementById('history-week').value=''; document.getElementById('history-month').value=''; document.getElementById('history-date-from').value=''; document.getElementById('history-date-to').value=''; renderHistoryOrders(); };
 
 /* ===== Lịch sử: nút Hôm nay / Tất cả + công tắc "Toàn bộ chi nhánh" ===== */
 document.getElementById('btn-today').addEventListener('click', function(){ window.__histToday(); });
+document.getElementById('btn-yesterday').addEventListener('click', function(){ window.__histYesterday(); });
 document.getElementById('btn-all-dates').addEventListener('click', function(){ window.__histAll(); });
 
 window.__histAllBranches = false;
@@ -6027,7 +6059,7 @@ function sumSystemOrders(orders, f){
 window.__histView = window.__histView || 'all';
 var HIST_VIEW_LABELS = {
   all:'Tất cả bill', revenue:'💰 Bill tính doanh thu', cash:'💵 Bill có thu tiền mặt',
-  bank:'📱 Bill có chuyển khoản', app:'📱 Đơn từ App Order (đã tính vào doanh thu)', debt:'📕 Bill công nợ', unpaid:'🪑 Bill khách ngồi lại - chưa thu'
+  bank:'📱 Bill có chuyển khoản', app:'📱 Đơn từ App Order (đã tính vào doanh thu)', debt:'📕 Bill công nợ', unpaid:'🪑 Bill ngồi lại - chưa thu'
 };
 function setHistoryView(v, opts){
   v = HIST_VIEW_LABELS[v] ? v : 'all';
@@ -6410,7 +6442,7 @@ function mxOrderNotice(o){
   if(hasExtra) rows.push(`➕ <b>CÓ GỌI THÊM</b>`);
   return rows.length ? `<div class="mx-notice">${rows.join('<br>')}</div>` : '';
 }
-function mxTblName(t){ return String(t == null ? '' : t).replace('Mang đi / Khách lẻ', 'Mang đi'); }
+function mxTblName(t){ return String(t == null ? '' : t).replace('Mang đi / Khách lẻ', 'Mang đi').replace(/Khách ngồi lại/g, 'Ngồi lại'); }
 function mxSeqLabel(o, seq, byId, depth){
   depth = depth || 0; if(!o || depth > 5) return [];
   if(seq[o.id]) return [seq[o.id]];
@@ -6481,8 +6513,8 @@ function mxFmtIso(iso){ const d = new Date(iso); if(isNaN(d)) return ''; const q
 function mxOrderEventsHtml(o){
   const byId = window.__mxById || {}, rows = [];
   const lastPayChange = (o.paymentChanges && o.paymentChanges.length) ? o.paymentChanges[o.paymentChanges.length - 1] : null;
-  if(o.dineIn && !isUnpaidOrder(o) && o.orderTime) rows.push(`🪑 <b>Khách ngồi lại</b> · đặt lúc ${escapeHtml(o.orderTime)} · 💰 thanh toán lúc ${escapeHtml(o.paidTime || '')} (${escapeHtml(o.paidBy || '')})${paidOnBehalfTag(o)}`);
-  else if(o.dineIn && o.orderTime) rows.push(`🪑 <b>Khách ngồi lại</b> · đặt lúc ${escapeHtml(o.orderTime)} · chưa thanh toán`);
+  if(o.dineIn && !isUnpaidOrder(o) && o.orderTime) rows.push(`🪑 <b>Ngồi lại</b> · đặt lúc ${escapeHtml(o.orderTime)} · 💰 thanh toán lúc ${escapeHtml(o.paidTime || '')} (${escapeHtml(o.paidBy || '')})${paidOnBehalfTag(o)}`);
+  else if(o.dineIn && o.orderTime) rows.push(`🪑 <b>Ngồi lại</b> · đặt lúc ${escapeHtml(o.orderTime)} · chưa thanh toán`);
   if(isCompletedOrder(o)) rows.push(`✅ <b>Hoàn thành:</b> ${escapeHtml(o.completedTime || '')} (${escapeHtml(o.completedBy || '')})`);
   if(lastPayChange) rows.push(`💱 <b>Đã đổi hình thức TT:</b> ${escapeHtml(lastPayChange.from)} → ${escapeHtml(lastPayChange.to)} (${escapeHtml(lastPayChange.by)})`);
   if(o.mergedFrom && o.mergedFrom.length) rows.push(`🔗 <b>Gộp ${o.mergedFrom.length} đơn</b>${o.mergedAt ? ' lúc ' + escapeHtml(mxFmtIso(o.mergedAt)) : ''}${o.mergedBy ? ' (' + escapeHtml(o.mergedBy) + ')' : ''}:<br>` + o.mergedFrom.map(m => `&nbsp;&nbsp;• ${escapeHtml(m.table || '')} · đặt ${escapeHtml(m.time || '')}${m.staffName ? ' · ' + escapeHtml(m.staffName) : ''} · ${fmt(m.totalPrice || 0)}đ`).join('<br>'));
@@ -8347,7 +8379,7 @@ function saveAttendanceCfg(){
 /* ============ FIX CHECKOUT: Nút Ra Ca ============ */
 window.mxCheckoutCash = ()=>{
   const _pend = (DATA && DATA.orders || []).filter(o => isUnpaidOrder(o) && !isCancelledOrder(o) && mxIsMe(o.staffName));
-  if(_pend.length && !confirm(`⚠️ Bạn còn ${_pend.length} bill khách ngồi lại CHƯA THANH TOÁN (${fmt(_pend.reduce((s,o)=>s+(o.totalPrice||0),0))}đ).\n\nCác bill này chưa được tính vào quỹ ca của bạn. Sau khi bạn kết ca, nhân viên ca sau vẫn thu hộ được (doanh số vẫn tính cho bạn, tiền tính vào quỹ của người thu). Vẫn tiếp tục kết ca?`)) return;
+  if(_pend.length && !confirm(`⚠️ Bạn còn ${_pend.length} bill ngồi lại CHƯA THANH TOÁN (${fmt(_pend.reduce((s,o)=>s+(o.totalPrice||0),0))}đ).\n\nCác bill này chưa được tính vào quỹ ca của bạn. Sau khi bạn kết ca, nhân viên ca sau vẫn thu hộ được (doanh số vẫn tính cho bạn, tiền tính vào quỹ của người thu). Vẫn tiếp tục kết ca?`)) return;
   const todayStr = toVNDateStr(getVietnamTimeNow());
   const staffName = CURRENT_USER.name;
   const shiftDay = getShiftDayStr();
@@ -10741,7 +10773,7 @@ const TAG6_HISTORY_OPTIONS = [
   ['cash', 'Doanh thu tiền mặt'],
   ['bank', 'Doanh thu chuyển khoản'],
   ['debt', 'Công nợ chưa thu'],
-  ['unpaid', 'Khách ngồi lại chưa thanh toán']
+  ['unpaid', 'Ngồi lại chưa thanh toán']
 ];
 function isTag6HistoryVisible(user, key){
   const prefs = user && user.tag6HistoryDisplay;
@@ -14373,7 +14405,7 @@ function wDetailHtml(x){
     const su = outR.shiftSummary;
     if(su){
       let b = row('Số ly bán được', '<span class="mxsd-big">' + (su.cups || 0) + ' ly</span>') + row('Số đơn', (su.orders || 0)) + row('Doanh thu', fmt(su.revenue || 0) + 'đ') + row('Tiền mặt / Chuyển khoản', fmt(su.cash || 0) + 'đ / ' + fmt(su.bank || 0) + 'đ');
-      if(su.unpaidCount) b += row('Khách ngồi lại chưa thanh toán', su.unpaidCount + ' bill · ' + fmt(su.unpaidAmt || 0) + 'đ');
+      if(su.unpaidCount) b += row('Ngồi lại chưa thanh toán', su.unpaidCount + ' bill · ' + fmt(su.unpaidAmt || 0) + 'đ');
       if(su.debtCount) b += row('Công nợ', su.debtCount + ' bill · ' + fmt(su.debtAmt || 0) + 'đ');
       if(su.cancelledCount) b += row('Bill hủy', su.cancelledCount + ' · ' + fmt(su.cancelledAmt || 0) + 'đ');
       h += `<div class="mxsd-sec"><div class="mxsd-h">🥤 Bán hàng</div>${b}</div>`;
