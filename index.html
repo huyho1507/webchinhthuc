@@ -1732,13 +1732,11 @@ html.lite .header-lite-hint{display:inline!important;}
 <style id="clock-layout-fit">
 .live-clock-badge{box-sizing:border-box;min-width:0;max-width:100%;overflow:hidden;white-space:normal;}
 .live-clock-icon{flex:0 0 auto;line-height:1;}
-.live-clock-content{display:flex;align-items:center;gap:5px;min-width:0;max-width:100%;white-space:nowrap;line-height:1.1;}
-#clock-time-span,#clock-date-span{display:inline-block;white-space:nowrap;}
-#clock-date-span{font-size:.9em;opacity:.92;}
+.live-clock-content{display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:100%;white-space:nowrap;line-height:1.1;}
+#clock-time-span{display:inline-block;white-space:nowrap;}
 @media(max-width:600px){
-  .header-right-area > .live-clock-badge{gap:4px;padding:5px 4px;overflow:hidden;}
-  .live-clock-content{flex-direction:column;align-items:flex-start;gap:2px;}
-  #clock-date-span{font-size:.86em;}
+  .views-clock-stack > .live-clock-badge{gap:4px;padding:3px 6px;overflow:hidden;}
+  .live-clock-content{flex-direction:row;align-items:center;gap:0;}
 }
 </style>
 
@@ -1762,6 +1760,22 @@ html.lite .header-lite-hint{display:inline!important;}
 .mxm-p{color:#1e8449;font-weight:900;flex:none}.mxm-m{color:#c0392b;font-weight:900;flex:none}
 /* nút chuyển quán nhanh luôn nổi khi cuộn xuống */
 #mx-float-shop{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:10px;z-index:900;display:none;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;border:2px solid;color:#fff;font-weight:900;font-size:13px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35);text-shadow:0 1px 2px rgba(0,0,0,.3);max-width:70vw;white-space:nowrap}
+</style>
+<style id="mx-v4-css">
+/* Ô chủ đề (Ruby…): nhỏ gọn, cùng hàng với chuông / sao / Sai phạm — không chiếm cả hàng */
+.header-quick-row{flex-wrap:nowrap!important;}
+.header-quick-row > .priority-theme-picker{flex:0 1 auto!important;min-width:0!important;margin-left:0!important;order:-1!important;grid-column:auto!important;}
+.header-quick-row > .priority-theme-picker > summary{width:auto!important;min-width:0!important;min-height:42px!important;padding:6px 9px!important;gap:4px!important;font-size:11px!important;white-space:nowrap;}
+.header-quick-row .priority-theme-label{display:none!important;}
+.header-quick-row #priority-theme-current{max-width:64px!important;font-size:10.5px!important;}
+.header-quick-row > .priority-theme-picker > summary .priority-theme-caret{font-size:9px;}
+/* món gọi thêm / gộp đơn trong khung đơn */
+.mx-item-add{background:#e3f6e8;border-left:4px solid #2e9e5b;border-radius:6px;padding:2px 7px;margin:2px 0;color:#1b7a43;font-weight:700;}
+.mx-item-add b{color:#14683a;}\n.mx-notice{background:#e3f6e8;border:1.5px solid #2e9e5b;color:#1b7a43;border-radius:8px;padding:4px 9px;margin:4px 0 6px;font-size:12.5px;font-weight:700;line-height:1.5;}
+.mx-item-add i{color:#2e7d4f;}
+.mx-item-add .mx-item-tag{font-size:10.5px;font-weight:800;color:#1e7a43;background:#c4e8cd;border-radius:5px;padding:1px 6px;white-space:nowrap;}
+.mx-seq{font-size:11px;font-weight:900;color:#fff;background:#6b4f2a;border-radius:6px;padding:2px 7px;white-space:nowrap;}
+.mx-events{font-size:12px;line-height:1.7;background:#f4faf6;border:1px dashed #86c79a;border-radius:8px;padding:8px 10px;margin-bottom:8px;}
 </style>
 </head>
 <body>
@@ -2195,10 +2209,10 @@ html.lite .header-lite-hint{display:inline!important;}
 <div class="modal-overlay" id="edit-order-modal" style="display:none;">
   <div class="modal-card" style="max-width:560px; max-height:92vh; overflow-y:auto;">
     <h3 style="margin-top:0; font-size:18px;" id="edit-order-title">✏️ Điều Chỉnh Hóa Đơn</h3>
-    <div id="edit-order-staff-note" style="display:none; font-size:12px; font-weight:700; background:#fff3dc; border:1.5px dashed #e67e22; border-radius:10px; padding:8px 10px; margin-bottom:10px; color:#8a5a1f;">👤 Quyền nhân viên: được <b>đổi món</b>, <b>thêm topping</b>, <b>đổi thanh toán từng ly</b> và <b>gọi thêm món</b>. <b>Không được xóa ly / bỏ topping đã gọi</b>. Chủ quán sẽ nhận thông báo khi bạn lưu.</div>
+    <div id="edit-order-staff-note" style="display:none; font-size:12px; font-weight:700; background:#fff3dc; border:1.5px dashed #e67e22; border-radius:10px; padding:8px 10px; margin-bottom:10px; color:#8a5a1f;">👤 Quyền nhân viên: được <b>đổi món</b>, <b>thêm topping</b>, <b>đổi cách chia thanh toán theo ly / số tiền</b> và <b>gọi thêm món</b>. <b>Không được xóa ly / bỏ topping đã gọi</b>. Chủ quán sẽ nhận thông báo khi bạn lưu.</div>
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">
       <div><label style="font-size:11px; font-weight:700; color:var(--muted);">📍 Bàn / Khách:</label><input type="text" id="edit-order-table" style="margin-top:3px; font-weight:700;"></div>
-      <div><label style="font-size:11px; font-weight:700; color:var(--muted);">💳 Thanh Toán:</label><select id="edit-order-payment" style="margin-top:3px; font-weight:700;" onchange="onEditOrderPaymentChange(this.value)"><option value="Tiền mặt">💵 Tất cả tiền mặt</option><option value="Chuyển khoản">📱 Tất cả chuyển khoản</option><option value="MIXED">💵+📱 Chia theo từng ly</option></select></div>
+      <div><label style="font-size:11px; font-weight:700; color:var(--muted);">💳 Thanh Toán:</label><select id="edit-order-payment" style="margin-top:3px; font-weight:700;" onchange="onEditOrderPaymentChange(this.value)"><option value="Tiền mặt">💵 Tất cả tiền mặt</option><option value="Chuyển khoản">📱 Tất cả chuyển khoản</option><option value="MIXED">💵+📱 Chia theo từng ly</option><option value="MIXED_AMOUNT">💵+📱 Chia theo số tiền</option></select></div>
     </div>
     <label style="font-size:11px; font-weight:700; color:var(--muted);">📝 Ghi chú chung:</label>
     <input type="text" id="edit-order-note" style="margin-top:3px; margin-bottom:14px;">
@@ -2210,6 +2224,14 @@ html.lite .header-lite-hint{display:inline!important;}
     <div style="display:flex; justify-content:space-between; font-size:13px; font-weight:700; margin-bottom:4px;"><span>Tổng số ly:</span><span id="edit-order-total-qty">0 ly</span></div>
     <div id="edit-order-voucher-line" style="display:none; justify-content:space-between; gap:8px; font-size:12.5px; font-weight:700; margin-bottom:4px; background:#e8f5e9; border:1.5px dashed #81c784; color:#2e7d32; border-radius:10px; padding:6px 10px;"></div>
     <div style="display:flex; justify-content:space-between; font-size:16px; font-weight:800; margin-bottom:6px;"><span>Tổng tiền:</span><span id="edit-order-total-price" style="color:var(--good);">0đ</span></div>
+    <div id="edit-order-amount-split" style="display:none; margin:8px 0; background:#f2f7ff; border:1.5px solid #c9d8f0; border-radius:10px; padding:10px;">
+      <div style="font-size:12px; color:var(--muted); margin-bottom:7px; text-align:center;">Chia theo <b>số tiền thực thu</b>; nhập một khoản, khoản còn lại tự cân bằng đúng tổng bill.</div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <label style="font-size:11px; font-weight:800; color:#1e7a43;">💵 Tiền mặt (đ)<input type="text" inputmode="numeric" id="edit-order-split-cash" style="width:100%; margin-top:3px; font-size:16px; font-weight:900; text-align:right; border:2px solid #2e9e5b; border-radius:9px; padding:8px;" oninput="onEditOrderAmountInput('cash')"></label>
+        <label style="font-size:11px; font-weight:800; color:#2a5ab0;">📱 Chuyển khoản (đ)<input type="text" inputmode="numeric" id="edit-order-split-bank" style="width:100%; margin-top:3px; font-size:16px; font-weight:900; text-align:right; border:2px solid #2f6fd6; border-radius:9px; padding:8px;" oninput="onEditOrderAmountInput('bank')"></label>
+      </div>
+      <div id="edit-order-split-msg" style="font-size:12px; font-weight:800; text-align:center; margin-top:7px;"></div>
+    </div>
     <div id="edit-order-pay-summary" style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:12.5px; font-weight:700; margin-bottom:16px; background:#f6f1e4; border:1.5px dashed #d9cba6; border-radius:10px; padding:8px 10px;"></div>
     <div style="display:flex; gap:10px;"><button class="btn ghost" style="flex:1;" id="btn-cancel-edit-order">Hủy</button><button class="btn success" style="flex:1.5;" id="btn-save-edit-order">💾 LƯU THAY ĐỔI</button></div>
   </div>
@@ -2291,10 +2313,13 @@ html.lite .header-lite-hint{display:inline!important;}
       <div class="quick-z-badge quick-clock-badge" id="quick-clock-badge" style="display:none;" onclick="mxQuickClock()" title="Vào ca / Ra ca nhanh">
         <span class="qc-icon" id="qc-icon"></span><span class="qc-text" id="qc-text">Vào ca</span>
       </div>
-      <div class="views-badge owner-only" id="menu-views-badge" onclick="openMenuViewsModal()" title="Số khách mở trang đặt món trong ngày (mỗi thiết bị tính 1 lần). Bấm để xem các ngày trước">
-        <div class="vb-title">🌐 KHÁCH TRUY CẬP</div>
-        <div class="money-row"><span>Hôm nay</span><b id="hdr-views-today">0</b></div>
-        <div class="money-row"><input type="date" class="vb-date" id="views-date-input" onclick="event.stopPropagation()" onchange="renderMenuViewsBadge()"><b id="hdr-views-picked">0</b></div>
+      <div class="views-clock-stack">
+        <div class="views-badge owner-only" id="menu-views-badge" onclick="openMenuViewsModal()" title="Số khách mở trang đặt món trong ngày (mỗi thiết bị tính 1 lần). Bấm để xem các ngày trước">
+          <div class="vb-title">🌐 KHÁCH TRUY CẬP</div>
+          <div class="money-row"><span>Hôm nay</span><b id="hdr-views-today">0</b></div>
+          <div class="money-row"><input type="date" class="vb-date" id="views-date-input" onclick="event.stopPropagation()" onchange="renderMenuViewsBadge()"><b id="hdr-views-picked">0</b></div>
+        </div>
+        <div class="live-clock-badge" id="live-clock-display" aria-label="Giờ hiện tại"><span class="live-clock-icon" aria-hidden="true">🕒</span><span class="live-clock-content"><span id="clock-time-span">00:00:00</span></span></div>
       </div>
     </div>
 
@@ -2302,12 +2327,22 @@ html.lite .header-lite-hint{display:inline!important;}
       <button type="button" class="lite-switch" data-lite-toggle role="switch" aria-checked="false" title="Dành cho máy POS: chạy thật nhẹ, ẩn Công Thức/Menu, Kho, Phân Tích, Xuất Excel, Nhật ký chấm công; chỉ xem doanh thu ngày &amp; tuần. Tắt để dùng đủ chức năng">
         <span>🖥️ Máy POS Summy</span><span class="lite-switch-state">TẮT</span><span class="lite-switch-track"><span class="lite-switch-knob"></span></span>
       </button>
-      <button type="button" class="lite-switch priority-switch" data-priority-toggle role="switch" aria-checked="false" aria-disabled="false" title="Giao diện Priority — mở bảng Chủ đề để chọn màu và nền">
-        <span>👑 Priority</span><span class="lite-switch-state">TẮT</span><span class="lite-switch-track"><span class="lite-switch-knob"></span></span>
+      <button type="button" class="lite-switch priority-switch" data-priority-toggle role="switch" aria-checked="false" aria-disabled="false" title="Giao diện Đa sắc — mở bảng chọn màu và nền">
+        <span>🎨 Đa sắc</span><span class="lite-switch-state">TẮT</span><span class="lite-switch-track"><span class="lite-switch-knob"></span></span>
       </button>
-      <details class="priority-theme-picker" id="priority-theme-picker">
-        <summary title="Chọn bảng màu và họa tiết nền Priority">🎨 <span class="priority-theme-label">Chủ đề</span><b id="priority-theme-current">Cacao</b><span class="priority-theme-caret">▾</span></summary>
-        <div class="priority-theme-options" role="group" aria-label="Chọn theme Priority">
+      <div class="header-quick-row" aria-label="Lối tắt nhanh">
+        <div class="notification-bell-container" id="noti-bell-container" style="display:none;">
+          <button class="bell-btn" id="btn-toggle-noti">🔔<span class="bell-badge" id="noti-badge-count">0</span></button>
+          <div class="noti-dropdown" id="noti-dropdown-menu">
+            <div class="noti-header"><span>Thông Báo</span><span style="font-size:11px; color:var(--accent); cursor:pointer;" onclick="markAllNotificationsAsRead()">Đánh dấu đã đọc</span></div>
+            <div class="noti-body" id="noti-list-body"><div style="padding:16px; text-align:center; font-size:12px; color:var(--muted);">Không có thông báo nào</div></div>
+          </div>
+        </div>
+        <span id="shop-rating-summary" title="Điểm đánh giá chất lượng quán" style="display:none; align-items:center; justify-content:center; gap:3px; margin-left:0; padding:5px 8px; border:1px solid #f1d28a; border-radius:999px; background:#fff8e6; color:#8a5b00; font-size:11px; font-weight:900; white-space:nowrap;">⭐ <b id="shop-rating-average">—</b> <span id="shop-rating-count">(0)</span></span>
+        <button type="button" id="header-violation-shortcut" aria-label="Mở danh sách sai phạm nhân viên trong quán" title="Mở nhanh danh sách sai phạm nhân viên trong quán" onclick="openAutoDeductModal()" style="display:none">⚠ Sai phạm</button>
+        <details class="priority-theme-picker" id="priority-theme-picker">
+        <summary title="Chọn bảng màu và họa tiết nền Đa sắc">🎨 <span class="priority-theme-label">Chủ đề</span><b id="priority-theme-current">Cacao</b><span class="priority-theme-caret">▾</span></summary>
+        <div class="priority-theme-options" role="group" aria-label="Chọn màu Đa sắc">
           <button type="button" data-priority-theme-choice="classic" aria-pressed="false"><i class="theme-dot theme-cacao"></i><span>Cacao Gold</span></button>
           <button type="button" data-priority-theme-choice="ocean" aria-pressed="false"><i class="theme-dot theme-ocean"></i><span>Đại dương</span></button>
           <button type="button" data-priority-theme-choice="ruby" aria-pressed="false"><i class="theme-dot theme-ruby"></i><span>Ruby đỏ</span></button>
@@ -2325,15 +2360,7 @@ html.lite .header-lite-hint{display:inline!important;}
           <button type="button" data-priority-theme-choice="latte" aria-pressed="false"><i class="theme-dot theme-latte"></i><span>Cà phê sữa</span></button>
           <button type="button" data-priority-theme-choice="indigo" aria-pressed="false"><i class="theme-dot theme-indigo"></i><span>Biển đêm</span></button>
         </div>
-      </details>
-      <div class="live-clock-badge" id="live-clock-display" aria-label="Giờ và ngày hiện tại"><span class="live-clock-icon" aria-hidden="true">🕒</span><span class="live-clock-content"><span id="clock-time-span">00:00:00</span><span id="clock-date-span">00/00/0000</span></span></div>
-      <div class="notification-bell-container" id="noti-bell-container" style="display:none;">
-        <button class="bell-btn" id="btn-toggle-noti">🔔<span class="bell-badge" id="noti-badge-count">0</span></button>
-        <span id="shop-rating-summary" title="Điểm đánh giá chất lượng quán" style="display:inline-flex; align-items:center; gap:3px; margin-left:7px; padding:5px 8px; border:1px solid #f1d28a; border-radius:999px; background:#fff8e6; color:#8a5b00; font-size:11px; font-weight:900; white-space:nowrap;">⭐ <b id="shop-rating-average">—</b> <span id="shop-rating-count">(0)</span></span>
-        <div class="noti-dropdown" id="noti-dropdown-menu">
-          <div class="noti-header"><span>Thông Báo</span><span style="font-size:11px; color:var(--accent); cursor:pointer;" onclick="markAllNotificationsAsRead()">Đánh dấu đã đọc</span></div>
-          <div class="noti-body" id="noti-list-body"><div style="padding:16px; text-align:center; font-size:12px; color:var(--muted);">Không có thông báo nào</div></div>
-        </div>
+        </details>
       </div>
       <div class="user-badge" id="user-badge">
         <div class="ping-orb p-off" id="ping-orb" role="status" aria-live="off" title="Tốc độ kết nối tới máy chủ"><b id="ping-val">--</b><small>ms</small></div>
@@ -2452,7 +2479,7 @@ html.lite .header-lite-hint{display:inline!important;}
       <div id="history-staff-cups" style="margin-top:12px;"></div>
     </div>
     <div class="card">
-      <h2>📜 Chi Tiết Hóa Đơn</h2>
+      <div class="history-orders-header"><h2>📜 Chi Tiết Hóa Đơn</h2><input type="search" id="history-order-search" placeholder="🔎 Tìm số đơn hoặc tên món…" aria-label="Tìm đơn theo số đơn hoặc tên món" oninput="window.__histLimit=60;renderHistoryOrders()"></div>
       <div id="history-view-bar"></div>
       <div id="merge-bar"></div>
       <div id="history-order-list"></div>
@@ -2586,7 +2613,7 @@ html.lite .header-lite-hint{display:inline!important;}
       <summary><h2 class="mx-brew-h2">⏱ Đồng Hồ Đếm Giờ<span class="mx-shop-tag"></span></h2><span class="ing-fold-arrow"></span></summary>
       <div id="mx-brew-admin" style="margin-top:8px;"></div>
     </details>
-    <details class="card ing-fold owner-manager-only" id="oos-card" style="border-color:#e57373; display:none;">
+    <details class="card ing-fold" id="oos-card" style="border-color:#e57373; display:none;">
       <summary><h2 style="color:#b3261e;">📢 Báo Hết Nguyên Liệu Theo Ngày<span class="mx-shop-tag"></span></h2><span class="ing-fold-badge" id="oos-badge"></span><span class="ing-fold-arrow"></span></summary>
       <div style="display:flex; gap:8px; align-items:center; margin-top:8px; flex-wrap:wrap;"><label style="font-size:12px; font-weight:700; color:var(--muted);">📅 Xem ngày:</label><input type="date" id="oos-date" onchange="renderOosReports()" style="max-width:170px;"><button type="button" class="btn small ghost" onclick="document.getElementById('oos-date').value=''; renderOosReports();">14 ngày gần đây</button></div>
       <div id="oos-body" style="margin-top:8px;"></div>
@@ -3434,22 +3461,18 @@ initServiceReviewsListener();
 
 function startLiveClock() {
   const clockSpan = document.getElementById('clock-time-span');
-  const clockDateSpan = document.getElementById('clock-date-span');
   const clockBadge = document.getElementById('live-clock-display');
   if(!clockSpan || !clockBadge) return;
   if(CURRENT_USER) clockBadge.style.display = 'inline-flex'; else { clockBadge.style.display = 'none'; return; }
+  clockBadge.style.marginTop = CURRENT_USER.role === 'staff' ? '6px' : '';
   let lastCheckedDateStr = getShiftDayStr();
   function updateClock() {
     const vnTime = getVietnamTimeNow();
     const hours = String(vnTime.getHours()).padStart(2, '0');
     const mins = String(vnTime.getMinutes()).padStart(2, '0');
     const secs = String(vnTime.getSeconds()).padStart(2, '0');
-    const day = String(vnTime.getDate()).padStart(2, '0');
-    const month = String(vnTime.getMonth() + 1).padStart(2, '0');
-    const year = vnTime.getFullYear();
     if(!document.hidden){
       clockSpan.textContent = `${hours}:${mins}:${secs}`;
-      if(clockDateSpan) clockDateSpan.textContent = `${day}/${month}/${year}`;
     }
     if (checkShiftDayRollover()) {
       renderHeaderMoneyBadge();
@@ -4236,6 +4259,24 @@ function orderPayLabel(o){
   if(isUnpaidOrder(o)) return '⏳ Chưa thu tiền';
   if(isMixedOrder(o)) return `Tiền mặt ${fmt(orderCashAmt(o))}đ + CK ${fmt(orderBankAmt(o))}đ`;
   return (o && o.paymentMethod) || 'Tiền mặt';
+}
+function mxPaymentTone(cash, bank){
+  cash = Math.max(0, Number(cash) || 0); bank = Math.max(0, Number(bank) || 0);
+  return cash > 0 && bank > 0 ? 'mixed' : (bank > 0 ? 'bank' : 'cash');
+}
+function mxPaymentToneColor(tone){ return tone === 'mixed' ? '#8a5a1f' : (tone === 'bank' ? '#2f5fa6' : 'var(--good)'); }
+function mxPaymentToneBg(tone){ return tone === 'mixed' ? '#fdf1dc' : (tone === 'bank' ? '#e7effb' : '#e6f4ea'); }
+function mxPrepaidAmounts(x, byId){
+  const src = x && x.id != null && byId ? byId[x.id] : null;
+  if(src) return { cash: Math.max(0, Number(orderCashAmt(src)) || 0), bank: Math.max(0, Number(orderBankAmt(src)) || 0) };
+  const total = Math.max(0, Number(x && x.totalPrice) || 0), label = String((x && (x.payLabel || x.paymentMethod)) || '');
+  const cashMatch = label.match(/(?:tiền mặt|\btm\b)\s*([\d.,]+)\s*đ?/i);
+  const bankMatch = label.match(/(?:chuyển khoản|\bck\b)\s*([\d.,]+)\s*đ?/i);
+  const amount = m => m ? (parseInt(String(m[1]).replace(/\D/g, ''), 10) || 0) : 0;
+  if(cashMatch && bankMatch) return { cash: amount(cashMatch), bank: amount(bankMatch) };
+  if(/tiền mặt/i.test(label) && /(?:chuyển khoản|\bck\b)/i.test(label)) return { cash: total / 2, bank: total / 2 };
+  if(/chuyển khoản|\bck\b/i.test(label)) return { cash: 0, bank: total };
+  return { cash: total, bank: 0 };
 }
 function isCompletedOrder(o){ return !!o && o.status === 'Hoàn thành'; }
 function isCancelledOrder(o){ return !!o && (o.status === 'Đã hủy' || o.status === 'Yêu cầu hủy'); }
@@ -5243,6 +5284,7 @@ document.getElementById('btn-logout').addEventListener('click', ()=>{
   localStorage.removeItem('meoxam-cost-data-v62_session');
   localStorage.removeItem(STORAGE_KEY + '_session');
   CURRENT_USER = null;
+  const _oosLogoutCard = document.getElementById('oos-card'); if(_oosLogoutCard) _oosLogoutCard.style.display = 'none';
   window.__mxManagerSalaryUnlocked = false;
   try{ applyPriorityState(); }catch(e){}
   if(window.liveClockInterval) clearInterval(window.liveClockInterval);
@@ -5271,6 +5313,10 @@ function applyRolePermissions(){
   document.querySelectorAll('.owner-manager-only').forEach(el=>{ el.style.display = (isOwner || isManager) ? 'block' : 'none'; });
   const bellContainer = document.getElementById('noti-bell-container');
   if (bellContainer) bellContainer.style.display = CURRENT_USER ? 'inline-block' : 'none';
+  const shopRatingSummary = document.getElementById('shop-rating-summary');
+  if (shopRatingSummary) shopRatingSummary.style.display = CURRENT_USER ? 'inline-flex' : 'none';
+  const violationShortcut = document.getElementById('header-violation-shortcut');
+  if (violationShortcut) violationShortcut.style.display = (isOwner || isManager) ? 'inline-flex' : 'none';
   renderHeaderMoneyBadge();
   document.getElementById('clock-in-box').style.display = 'block';
   document.getElementById('shift-current-staff').textContent = CURRENT_USER.name;
@@ -5656,13 +5702,15 @@ function openOrderPayModal(order){
   document.getElementById('opm-total').textContent = fmt(order.totalPrice || 0) + 'đ';
   document.getElementById('order-pay-modal').style.display = 'flex';
   if(isMixedOrder(order)){
-    // Bill chia từng ly: hiện rõ số tiền mặt / chuyển khoản, xác nhận 1 lần → mỗi phần vào đúng quỹ
+    // Bill chia theo tiền mặt/chuyển khoản: xác nhận 1 lần → từng phần vào đúng quỹ
     const cash = orderCashAmt(order), bank = orderBankAmt(order);
-    const lines = (order.items || []).map(i => {
-      const sp = itemPaySplit(order, i);
-      return '<div style="font-size:12px; padding:2px 0;">• ' + escapeHtml(i.name) + ' (' + escapeHtml(i.size || '') + ') — ' +
-        (sp.cq > 0 ? '💵 ' + sp.cq + ' ly' : '') + (sp.cq > 0 && sp.bq > 0 ? ' · ' : '') + (sp.bq > 0 ? '📱 ' + sp.bq + ' ly' : '') + '</div>';
-    }).join('');
+    const lines = (typeof order.splitBank === 'number' && order.splitBank > 0)
+      ? '<div style="font-size:12px; padding:2px 0;">Bill đã chia theo <b>số tiền thực thu</b>, không chia theo từng ly.</div>'
+      : (order.items || []).map(i => {
+          const sp = itemPaySplit(order, i);
+          return '<div style="font-size:12px; padding:2px 0;">• ' + escapeHtml(i.name) + ' (' + escapeHtml(i.size || '') + ') — ' +
+            (sp.cq > 0 ? '💵 ' + sp.cq + ' ly' : '') + (sp.cq > 0 && sp.bq > 0 ? ' · ' : '') + (sp.bq > 0 ? '📱 ' + sp.bq + ' ly' : '') + '</div>';
+        }).join('');
     document.getElementById('opm-split').innerHTML =
       '<div style="background:#e6f4ea; border:3px solid #2e9e5b; border-radius:12px; padding:10px 12px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">' +
         '<span style="font-weight:800; color:#1e7a43;">💵 THU TIỀN MẶT</span><span style="font-weight:900; font-size:20px; color:#1e7a43;">' + fmt(cash) + 'đ</span></div>' +
@@ -5754,7 +5802,7 @@ function submitOrderBill(dineIn){
   _orderSubmitLockUntil=_submitNow+2500;
   setTimeout(function(){ if(Date.now()>=_orderSubmitLockUntil) _orderSubmitLockUntil=0; },2600);
   closeOrderTypeModal();
-  const tableName = document.getElementById('table-number').value.trim() || (dineIn ? 'Khách ngồi lại' : 'Mang đi / Khách lẻ');
+  const tableName = document.getElementById('table-number').value.trim() || (dineIn ? 'Khách ngồi lại' : 'Mang đi');
   const paymentMethod = dineIn ? 'Tiền mặt' : document.getElementById('order-payment-method').value; // ngồi lại: chưa biết hình thức, chọn lúc thu tiền ở tab 2
   const generalNote = document.getElementById('order-general-note').value.trim();
   const nowVN = getVietnamTimeNow();
@@ -5778,6 +5826,8 @@ function submitOrderBill(dineIn){
   };
   if(dineIn){ order.dineIn = true; order.unpaid = true; } // ngồi lại: chưa tính tiền vào quỹ cho tới khi bấm "Đã thanh toán"
   if(!DATA.orders) DATA.orders = [];
+  mxEnsureSeq();
+  order.seqLog = [mxNextSeq()];   /* số đơn cố định = số đơn hiện tại + 1 */
   DATA.orders.unshift(order);
   meoxamOutboxAdd(order); // cất đơn vào bộ nhớ máy ngay lập tức — chỉ xóa khi máy chủ xác nhận đã có
   const isBank = (paymentMethod === 'Chuyển khoản');
@@ -6006,6 +6056,7 @@ function renderHistoryViewBar(view, count){
     + '<span style="font-weight:800; font-size:13px; color:#1f4fa8;">Đang xem: ' + HIST_VIEW_LABELS[view] + ' · ' + count + ' bill</span>'
     + '<button class="btn small ghost" onclick="setHistoryView(\'all\')">↩ Xem đầy đủ</button></div>';
 }
+function mxHistorySearchFold(v){ return String(v || '').toLowerCase().replace(/đ/g, 'd').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, ''); }
 function renderHistoryOrders(){
   const selDate = mxHistDate();
   const selWeek = document.getElementById('history-week').value;
@@ -6081,25 +6132,48 @@ function renderHistoryOrders(){
     else if(_view === 'unpaid') _src = _unpaidAll;
     _listShown = _src.filter(_notMergedChild);
   }
+  const _searchEl = document.getElementById('history-order-search'), _query = mxHistorySearchFold(_searchEl ? _searchEl.value : '');
+  const _byId = {}; (DATA.orders || []).forEach(x => { if(x && x.id != null) _byId[x.id] = x; }); window.__mxById = _byId;
+  mxEnsureSeq(); window.__mxSeqC = null;
+  const _seq = mxBuildOrderSeq();
+  if(_query) _listShown = _listShown.filter(o => {
+    const orderNos = mxHistorySearchFold(mxNumsLabel(o) + ' ' + mxSeqLabel(o, _seq, _byId).join(' '));
+    const searchItems = (o.items || []).slice();
+    (o.prepaid || []).forEach(x => (x.items || []).forEach(i => searchItems.push(i)));
+    const itemNames = mxHistorySearchFold(searchItems.map(i => i && i.name || '').join(' '));
+    return orderNos.includes(_query) || itemNames.includes(_query);
+  });
   // Bill mới ghi nhận nằm trên cùng: đơn ngồi lại đã thu tính theo GIỜ THU, đơn khác theo giờ bấm
   const _recTs = o => (o.paidAt && !o.unpaid) ? o.paidAt : (getOrderTs(o) || o.createdAt || 0);   /* đơn đã thu: xếp theo LÚC THU tiền (mới nhất lên đầu) */
   _listShown = _listShown.slice().sort((a, b) => _recTs(b) - _recTs(a));
   try{ renderHistoryViewBar(_view, _listShown.length); }catch(e){ console.error(e); }
-  if(_listShown.length === 0){ wrap.innerHTML = '<p style="font-size:12.5px; color:var(--muted); text-align:center; padding:16px 0;">' + (_view === 'all' ? 'Không có đơn order nào.' : 'Không có bill nào thuộc loại này trong bộ lọc hiện tại.') + '</p>'; return; }
-  const _hKey = labelText + '|' + (document.getElementById('history-date').value || '') + '|' + _view;
+  if(_listShown.length === 0){ wrap.innerHTML = '<p style="font-size:12.5px; color:var(--muted); text-align:center; padding:16px 0;">' + (_query ? 'Không tìm thấy đơn khớp số đơn hoặc tên món này.' : (_view === 'all' ? 'Không có đơn order nào.' : 'Không có bill nào thuộc loại này trong bộ lọc hiện tại.')) + '</p>'; return; }
+  const _hKey = labelText + '|' + (document.getElementById('history-date').value || '') + '|' + _view + '|' + _query;
   if(window.__histKey !== _hKey){ window.__histKey = _hKey; window.__histLimit = 60; }
   const _hLimit = window.__histLimit || 60;
   const _listCut = _listShown.length > _hLimit ? _listShown.slice(0, _hLimit) : _listShown;
   const _openDet = new Set(Array.prototype.map.call(wrap.querySelectorAll('details.order-detail-box[open]'), d => d.getAttribute('data-k')));
   wrap.innerHTML = _listCut.map(o=>{
     const isMixed = isMixedOrder(o);
+    const prepaidRows = Array.isArray(o.prepaid) ? o.prepaid.filter(Boolean) : [];
+    const prepaidPrice = prepaidRows.reduce((s,x)=>s+(Number(x.totalPrice)||0),0);
+    const prepaidQty = prepaidRows.reduce((s,x)=>s+(Number(x.totalQty)||0),0);
+    const displayPrice = (Number(o.totalPrice)||0) + prepaidPrice;
+    const displayQty = (Number(o.totalQty)||0) + prepaidQty;
+    const isConsolidated = prepaidRows.length > 0 || (Array.isArray(o.mergedFrom) && o.mergedFrom.length > 1);
+    const prepaidTender = prepaidRows.reduce((a,x)=>{ const t=mxPrepaidAmounts(x,_byId); a.cash+=t.cash; a.bank+=t.bank; return a; },{cash:0,bank:0});
+    const displayCash = orderCashAmt(o) + prepaidTender.cash, displayBank = orderBankAmt(o) + prepaidTender.bank;
+    const displayTone = mxPaymentTone(isConsolidated ? displayCash : orderCashAmt(o), isConsolidated ? displayBank : orderBankAmt(o));
+    const prepaidTone = mxPaymentTone(prepaidTender.cash, prepaidTender.bank);
+    const displayIsMixed = displayTone === 'mixed', displayIsBank = displayTone === 'bank';
+    const isPaidConsolidated = isConsolidated && !isUnpaidOrder(o) && !isDebtOrder(o) && !isCancelledOrder(o);
+    const _sq = mxSeqLabel(o, _seq, _byId);
     const isBank = (o.paymentMethod === 'Chuyển khoản');
-    let payColor = isMixed ? '#8a5a1f' : (isBank ? '#2f5fa6' : 'var(--good)');
-    const payBg = isMixed ? '#fdf1dc' : (isBank ? '#e7effb' : '#e6f4ea');
+    let payColor = mxPaymentToneColor(displayTone);
+    const payBg = mxPaymentToneBg(displayTone);
     const isWebOrder = (o.source === 'web' || (o.table && o.table.includes('App:')));
     const isCancelRequest = (o.status === 'Yêu cầu hủy');
-    let bgStyle = isMixed ? 'linear-gradient(180deg,#fff6e6,#fffdf8)' : (isBank ? 'linear-gradient(180deg,#f4f8ff,#fffdf8)' : 'linear-gradient(180deg,#f1fbf5,#fffdf8)');
-    if (isWebOrder) { bgStyle = 'linear-gradient(180deg, #fff5cc, #fffdf8)'; }
+    let bgStyle = displayIsMixed ? 'linear-gradient(180deg,#fff6e6,#fffdf8)' : (displayIsBank ? 'linear-gradient(180deg,#f4f8ff,#fffdf8)' : 'linear-gradient(180deg,#f1fbf5,#fffdf8)');
     let borderStyle = '1.5px solid var(--line)';
     if (isCancelRequest) { borderStyle = '3px solid #000000'; payColor = '#000000'; }
     else if (isUnpaidOrder(o)) { borderStyle = '2.5px dashed #e67e22'; }
@@ -6119,37 +6193,30 @@ function renderHistoryOrders(){
     const debtBtn = canDebt ? `<button class="btn small" style="background:#b3261e; color:#fff; border-color:#b3261e;" onclick="markOrderDebt('${o.id}')">📕 Công nợ</button>` : '';
     return `
     <div id="hist-order-${o.id}" style="background:${bgStyle}; border:${borderStyle}; border-left:6px solid ${payColor}; border-radius:12px; padding:12px; margin-bottom:10px; position:relative;">
-      ${isUnpaid ? `<div style="border:4px solid #e53935; box-shadow:0 0 0 5px rgba(229,57,53,.22); border-radius:18px; padding:10px 12px; margin:4px 4px 12px; background:#fff3f1; text-align:center;"><div style="font-size:12px; font-weight:800; color:#b3261e; letter-spacing:.5px;">💰 CẦN THU CỦA KHÁCH</div><div style="font-size:28px; font-weight:900; color:#b3261e; line-height:1.15;">${fmt(o.totalPrice || 0)}đ</div>${(o.prepaid && o.prepaid.length) ? `<div style="font-size:12px; font-weight:700; color:#7a1f18; margin-top:4px; line-height:1.5;">Đã thu trước ${fmt(o.prepaid.reduce((s,x)=>s+(x.totalPrice||0),0))}đ: ${o.prepaid.map(x => escapeHtml(x.table || '') + ' (' + escapeHtml(x.staffName || '') + ') ' + fmt(x.totalPrice||0) + 'đ · ' + escapeHtml(x.payLabel || '')).join(' | ')}<br>${o.prepaid.map(x => (x.items||[]).map(i => escapeHtml(i.name) + ' (' + escapeHtml(i.size||'') + ') x' + i.qty).join(', ')).join('; ')}</div>` : ''}</div>` : ''}
+      ${isUnpaid ? `<div style="border:4px solid #e53935; box-shadow:0 0 0 5px rgba(229,57,53,.22); border-radius:18px; padding:10px 12px; margin:4px 4px 12px; background:#fff3f1; text-align:center;"><div style="font-size:12px; font-weight:800; color:#b3261e; letter-spacing:.5px;">💰 CẦN THU CỦA KHÁCH</div><div style="font-size:28px; font-weight:900; color:#b3261e; line-height:1.15;">${fmt(o.totalPrice || 0)}đ</div>${(o.prepaid && o.prepaid.length) ? `<div style="font-size:12px; font-weight:700; color:#7a1f18; margin-top:4px;">Đã thu trước ${fmt(o.prepaid.reduce((s,x)=>s+(x.totalPrice||0),0))}đ (${o.prepaid.length} bill) · xem 🔎 Chi tiết</div>` : ''}</div>` : ''}
       ${isUnpaid ? '<div style="position:absolute; top:-8px; right:12px; background:#e67e22; color:#fff; font-size:10px; font-weight:800; padding:2px 8px; border-radius:6px; box-shadow:0 2px 4px rgba(0,0,0,0.2);">🪑 NGỒI LẠI · CHƯA THANH TOÁN</div>' : ''}
       ${isDebtOrder(o) ? '<div style="position:absolute; top:-8px; right:12px; background:#b3261e; color:#fff; font-size:10px; font-weight:800; padding:2px 8px; border-radius:6px; box-shadow:0 2px 4px rgba(0,0,0,0.2);">📕 CÔNG NỢ · CHƯA THU</div>' : ''}
       ${isCompleted ? '<div style="position:absolute; top:-8px; right:12px; background:#2e9e5b; color:#fff; font-size:10px; font-weight:800; padding:2px 8px; border-radius:6px; box-shadow:0 2px 4px rgba(0,0,0,0.2);">✅ ĐÃ HOÀN THÀNH</div>' : ''}
       ${isCancelRequest ? '<div style="position:absolute; top:-8px; right:12px; background:#000; color:#fff; font-size:10px; font-weight:800; padding:2px 8px; border-radius:6px; box-shadow:0 2px 4px rgba(0,0,0,0.2);">YÊU CẦU HỦY</div>' : ''}
       <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; font-weight:800; font-size:14px; margin-bottom:4px;">
-        <span style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; min-width:0;">${canMergeOrder(o) ? `<input type="checkbox" class="merge-check" title="Chọn để gộp bill" ${mergeSelection.has(o.id) ? 'checked' : ''} onchange="toggleMergeSelect('${o.id}', this.checked)">` : ''}📍 ${escapeHtml(o.table)} <span style="font-size:11px; background:${payBg}; color:${payColor}; border:1px solid ${payColor}; padding:2px 6px; border-radius:6px; margin-left:6px;">${isMixed ? '💵+📱' : (isBank ? '📱' : '💵')} ${isMixed ? 'Chia từng ly' : escapeHtml(o.paymentMethod || 'Tiền mặt')}</span></span>
-        <span style="color:${payColor}; white-space:nowrap;">${isUnpaid ? 'Chưa thu' : (isDebtOrder(o) ? 'Công nợ' : (isMixed ? 'Tổng' : (isBank ? 'DT Chuyển khoản' : 'DT Tiền mặt')))}: ${fmt(o.totalPrice)}đ</span>
+        <span style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; min-width:0;">${canMergeOrder(o) ? `<input type="checkbox" class="merge-check" title="Chọn để gộp bill" ${mergeSelection.has(o.id) ? 'checked' : ''} onchange="toggleMergeSelect('${o.id}', this.checked)">` : ''}📍 ${escapeHtml(mxTblName(o.table))}${(() => { const _nl = mxNumsLabel(o); return _nl ? ` <span class="mx-seq">Đơn #${escapeHtml(_nl)}</span>` : ''; })()} <span style="font-size:11px; background:${payBg}; color:${payColor}; border:1px solid ${payColor}; padding:2px 6px; border-radius:6px; margin-left:6px;">${isConsolidated ? (displayIsMixed ? '💵+📱 Nhiều hình thức' : (displayIsBank ? '📱 Chuyển khoản' : '💵 Tiền mặt')) : (isMixed ? '💵+📱 Chia từng ly' : (isBank ? '📱 Chuyển khoản' : '💵 Tiền mặt'))}</span></span>
+        <span style="color:${payColor}; white-space:nowrap;">${isUnpaid ? 'Còn thu' : (isDebtOrder(o) ? 'Công nợ' : (isConsolidated ? 'Tổng doanh thu' : (isMixed ? 'Tổng' : (isBank ? 'DT Chuyển khoản' : 'DT Tiền mặt'))))}: ${fmt(isPaidConsolidated ? displayPrice : (o.totalPrice || 0))}đ</span>
       </div>
+      ${mxOrderNotice(o)}
+      ${isPaidConsolidated ? `<div style="margin:5px 0 7px; padding:7px 10px; border:1.5px solid ${payColor}; border-radius:8px; background:#e8f6ec; color:${payColor}; font-size:12px; font-weight:900;">✅ ĐÃ THANH TOÁN · Tổng ${fmt(displayPrice)}đ · ${displayQty} ly${prepaidRows.length ? `<div style="font-size:11px; font-weight:700; margin-top:2px;">Gồm ${fmt(prepaidPrice)}đ / ${prepaidQty} ly đã thanh toán trước và phần gọi thêm/gộp.</div>` : ''}</div>` : (prepaidRows.length && isUnpaidOrder(o) ? `<div style="margin:5px 0 7px; padding:7px 10px; border:1.5px solid ${mxPaymentToneColor(prepaidTone)}; border-radius:8px; background:#e8f6ec; color:${mxPaymentToneColor(prepaidTone)}; font-size:12px; font-weight:800;">✅ ĐÃ THANH TOÁN TRƯỚC: ${fmt(prepaidPrice)}đ · ${prepaidQty} ly <span style="color:#a34800;">| CÒN THU: ${fmt(o.totalPrice || 0)}đ</span></div>` : '')}
       <div style="font-size:11.5px; color:var(--muted); margin-bottom:6px;">
-        👤 NV: <b>${escapeHtml(o.staffName)}</b> | 🕒 ${o.time} | 🥤 ${o.totalQty} ly
+        👤 NV: <b>${escapeHtml(o.staffName)}</b> | 🕒 ${o.time} | 🥤 ${isConsolidated ? displayQty : (o.totalQty || 0)} ly${prepaidRows.length ? ` (${prepaidQty} ly đã thanh toán trước)` : ''}
         ${isMixed ? `<br>💵 <b>Tiền mặt:</b> ${fmt(orderCashAmt(o))}đ &nbsp;|&nbsp; 📱 <b>Chuyển khoản:</b> ${fmt(orderBankAmt(o))}đ` : ''}
-        ${(o.dineIn && !isUnpaid && o.orderTime) ? `<br>🪑 <b>Khách ngồi lại</b> · đặt lúc ${escapeHtml(o.orderTime)} · 💰 thanh toán lúc ${escapeHtml(o.paidTime || '')} (${escapeHtml(o.paidBy || '')})${paidOnBehalfTag(o)}` : ''}
-        ${isCompleted ? `<br>✅ <b>Hoàn thành:</b> ${escapeHtml(o.completedTime || '')} (${escapeHtml(o.completedBy || '')})` : ''}
-        ${lastPayChange ? `<br>💱 <b>Đã đổi hình thức TT:</b> ${escapeHtml(lastPayChange.from)} → ${escapeHtml(lastPayChange.to)} (${escapeHtml(lastPayChange.by)})` : ''}
-        ${o.mergedFrom && o.mergedFrom.length ? `<br>🔗 <b>Bill gộp từ ${o.mergedFrom.length} đơn</b> (${o.mergedFrom.map(m => escapeHtml(String(m.time || '').split(' — ')[0])).join(', ')})` : ''}
         ${o.generalNote ? `<br>📝 <b>Ghi chú:</b> ${escapeHtml(o.generalNote)}` : ''}
-        ${o.appliedVoucher && o.appliedVoucher !== 'none' ? `<br>✨ <b>Voucher:</b> ${escapeHtml(o.appliedVoucher)}` : ''}
       </div>
       <div style="font-size:12px; background:#fffaf0; border:1px dashed #e6d9bd; padding:8px 10px; border-radius:8px;">
         ${(o.items || []).map(i=>{
           let tag = '';
           if(isMixed && !(typeof o.splitBank === 'number' && o.splitBank > 0)){ const bq = Math.min(Math.max(i.bankQty || 0, 0), i.qty || 0), cq = (i.qty || 0) - bq; tag = ` <span style="font-size:11px; color:#8a5a1f;">[${cq > 0 ? '💵 ' + cq + ' ly' : ''}${cq > 0 && bq > 0 ? ' · ' : ''}${bq > 0 ? '📱 ' + bq + ' ly' : ''}]</span>`; }
-          return `• <b>${escapeHtml(i.name)}</b> (${i.size}) x ${i.qty} —${fmt(i.unitPrice * i.qty)}đ${tag}`;
-        }).join('<br>')}
+          const _body = `• <b>${escapeHtml(i.name)}</b> (${i.size}) x ${i.qty} —${fmt(i.unitPrice * i.qty)}đ${tag}`, _mk = mxItemMark(o, i, _byId);
+          return _mk ? `<div class="mx-item-add">${_body} <span class="mx-item-tag">${_mk.kind === 'merge' ? '🔗 gộp đơn' : '➕ gọi thêm'}</span></div>` : `<div style="padding:1px 0;">${_body}</div>`;
+        }).join('')}
       </div>
-      ${(o.prepaid && o.prepaid.length) ? `<div style="font-size:12px; background:#eaf6ee; border:1px dashed #86c79a; padding:8px 10px; border-radius:8px; margin-top:6px;">
-        <div style="font-weight:800; color:#2e7d32; margin-bottom:3px;">✅ Đã thanh toán trước (gộp vào bill này)</div>
-        ${o.prepaid.map(x => `<div style="margin-bottom:4px;"><b>${escapeHtml(x.table || '')}</b> · 👤 ${escapeHtml(x.staffName || '')} · ${escapeHtml(String(x.time || '').split(' — ')[0])} · ${escapeHtml(x.payLabel || '')} · <b>${fmt(x.totalPrice || 0)}đ</b><br>${(x.items || []).map(i => `• <b>${escapeHtml(i.name)}</b> (${escapeHtml(i.size || '')}) x ${i.qty}`).join('<br>')}</div>`).join('')}
-        <div style="border-top:1px dashed #86c79a; padding-top:4px; font-weight:800;">🧾 Tổng cả bill: ${fmt((o.totalPrice || 0) + o.prepaid.reduce((s,x)=>s+(x.totalPrice||0),0))}đ · ${(o.totalQty || 0) + o.prepaid.reduce((s,x)=>s+(x.totalQty||0),0)} ly <span style="font-weight:600; color:var(--muted);">(đã thu trước ${fmt(o.prepaid.reduce((s,x)=>s+(x.totalPrice||0),0))}đ${isUnpaid ? ' · còn thu ' : ' + thu sau '}${fmt(o.totalPrice || 0)}đ)</span></div>
-      </div>` : ''}
       ${orderDetailsBlock(o)}
       ${(canPrint || isOwnerNow || staffCanEdit || staffCanWebPay || canComplete || canDebt) ? `
       <div class="order-actions">
@@ -6262,9 +6329,182 @@ function orderDetailHtml(o){
     </div>`;
   }).join('');
 }
+/* ===== Số thứ tự đơn trong ngày + đánh dấu món gọi thêm / gộp đơn ===== */
+function mxNowStr(){ const n = getVietnamTimeNow(), q = v => String(v).padStart(2, '0'); return `${q(n.getHours())}:${q(n.getMinutes())}:${q(n.getSeconds())} — ${q(n.getDate())}/${q(n.getMonth() + 1)}/${n.getFullYear()}`; }
+function mxTagAddedItems(items, kind, extra){ const t = mxNowStr(), by = CURRENT_USER ? (CURRENT_USER.name || '') : ''; (items || []).forEach(i => { if(!i) return; i.addKind = kind; i.addedAt = t; i.addedBy = by; if(extra) Object.keys(extra).forEach(k => { i[k] = extra[k]; }); }); }
+function mxParseTs(str){ const m = /(\d{1,2}):(\d{2})(?::(\d{2}))?\s*[—–-]\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(str || ''); return m ? new Date(+m[6], +m[5] - 1, +m[4], +m[1], +m[2], +(m[3] || 0)).getTime() : null; }
+function mxOrderCreateTs(o){ return (o.dineIn && o.orderTime && mxParseTs(o.orderTime)) || mxParseTs(o.time) || Number(o.createdAt) || 0; }
+function mxDayOfTs(ts){ const d = new Date(Number(ts) - 6 * 3600000), q = v => String(v).padStart(2, '0'); return d.getFullYear() + '-' + q(d.getMonth() + 1) + '-' + q(d.getDate()); }
+function mxBuildOrderSeq(){
+  const byDay = {}, seq = {}, byId = {};
+  (DATA.orders || []).forEach(o => { if(o && o.id != null) byId[o.id] = o; });
+  (DATA.orders || []).forEach(o => {
+    if(!o || o.id == null) return;
+    if(Array.isArray(o.seqLog) && o.seqLog.length) return;                   /* đã có số lưu cố định */
+    if(o.mergedFrom && o.mergedFrom.length && o.mergedFrom.every(m => byId[m.id])) return;   /* đơn gộp còn đủ đơn gốc: lấy số của các đơn gốc */
+    if(o.prepaid && o.prepaid.length && o.dineIn && byId[o.prepaid[0].id]) return;           /* phần gọi thêm: lấy số của đơn gốc */
+    const ts = mxOrderCreateTs(o), day = mxDayOfTs(ts);
+    (byDay[day] || (byDay[day] = [])).push({ o, ts });
+  });
+  Object.keys(byDay).forEach(d => { byDay[d].sort((a, b) => a.ts - b.ts || String(a.o.id).localeCompare(String(b.o.id))); byDay[d].forEach((x, i) => { seq[x.o.id] = i + 1; }); });
+  return seq;
+}
+/* Số đơn: mọi đơn đều có số, LƯU CỐ ĐỊNH trong đơn (seqLog = [{n, day}]). Gọi thêm lúc nào → số mới = số đơn hiện tại + 1, ghi dạng "10 + 16". Gộp → ghi số của các đơn gốc "10 + 12". */
+function mxSeqMapCached(){
+  const l = DATA.orders || [], sig = l.length + '|' + (l[0] && l[0].id) + '|' + (l[l.length - 1] && l[l.length - 1].id) + '|' + l.reduce((a, o) => a + ((o && o.seqLog) ? o.seqLog.length : 0) + ((o && o.mergedFrom) ? 1 : 0), 0);
+  if(!window.__mxSeqC || window.__mxSeqC.sig !== sig) window.__mxSeqC = { sig, map: mxBuildOrderSeq() };
+  return window.__mxSeqC.map;
+}
+function mxLegacyLog(o){
+  const byId = {}; (DATA.orders || []).forEach(x => { if(x && x.id != null) byId[x.id] = x; });
+  const day = mxDayOfTs(mxOrderCreateTs(o));
+  return mxSeqLabel(o, mxBuildOrderSeq(), byId).map(n => ({ n, day }));
+}
+function mxLogOf(o){ return (Array.isArray(o.seqLog) && o.seqLog.length) ? o.seqLog : mxLegacyLog(o); }
+function mxNextSeq(){
+  const day = getShiftDayStr(), seq = mxBuildOrderSeq(); let mx = 0;
+  (DATA.orders || []).forEach(o => {
+    if(!o) return;
+    if(Array.isArray(o.seqLog)) o.seqLog.forEach(x => { if(x && x.day === day && x.n > mx) mx = x.n; });
+    else if(seq[o.id] && mxDayOfTs(mxOrderCreateTs(o)) === day && seq[o.id] > mx) mx = seq[o.id];
+  });
+  return { n: mx + 1, day };
+}
+/* Đơn của ca hôm nay chưa có số (đơn app, đơn tạo từ bản cũ…): gán số cố định theo thứ tự thời gian, giữ nguyên số đang hiển thị nếu không trùng */
+let _mxSeqSaveT = null;
+function mxEnsureSeq(){
+  try{
+    const day = getShiftDayStr();
+    const list = (DATA.orders || []).filter(o => o && o.id != null && !Array.isArray(o.seqLog) && mxDayOfTs(mxOrderCreateTs(o)) === day);
+    if(!list.length) return;
+    const rank = mxBuildOrderSeq(); let mx = 0;
+    (DATA.orders || []).forEach(o => { if(o && Array.isArray(o.seqLog)) o.seqLog.forEach(x => { if(x && x.day === day && x.n > mx) mx = x.n; }); });
+    list.sort((a, b) => mxOrderCreateTs(a) - mxOrderCreateTs(b) || String(a.id).localeCompare(String(b.id)));
+    list.forEach(o => {
+      const r = rank[o.id] || 0, n = (r > mx) ? r : mx + 1; mx = Math.max(mx, n);
+      o.seqLog = [{ n, day }];
+    });
+    clearTimeout(_mxSeqSaveT); _mxSeqSaveT = setTimeout(() => { try{ saveDataDirect(); }catch(e){} }, 400);
+  }catch(e){ console.error('mxEnsureSeq', e); }
+}
+function mxMergeLog(src){
+  const seen = {}, out = [];
+  src.forEach(o => mxLogOf(o).forEach(x => { const k = x.day + '|' + x.n; if(!seen[k]){ seen[k] = 1; out.push(x); } }));
+  return out.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : a.n - b.n));
+}
+function mxNumsLabel(o){
+  const log = (Array.isArray(o.seqLog) && o.seqLog.length) ? o.seqLog : null;
+  if(log){ const f = log[0].day; return log.map(x => x.n + (x.day !== f ? ' (' + String(x.day).slice(8) + '/' + String(x.day).slice(5, 7) + ')' : '')).join(' + '); }
+  const byId = window.__mxById || {}; return mxSeqLabel(o, mxSeqMapCached(), byId).join(' + ');
+}
+/* Lưu ý bắt buộc trên đơn gộp / gọi thêm */
+function mxOrderNotice(o){
+  const byId = window.__mxById || {}, rows = [];
+  const mergedFromCount = Array.isArray(o.mergedFrom) ? o.mergedFrom.length : 0;
+  const mergedPrepaidCount = (!o.dineIn && Array.isArray(o.prepaid)) ? o.prepaid.length : 0;
+  const mergedCount = mergedFromCount + mergedPrepaidCount;
+  const merged = mergedCount > 1;
+  let hasExtra = !!(o.prepaid && o.prepaid.length && o.dineIn), hasMergeItem = false;
+  (o.items || []).forEach(i => { const mk = mxItemMark(o, i, byId); if(mk){ if(mk.kind === 'extra') hasExtra = true; else if(mk.kind === 'merge') hasMergeItem = true; } });
+  if(merged || hasMergeItem) rows.push(`🔗 <b>ĐƠN GỘP</b> · gộp từ ${Math.max(mergedCount, 2)} đơn`);
+  if(hasExtra) rows.push(`➕ <b>CÓ GỌI THÊM</b>`);
+  return rows.length ? `<div class="mx-notice">${rows.join('<br>')}</div>` : '';
+}
+function mxTblName(t){ return String(t == null ? '' : t).replace('Mang đi / Khách lẻ', 'Mang đi'); }
+function mxSeqLabel(o, seq, byId, depth){
+  depth = depth || 0; if(!o || depth > 5) return [];
+  if(seq[o.id]) return [seq[o.id]];
+  let out = [];
+  if(o.mergedFrom && o.mergedFrom.length) o.mergedFrom.forEach(m => { const c = byId[m.id]; if(c) out = out.concat(mxSeqLabel(c, seq, byId, depth + 1)); });
+  else if(o.prepaid && o.prepaid.length){ const c = byId[o.prepaid[0].id]; if(c) out = mxSeqLabel(c, seq, byId, depth + 1); }
+  return Array.from(new Set(out)).sort((a, b) => a - b);
+}
+/* Nhận diện món gọi thêm / gộp đơn cho đơn CŨ chưa được đánh dấu lúc tạo (không sửa dữ liệu, chỉ tính khi hiển thị → áp dụng cho mọi quán) */
+const _mxLegacyCache = new WeakMap();
+function mxLegacyMarks(o){
+  const items = (o && o.items) || [];
+  const notis = ((typeof DATA !== 'undefined' && DATA.notifications) || []);
+  const sig = items.length + '|' + notis.length + '|' + ((o.mergedFrom || []).length);
+  const hit = _mxLegacyCache.get(o); if(hit && hit.sig === sig) return hit.map;
+  const map = new Map();
+  try{
+    if(items.length && !items.some(x => x && x.addKind)){
+      /* a) Đơn gộp cũ: các món nối tiếp theo thứ tự đơn nguồn → ranh giới theo tổng số ly của từng đơn nguồn */
+      if(o.mergedFrom && o.mergedFrom.length > 1){
+        const bounds = []; let acc = 0; o.mergedFrom.forEach(m => { acc += Number(m.totalQty) || 0; bounds.push(acc); });
+        const cumAfter = []; let cc = 0; items.forEach(it => { cc += Number(it.qty) || 0; cumAfter.push(cc); });
+        const aligned = cc === bounds[bounds.length - 1] && bounds.slice(0, -1).every(b => cumAfter.indexOf(b) >= 0);
+        if(aligned){
+          let c = 0;
+          items.forEach(it => {
+            let k = 0; while(k < bounds.length - 1 && c >= bounds[k]) k++;
+            c += Number(it.qty) || 0;
+            if(k > 0){ const m = o.mergedFrom[k]; map.set(it, { kind: 'merge', at: o.mergedAt ? mxFmtIso(o.mergedAt) : '', by: o.mergedBy || '', from: { table: m.table, time: m.time } }); }
+          });
+        }
+      }
+      /* b) Gọi thêm cũ: món gọi thêm luôn nối vào CUỐI danh sách → khớp ngược với thông báo "gọi thêm" của đơn */
+      let end = items.length;
+      while(end > 0 && map.has(items[end - 1])) end--;
+      const evs = notis.filter(n => n && n.type === 'order-edit' && n.orderId === o.id && /gọi thêm/.test(n.message || ''));   /* mảng thông báo: mới nhất ở đầu */
+      for(const n of evs){
+        const txt = String(n.message || ''), p = txt.indexOf('): '); if(p < 0) break;
+        const parts = txt.slice(p + 3).split('; ').map(t => /^\+(\d+)\s+(.+?)\s+\(([^)]*)\)/.exec(t)).filter(Boolean);
+        if(!parts.length || parts.length > end) break;
+        const seg = items.slice(end - parts.length, end);
+        if(!parts.every((pt, ix) => Number(seg[ix].qty) === Number(pt[1]) && String(seg[ix].name) === pt[2] && String(seg[ix].size) === pt[3])) break;
+        const by = (/^➕\s*(.+?)\s+gọi thêm/.exec(txt) || [])[1] || '';
+        seg.forEach(it => map.set(it, { kind: 'extra', at: n.time || '', by, from: null }));
+        end -= parts.length;
+      }
+    }
+  }catch(e){ console.error('mxLegacyMarks', e); }
+  _mxLegacyCache.set(o, { sig, map });
+  return map;
+}
+/* dòng món trong khung đơn: món gọi thêm / gộp đơn → chữ xanh lá */
+function mxItemLine(o, i, bodyHtml, withTag){
+  const mk = mxItemMark(o, i, window.__mxById || {});
+  if(!mk) return `<div style="padding:1px 0;">${bodyHtml}</div>`;
+  return `<div class="mx-item-add">${bodyHtml}${withTag === false ? '' : ` <span class="mx-item-tag">${mk.kind === 'merge' ? '🔗 gộp đơn' : '➕ gọi thêm'}</span>`}</div>`;
+}
+function mxItemMark(o, i, byId){
+  if(i.addKind) return { kind: i.addKind, at: i.addedAt || '', by: i.addedBy || '', from: i.mergeFrom || null };
+  if(o.mergedFrom && o.mergedFrom.length > 1 && i.itemKey){
+    for(let k = 1; k < o.mergedFrom.length; k++){ const c = byId[o.mergedFrom[k].id]; if(c && (c.items || []).some(x => x.itemKey === i.itemKey)) return { kind: 'merge', at: '', by: '', from: { table: o.mergedFrom[k].table, time: o.mergedFrom[k].time } }; }
+  }
+  if(!(o.mergedFrom && o.mergedFrom.length) && o.prepaid && o.prepaid.length && o.dineIn) return { kind: 'extra', at: o.time || '', by: '', from: null };
+  const _lm = mxLegacyMarks(o).get(i); if(_lm) return _lm;
+  return null;
+}
+function mxFmtIso(iso){ const d = new Date(iso); if(isNaN(d)) return ''; const q = v => String(v).padStart(2, '0'); return `${q(d.getHours())}:${q(d.getMinutes())} — ${q(d.getDate())}/${q(d.getMonth() + 1)}`; }
+function mxOrderEventsHtml(o){
+  const byId = window.__mxById || {}, rows = [];
+  const lastPayChange = (o.paymentChanges && o.paymentChanges.length) ? o.paymentChanges[o.paymentChanges.length - 1] : null;
+  if(o.dineIn && !isUnpaidOrder(o) && o.orderTime) rows.push(`🪑 <b>Khách ngồi lại</b> · đặt lúc ${escapeHtml(o.orderTime)} · 💰 thanh toán lúc ${escapeHtml(o.paidTime || '')} (${escapeHtml(o.paidBy || '')})${paidOnBehalfTag(o)}`);
+  else if(o.dineIn && o.orderTime) rows.push(`🪑 <b>Khách ngồi lại</b> · đặt lúc ${escapeHtml(o.orderTime)} · chưa thanh toán`);
+  if(isCompletedOrder(o)) rows.push(`✅ <b>Hoàn thành:</b> ${escapeHtml(o.completedTime || '')} (${escapeHtml(o.completedBy || '')})`);
+  if(lastPayChange) rows.push(`💱 <b>Đã đổi hình thức TT:</b> ${escapeHtml(lastPayChange.from)} → ${escapeHtml(lastPayChange.to)} (${escapeHtml(lastPayChange.by)})`);
+  if(o.mergedFrom && o.mergedFrom.length) rows.push(`🔗 <b>Gộp ${o.mergedFrom.length} đơn</b>${o.mergedAt ? ' lúc ' + escapeHtml(mxFmtIso(o.mergedAt)) : ''}${o.mergedBy ? ' (' + escapeHtml(o.mergedBy) + ')' : ''}:<br>` + o.mergedFrom.map(m => `&nbsp;&nbsp;• ${escapeHtml(m.table || '')} · đặt ${escapeHtml(m.time || '')}${m.staffName ? ' · ' + escapeHtml(m.staffName) : ''} · ${fmt(m.totalPrice || 0)}đ`).join('<br>'));
+  const groups = {};
+  (o.items || []).forEach(i => { const mk = mxItemMark(o, i, byId); if(!mk) return; const key = mk.kind + '|' + (mk.at || '') + '|' + (mk.from ? (mk.from.table || '') + (mk.from.time || '') : ''); (groups[key] || (groups[key] = { mk, names: [] })).names.push(`${i.qty} ${i.name} (${i.size})`); });
+  Object.keys(groups).forEach(k => { const g = groups[k], mk = g.mk; rows.push(mk.kind === 'merge' ? `🔗 <b>Món gộp từ đơn khác</b>${mk.from ? ' (' + escapeHtml(mk.from.table || '') + ' · đặt ' + escapeHtml(mk.from.time || '') + ')' : ''}${mk.at ? ' · gộp lúc ' + escapeHtml(mk.at) : ''}: ${escapeHtml(g.names.join(', '))}` : `➕ <b>Gọi thêm</b> lúc ${escapeHtml(mk.at || '—')}${mk.by ? ' (' + escapeHtml(mk.by) + ')' : ''}: ${escapeHtml(g.names.join(', '))}`); });
+  if(o.appliedVoucher && o.appliedVoucher !== 'none') rows.push(`✨ <b>Voucher:</b> ${escapeHtml(o.appliedVoucher)}`);
+  let html = rows.length ? `<div class="mx-events">${rows.join('<br>')}</div>` : '';
+  if(o.prepaid && o.prepaid.length){
+    const prepaidTotals = o.prepaid.reduce((a,x)=>{ const t=mxPrepaidAmounts(x,byId); a.cash+=t.cash; a.bank+=t.bank; return a; },{cash:0,bank:0});
+    const prepaidColor = mxPaymentToneColor(mxPaymentTone(prepaidTotals.cash, prepaidTotals.bank));
+    html += `<div style="font-size:12px; background:#eaf6ee; border:1px dashed #86c79a; padding:8px 10px; border-radius:8px; margin-bottom:8px;">
+      <div style="font-weight:800; color:${prepaidColor}; margin-bottom:3px;">✅ Đã thanh toán trước (gộp vào bill này)</div>
+      ${o.prepaid.map(x => { const t=mxPrepaidAmounts(x,byId), color=mxPaymentToneColor(mxPaymentTone(t.cash,t.bank)); return `<div style="margin-bottom:4px;"><b>${escapeHtml(x.table || '')}</b> · 👤 ${escapeHtml(x.staffName || '')} · ${escapeHtml(String(x.time || '').split(' — ')[0])} · <b style="color:${color};">${escapeHtml(x.payLabel || '')}</b> · <b style="color:${color};">${fmt(x.totalPrice || 0)}đ</b><br>${(x.items || []).map(i => `• <b>${escapeHtml(i.name)}</b> (${escapeHtml(i.size || '')}) x ${i.qty}`).join('<br>')}</div>`; }).join('')}
+      <div style="border-top:1px dashed #86c79a; padding-top:4px; font-weight:800;">🧾 Tổng cả bill: ${fmt((o.totalPrice || 0) + o.prepaid.reduce((s, x) => s + (x.totalPrice || 0), 0))}đ · ${(o.totalQty || 0) + o.prepaid.reduce((s, x) => s + (x.totalQty || 0), 0)} ly <span style="font-weight:600; color:var(--muted);">(đã thu trước ${fmt(o.prepaid.reduce((s, x) => s + (x.totalPrice || 0), 0))}đ${isUnpaidOrder(o) ? ' · còn thu ' : ' + thu sau '}${fmt(o.totalPrice || 0)}đ)</span></div>
+    </div>`;
+  }
+  return html;
+}
 function orderDetailsBlock(o){
   if(!o || !(o.items || []).length) return '';
-  return `<details class="order-detail-box" data-k="${escapeHtml(o.id)}"><summary>🔎 Chi tiết (topping · ghi chú · thanh toán từng món)</summary><div>${orderDetailHtml(o)}</div></details>`;
+  return `<details class="order-detail-box" data-k="${escapeHtml(o.id)}"><summary>🔎 Chi tiết (giờ đặt · giờ thanh toán · gọi thêm · gộp đơn · topping · thanh toán từng món)</summary><div>${mxOrderEventsHtml(o)}${orderDetailHtml(o)}</div></details>`;
 }
 
 function pruneMergeSelection(){
@@ -6313,11 +6553,13 @@ function buildMergedOrder(srcAll, table, note){
   const mixedMerge = paidSrc.length > 0 && unpaidSrc.length > 0;
   const src = mixedMerge ? unpaidSrc : srcAll;
   const items = [];
-  src.forEach(o => {
+  const _mergeNow = mxNowStr();
+  src.forEach((o, _si) => {
     const mixed = isMixedOrder(o), bank = isBankOrder(o);
     (o.items || []).forEach(it => {
       const c = JSON.parse(JSON.stringify(it));
       if(!c.itemKey) c.itemKey = uid('item');
+      if(_si > 0 && !c.addKind){ c.addKind = 'merge'; c.addedAt = _mergeNow; c.mergeFrom = { table: o.table || '', time: o.time || '' }; }   /* món của đơn được gộp thêm vào */
       const q = c.qty || 0;
       c.bankQty = mixed ? Math.min(Math.max(c.bankQty || 0, 0), q) : (bank ? q : 0);
       items.push(c);
@@ -6335,7 +6577,8 @@ function buildMergedOrder(srcAll, table, note){
     totalCost: items.reduce((s, i) => s + (i.unitCost || 0) * (i.qty || 0), 0),
     staffName: first.staffName, dateIso: first.dateIso, time: first.time,
     mergedFrom: src.map(o => ({ id: o.id, time: o.time, table: o.table, totalQty: o.totalQty, totalPrice: o.totalPrice, paymentMethod: o.paymentMethod })),
-    mergedAt: new Date().toISOString(), mergedBy: CURRENT_USER ? CURRENT_USER.name : ''
+    mergedAt: new Date().toISOString(), mergedBy: CURRENT_USER ? CURRENT_USER.name : '',
+    seqLog: mxMergeLog(src)
   };
   const _inherited = [].concat.apply([], unpaidSrc.map(o => o.prepaid || []));
   if(mixedMerge || _inherited.length){
@@ -6362,7 +6605,7 @@ function openMergeModal(){
   if(err){ alert('⚠️ ' + err); renderMergeBar(); return; }
   mergeDraftIds = src.map(o => o.id);
   const tables = Array.from(new Set(src.map(o => String(o.table || '').trim()).filter(Boolean)));
-  document.getElementById('merge-table').value = tables.length <= 1 ? (tables[0] || 'Mang đi / Khách lẻ') : tables.join(' + ');
+  document.getElementById('merge-table').value = tables.length <= 1 ? (tables[0] || 'Mang đi') : tables.join(' + ');
   document.getElementById('merge-note').value = Array.from(new Set(src.map(o => String(o.generalNote || '').trim()).filter(Boolean))).join(' | ');
   const m = buildMergedOrder(src, '', '');
   document.getElementById('merge-src-list').innerHTML = `<div style="font-weight:800; margin-bottom:4px;">Gộp ${src.length} đơn của <b>${escapeHtml(Array.from(new Set(src.map(o => o.staffName))).join(', '))}</b>:</div>` +
@@ -6385,7 +6628,7 @@ function saveMergedBill(){
     if(code !== secPin){ alert('❌ Mã PIN Cấp Hai không chính xác!'); return; }
   }
   checkShiftDayRollover();
-  const table = document.getElementById('merge-table').value.trim() || 'Mang đi / Khách lẻ';
+  const table = document.getElementById('merge-table').value.trim() || 'Mang đi';
   const note = document.getElementById('merge-note').value.trim();
   const merged = buildMergedOrder(src, table, note);
   const ids = src.filter(o => !merged.prepaid || isUnpaidOrder(o)).map(o => o.id); // bill đã thanh toán (nếu có) ở lại sổ để quỹ/doanh thu không đổi
@@ -6550,6 +6793,7 @@ function confirmAddMore(){
     const exMethod = bank ? 'Chuyển khoản' : 'Tiền mặt';
     const exItems = JSON.parse(JSON.stringify(newItems));
     exItems.forEach(it => { delete it.bankQty; });
+    mxTagAddedItems(exItems, 'extra');
     const extra = {
       id: uid('order'), table: order.table, paymentMethod: exMethod, generalNote: order.generalNote || '',
       items: exItems, totalQty: addQty, totalPrice: addPrice, totalCost: addCost,
@@ -6558,6 +6802,7 @@ function confirmAddMore(){
       prepaid: (order.prepaid || []).concat([{ id: order.id, table: order.table, staffName: order.staffName, time: order.time, totalQty: order.totalQty || 0, totalPrice: order.totalPrice || 0, payLabel: orderPayLabel(order),
         items: (order.items || []).map(i => ({ name: i.name, size: i.size, qty: i.qty })) }])
     };
+    mxEnsureSeq(); extra.seqLog = mxLogOf(order).concat([mxNextSeq()]);   /* VD đơn 10, đang tới đơn 15 → phần gọi thêm là đơn 16, ghi "10 + 16" */
     order.mergedInto = extra.id;
     const _idx = (DATA.orders || []).findIndex(o => o.id === order.id);
     DATA.orders.splice(Math.max(_idx, 0), 0, extra);
@@ -6582,6 +6827,8 @@ function confirmAddMore(){
     if(addCash) logCashFundOnly('order-edit', 'shiftCash', addCash, `Gọi thêm món (Bàn ${order.table}) - tiền mặt`, order.id);
     if(addBank) logCashFundOnly('order-edit', 'shiftBank', addBank, `Gọi thêm món (Bàn ${order.table}) - chuyển khoản`, order.id);
   }
+  mxTagAddedItems(newItems, 'extra');
+  mxEnsureSeq(); order.seqLog = mxLogOf(order).concat([mxNextSeq()]);   /* gọi thêm → số mới = số đơn hiện tại + 1 */
   order.items = (order.items || []).concat(newItems);
   order.totalQty = (order.totalQty || 0) + addQty;
   order.totalPrice = oldTotal + addPrice;
@@ -6641,6 +6888,7 @@ function renderAppOrdersBox(){
   if(!list.length && !extra.length && !others.length){ wrap.innerHTML = '<p style="font-size:13px; color:var(--good); text-align:center; padding:14px 0; font-weight:700;">✅ Không có đơn app nào đang chờ hoàn thành.</p>'; return; }
   const _openDet = new Set(Array.prototype.map.call(wrap.querySelectorAll('details.order-detail-box[open]'), d => d.getAttribute('data-k')));
   const isOwnerNow = !!(CURRENT_USER && CURRENT_USER.role === 'owner');
+  mxEnsureSeq(); window.__mxSeqC = null; { const _b = {}; (DATA.orders || []).forEach(x => { if(x && x.id != null) _b[x.id] = x; }); window.__mxById = _b; }
   wrap.innerHTML = list.map(o => {
     const isUnpaid = isUnpaidOrder(o);
     const isMixed = isMixedOrder(o);
@@ -6653,16 +6901,17 @@ function renderAppOrdersBox(){
     <div style="background:#fff5cc; border:2px solid #e0b020; border-left:6px solid #e67e22; border-radius:12px; padding:12px; margin-bottom:10px; position:relative;">
       ${isUnpaid ? '<div style="position:absolute; top:-8px; right:12px; background:#e67e22; color:#fff; font-size:10px; font-weight:800; padding:2px 8px; border-radius:6px;">🪑 NGỒI LẠI · CHƯA THANH TOÁN</div>' : '<div style="position:absolute; top:-8px; right:12px; background:#e67e22; color:#fff; font-size:10px; font-weight:800; padding:2px 8px; border-radius:6px;">⏳ CHỜ HOÀN THÀNH</div>'}
       <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; font-weight:800; font-size:14px; margin-bottom:4px;">
-        <span>📍 ${escapeHtml(o.table || '')}</span>
+        <span>📍 ${escapeHtml(mxTblName(o.table || ''))}${(() => { const _nl = mxNumsLabel(o); return _nl ? ` <span class="mx-seq">Đơn #${escapeHtml(_nl)}</span>` : ''; })()}</span>
         <span style="white-space:nowrap; color:#b45309;">${fmt(o.totalPrice || 0)}đ</span>
       </div>
+      ${mxOrderNotice(o)}
       <div style="font-size:11.5px; color:var(--muted); margin-bottom:6px;">
         👤 ${escapeHtml(o.staffName || '')} | 🕒 ${escapeHtml(o.time || '')} | 🥤 ${o.totalQty || 0} ly | 💳 ${escapeHtml(orderPayLabel(o))}
         ${o.appliedVoucher && o.appliedVoucher !== 'none' ? `<br>✨ <b>Voucher:</b> ${escapeHtml(o.appliedVoucher)}` : ''}
         ${o.generalNote ? `<br>📝 <b>Ghi chú:</b> ${escapeHtml(o.generalNote)}` : ''}
       </div>
       <div style="font-size:12px; background:#fffaf0; border:1px dashed #e6d9bd; padding:8px 10px; border-radius:8px;">
-        ${(o.items || []).map(i => `• <b>${escapeHtml(i.name)}</b> (${escapeHtml(i.size || '')}) x ${i.qty} — ${fmt((i.unitPrice || 0) * (i.qty || 1))}đ${(i.toppings && i.toppings.length) ? `<br>&nbsp;&nbsp;➕ ${i.toppings.map(t => escapeHtml(t.name)).join(', ')}` : ''}${i.note ? `<br>&nbsp;&nbsp;📝 <i>${escapeHtml(i.note)}</i>` : ''}`).join('<br>')}
+        ${(o.items || []).map(i => mxItemLine(o, i, `• <b>${escapeHtml(i.name)}</b> (${escapeHtml(i.size || '')}) x ${i.qty} — ${fmt((i.unitPrice || 0) * (i.qty || 1))}đ${(i.toppings && i.toppings.length) ? `<br>&nbsp;&nbsp;➕ ${i.toppings.map(t => escapeHtml(t.name)).join(', ')}` : ''}${i.note ? `<br>&nbsp;&nbsp;📝 <i>${escapeHtml(i.note)}</i>` : ''}`)).join('')}
       </div>
       ${orderDetailsBlock(o)}
       <div style="margin-top:8px;">${mxShopBig(o)}</div>
@@ -6704,6 +6953,7 @@ function renderCancelledOrdersBox(){
         <span>📍 ${escapeHtml(o.table)} ${fromApp ? '<span style="font-size:11px; background:#fff5cc; border:1px solid #e0c040; padding:2px 6px; border-radius:6px; margin-left:4px;">📱 Đơn từ app</span>' : ''}</span>
         ${e.kind === 'debt' ? `<span style="white-space:nowrap; color:#b3261e;">Nợ: ${fmt(o.totalPrice)}đ</span>` : `<span style="white-space:nowrap; text-decoration:line-through; color:var(--muted);">${fmt(o.totalPrice)}đ</span>`}
       </div>
+      ${mxOrderNotice(o)}
       <div style="font-size:11.5px; color:var(--muted); margin-bottom:6px;">
         👤 ${escapeHtml(o.staffName || '')} | 🕒 ${escapeHtml(o.time || '')} | 🥤 ${o.totalQty || 0} ly | 💳 ${escapeHtml(orderPayLabel(o))}
         ${o.appliedVoucher && o.appliedVoucher !== 'none' ? `<br>✨ <b>Voucher:</b> ${escapeHtml(o.appliedVoucher)}` : ''}
@@ -6941,7 +7191,7 @@ function deleteOrder(id){
   showToast('✅ Đã xóa hóa đơn và ghi vào lịch sử xóa trên thiết bị. Đang đồng bộ dấu xóa với máy chủ…');
 }
 
-let editingOrderId = null, editOrderDraftItems = null;
+let editingOrderId = null, editOrderDraftItems = null, editOrderPayMode = 'cups', editOrderAmountCash = null, editOrderAmountBank = null;
 let editOrderStaffMode = false, editOrderOrigItems = [], editOrderOrigQty = {}, editOrderOrigToppings = {};
 /* ===== VOUCHER KHI CHỈNH ĐƠN: giữ nguyên MỨC GIẢM (10% vẫn là 10%, giảm 10K vẫn là 10K) dù đổi / thêm / bớt món ===== */
 let editOrderVoucher = null;
@@ -7035,6 +7285,8 @@ function openEditOrderModal(id){
   editingOrderId = id;
   editOrderDraftItems = JSON.parse(JSON.stringify(order.items || []));
   const _mixed = isMixedOrder(order), _bank = isBankOrder(order);
+  editOrderPayMode = (_mixed && typeof order.splitBank === 'number' && order.splitBank > 0) ? 'amount' : 'cups';
+  editOrderAmountCash = orderCashAmt(order); editOrderAmountBank = orderBankAmt(order);
   editOrderDraftItems.forEach(it => {
     if(!it.itemKey) it.itemKey = uid('item');
     if(_mixed) it.bankQty = Math.min(Math.max(it.bankQty || 0, 0), it.qty || 0);
@@ -7047,7 +7299,7 @@ function openEditOrderModal(id){
   const _sn = document.getElementById('edit-order-staff-note'); if(_sn) _sn.style.display = editOrderStaffMode ? 'block' : 'none';
   applyEditOrderPayOnlyUI();
   document.getElementById('edit-order-table').value = order.table || '';
-  document.getElementById('edit-order-payment').value = _mixed ? 'MIXED' : (_bank ? 'Chuyển khoản' : 'Tiền mặt');
+  document.getElementById('edit-order-payment').value = _mixed ? (editOrderPayMode === 'amount' ? 'MIXED_AMOUNT' : 'MIXED') : (_bank ? 'Chuyển khoản' : 'Tiền mặt');
   document.getElementById('edit-order-note').value = order.generalNote || '';
   const addSelWrap = document.getElementById('edit-order-add-product-select');
   const addableProducts = (DATA.products || []).filter(p => p.category !== 'Topping');
@@ -7057,7 +7309,7 @@ function openEditOrderModal(id){
 }
 function closeEditOrderModal(){
   document.getElementById('edit-order-modal').style.display = 'none';
-  editingOrderId = null; editOrderDraftItems = null; editOrderStaffMode = false; editOrderVoucher = null; editOrderPayOnly = false;
+  editingOrderId = null; editOrderDraftItems = null; editOrderStaffMode = false; editOrderVoucher = null; editOrderPayOnly = false; editOrderPayMode = 'cups'; editOrderAmountCash = null; editOrderAmountBank = null;
   applyEditOrderPayOnlyUI();
 }
 function applyEditOrderPayOnlyUI(){
@@ -7065,7 +7317,7 @@ function applyEditOrderPayOnlyUI(){
   if(sn){
     if(window.__eoStaffNoteDefault === undefined) window.__eoStaffNoteDefault = sn.innerHTML;
     sn.innerHTML = editOrderPayOnly
-      ? '📱 <b>Đơn khách đặt từ app</b>: bạn được <b>đổi phương thức thanh toán</b> (tiền mặt / chuyển khoản / chia từng ly) và <b>in lại bill</b>. <b>Không sửa món.</b> Chủ quán sẽ nhận thông báo khi bạn lưu.'
+      ? '📱 <b>Đơn khách đặt từ app</b>: bạn được <b>đổi phương thức thanh toán</b> (tiền mặt / chuyển khoản / chia theo số tiền hoặc từng ly) và <b>in lại bill</b>. <b>Không sửa món.</b> Chủ quán sẽ nhận thông báo khi bạn lưu.'
       : window.__eoStaffNoteDefault;
   }
   const t = document.getElementById('edit-order-table'), n = document.getElementById('edit-order-note');
@@ -7075,6 +7327,33 @@ function applyEditOrderPayOnlyUI(){
   const ti = document.getElementById('edit-order-title'); if(ti) ti.textContent = editOrderPayOnly ? '✏️ Chỉnh Thanh Toán — Đơn App' : '✏️ Điều Chỉnh Hóa Đơn';
 }
 document.getElementById('btn-cancel-edit-order').addEventListener('click', closeEditOrderModal);
+function editOrderTotalPrice(){
+  const gross = (editOrderDraftItems || []).reduce((s,i)=>s+(i.unitPrice*i.qty),0);
+  return Math.max(0, gross - calcVoucherDiscount(editOrderVoucher, editOrderDraftItems));
+}
+function paintEditOrderAmountSplit(){
+  const box = document.getElementById('edit-order-amount-split');
+  if(box) box.style.display = editOrderPayMode === 'amount' ? 'block' : 'none';
+  const total = Math.round(editOrderTotalPrice());
+  const c = Number(editOrderAmountCash), b = Number(editOrderAmountBank);
+  const ok = Number.isInteger(c) && Number.isInteger(b) && c > 0 && b > 0 && c + b === total;
+  const msg = document.getElementById('edit-order-split-msg');
+  if(msg){
+    msg.style.color = ok ? '#1e7a43' : '#b3261e';
+    msg.textContent = ok ? ('✅ TM ' + fmt(c) + 'đ + CK ' + fmt(b) + 'đ = đúng ' + fmt(total) + 'đ') : ('⚠️ Hai khoản phải lớn hơn 0 và tổng phải bằng đúng ' + fmt(total) + 'đ.');
+  }
+  const sum = document.getElementById('edit-order-pay-summary');
+  if(sum && editOrderPayMode === 'amount') sum.innerHTML = '<span style="color:var(--good);">💵 Tiền mặt: ' + fmt(Number.isFinite(c) ? c : 0) + 'đ</span><span style="color:#2f5fa6;">📱 Chuyển khoản: ' + fmt(Number.isFinite(b) ? b : 0) + 'đ</span>';
+}
+function onEditOrderAmountInput(src){
+  const total = Math.round(editOrderTotalPrice());
+  const id = src === 'cash' ? 'edit-order-split-cash' : 'edit-order-split-bank';
+  const raw = String((document.getElementById(id) || {}).value || '').replace(/[^\d]/g, '');
+  const n = raw === '' ? NaN : parseInt(raw, 10);
+  if(src === 'cash'){ editOrderAmountCash = n; if(Number.isInteger(n) && n >= 0 && n <= total){ editOrderAmountBank = total - n; const x=document.getElementById('edit-order-split-bank'); if(x) x.value=String(editOrderAmountBank); } }
+  else { editOrderAmountBank = n; if(Number.isInteger(n) && n >= 0 && n <= total){ editOrderAmountCash = total - n; const x=document.getElementById('edit-order-split-cash'); if(x) x.value=String(editOrderAmountCash); } }
+  paintEditOrderAmountSplit();
+}
 function renderEditOrderItems(){
   const wrap = document.getElementById('edit-order-items-list');
   if(!editOrderDraftItems || editOrderDraftItems.length === 0){ wrap.innerHTML = '<p style="font-size:12.5px; color:var(--muted); text-align:center; padding:12px 0;">Không còn món nào.</p>'; }
@@ -7109,7 +7388,7 @@ function renderEditOrderItems(){
           <div class="eo-topping-list">${toppingListHtml}</div>
           <label style="font-size:11px; font-weight:700; color:var(--muted);">Ghi chú món:</label>
           <input type="text" value="${escapeHtml(item.note||'')}" style="margin-top:3px;" oninput="updateEditItemNote(${idx}, this.value)">`}
-          <div style="margin-top:8px; background:#f3f7fd; border:1.5px solid #cfdcf2; border-radius:10px; padding:8px 10px;">
+          <div style="display:${editOrderPayMode === 'amount' ? 'none' : 'block'}; margin-top:8px; background:#f3f7fd; border:1.5px solid #cfdcf2; border-radius:10px; padding:8px 10px;">
             <label style="font-size:11px; font-weight:700; color:#2f5fa6; display:block; margin-bottom:4px;">💳 Thanh toán ${item.qty > 1 ? 'các ly này' : 'ly này'}:</label>
             ${item.qty === 1
               ? `<select style="font-weight:700;" onchange="setEditItemBankQty(${idx}, this.value === 'bank' ? 1 : 0)"><option value="cash" ${(item.bankQty||0) === 0 ? 'selected' : ''}>💵 Tiền mặt</option><option value="bank" ${(item.bankQty||0) >= 1 ? 'selected' : ''}>📱 Chuyển khoản</option></select>`
@@ -7126,7 +7405,14 @@ function renderEditOrderItems(){
   const totalQty = (editOrderDraftItems||[]).reduce((s,i)=>s+i.qty, 0);
   const grossPrice = (editOrderDraftItems||[]).reduce((s,i)=>s+(i.unitPrice*i.qty), 0);
   const vDisc = calcVoucherDiscount(editOrderVoucher, editOrderDraftItems);
-  const totalPrice = grossPrice - vDisc;
+  const totalPrice = Math.max(0, grossPrice - vDisc);
+  if(editOrderPayMode === 'amount'){
+    if(!Number.isFinite(Number(editOrderAmountCash))) editOrderAmountCash = Math.floor(Math.round(totalPrice) / 2);
+    editOrderAmountCash = Math.round(Number(editOrderAmountCash));
+    editOrderAmountBank = editOrderAmountCash >= 0 && editOrderAmountCash <= Math.round(totalPrice) ? Math.round(totalPrice) - editOrderAmountCash : 0;
+    const ci = document.getElementById('edit-order-split-cash'), bi = document.getElementById('edit-order-split-bank');
+    if(ci) ci.value = String(editOrderAmountCash); if(bi) bi.value = String(editOrderAmountBank);
+  }
   document.getElementById('edit-order-total-qty').textContent = totalQty + ' ly';
   document.getElementById('edit-order-total-price').textContent = fmt(totalPrice) + 'đ';
   const vLine = document.getElementById('edit-order-voucher-line');
@@ -7136,12 +7422,16 @@ function renderEditOrderItems(){
   }
   const sp = editOrderPaySplit();
   const sumEl = document.getElementById('edit-order-pay-summary');
-  if(sumEl) sumEl.innerHTML = `<span style="color:var(--good);">💵 Tiền mặt: ${sp.cupsCash} ly — ${fmt(sp.cash)}đ</span><span style="color:#2f5fa6;">📱 Chuyển khoản: ${sp.cupsBank} ly — ${fmt(sp.bank)}đ</span>`;
+  if(sumEl && editOrderPayMode !== 'amount') sumEl.innerHTML = `<span style="color:var(--good);">💵 Tiền mặt: ${sp.cupsCash} ly — ${fmt(sp.cash)}đ</span><span style="color:#2f5fa6;">📱 Chuyển khoản: ${sp.cupsBank} ly — ${fmt(sp.bank)}đ</span>`;
   const selEl = document.getElementById('edit-order-payment');
-  if(selEl && editOrderDraftItems && editOrderDraftItems.length) selEl.value = sp.method === PAY_MIXED ? 'MIXED' : sp.method;
+  if(selEl && editOrderDraftItems && editOrderDraftItems.length) selEl.value = editOrderPayMode === 'amount' ? 'MIXED_AMOUNT' : (sp.method === PAY_MIXED ? 'MIXED' : sp.method);
+  paintEditOrderAmountSplit();
 }
 function editOrderPaySplit(){
   const items = editOrderDraftItems || [];
+  if(editOrderPayMode === 'amount'){
+    return { cash:Number(editOrderAmountCash), bank:Number(editOrderAmountBank), cupsCash:0, cupsBank:0, method:PAY_MIXED };
+  }
   let cash = 0, bank = 0, cupsCash = 0, cupsBank = 0;
   items.forEach(i => {
     const q = i.qty || 0, bq = Math.min(Math.max(i.bankQty || 0, 0), q);
@@ -7159,8 +7449,18 @@ function setEditItemBankQty(idx, n){
   renderEditOrderItems();
 }
 function onEditOrderPaymentChange(v){
-  if(v === 'MIXED') return; // giữ nguyên lựa chọn từng ly đang có
-  (editOrderDraftItems || []).forEach(it => { it.bankQty = (v === 'Chuyển khoản') ? (it.qty || 0) : 0; });
+  if(v === 'MIXED_AMOUNT'){
+    editOrderPayMode = 'amount';
+    const total = Math.round(editOrderTotalPrice());
+    if(!(Number(editOrderAmountCash) > 0 && Number(editOrderAmountCash) < total)) editOrderAmountCash = Math.floor(total / 2);
+    editOrderAmountBank = total - Number(editOrderAmountCash);
+  } else if(v === 'MIXED'){
+    editOrderPayMode = 'cups'; // giữ lựa chọn chia từng ly đang có
+  } else {
+    editOrderPayMode = 'cups';
+    (editOrderDraftItems || []).forEach(it => { it.bankQty = (v === 'Chuyển khoản') ? (it.qty || 0) : 0; });
+    editOrderAmountCash = null; editOrderAmountBank = null;
+  }
   renderEditOrderItems();
 }
 function changeEditItemProduct(idx, prodId){
@@ -7244,7 +7544,7 @@ document.getElementById('btn-save-edit-order').addEventListener('click', ()=>{
   }
   const _wasPayOnly = editOrderPayOnly;
   const _oldTotalForNoti = order.totalPrice || 0;
-  const newTable = _wasPayOnly ? (order.table || '') : (document.getElementById('edit-order-table').value.trim() || 'Mang đi / Khách lẻ');
+  const newTable = _wasPayOnly ? (order.table || '') : (document.getElementById('edit-order-table').value.trim() || 'Mang đi');
   const _split = editOrderPaySplit();
   const newPayment = _split.method;
   const newNote = _wasPayOnly ? (order.generalNote || '') : document.getElementById('edit-order-note').value.trim();
@@ -7253,6 +7553,10 @@ document.getElementById('btn-save-edit-order').addEventListener('click', ()=>{
   const _voucherDisc = calcVoucherDiscount(editOrderVoucher, editOrderDraftItems);
   const totalPrice = _grossSave - _voucherDisc;
   const totalCost = editOrderDraftItems.reduce((s,i)=>s+(i.unitCost*i.qty), 0);
+  if(editOrderPayMode === 'amount'){
+    const _cash = Number(editOrderAmountCash), _bank = Number(editOrderAmountBank), _total = Math.round(totalPrice);
+    if(!Number.isInteger(_cash) || !Number.isInteger(_bank) || _cash <= 0 || _bank <= 0 || _cash + _bank !== _total){ alert('⚠️ Tiền mặt + chuyển khoản phải bằng ĐÚNG ' + fmt(_total) + 'đ; mỗi khoản phải lớn hơn 0.'); return; }
+  }
   checkShiftDayRollover();
   const oldCashAmt = orderCashAmt(order), oldBankAmt = orderBankAmt(order);
   const _oldPayLabel = orderPayLabel(order);
@@ -7266,7 +7570,13 @@ document.getElementById('btn-save-edit-order').addEventListener('click', ()=>{
   }
   order.table = newTable; order.paymentMethod = newPayment; order.generalNote = newNote;
   order.items = JSON.parse(JSON.stringify(editOrderDraftItems));
-  order.items.forEach(it => { if(newPayment === PAY_MIXED) it.bankQty = Math.min(Math.max(it.bankQty || 0, 0), it.qty || 0); else delete it.bankQty; });
+  if(newPayment === PAY_MIXED && editOrderPayMode === 'amount'){
+    order.items.forEach(it => { delete it.bankQty; });
+    order.splitCash = Math.round(_split.cash); order.splitBank = Math.round(_split.bank);
+  } else {
+    order.items.forEach(it => { if(newPayment === PAY_MIXED) it.bankQty = Math.min(Math.max(it.bankQty || 0, 0), it.qty || 0); else delete it.bankQty; });
+    delete order.splitCash; delete order.splitBank;
+  }
   order.totalQty = totalQty; order.totalPrice = totalPrice; order.totalCost = totalCost;
   if(editOrderVoucher){
     order.voucherRule = { type: editOrderVoucher.type, value: editOrderVoucher.value || 0, name: editOrderVoucher.name || '' };
@@ -9816,13 +10126,12 @@ document.getElementById('btn-save-deep-analytics').addEventListener('click', ()=
 
 function _ingFoldsOpen(){ const a = document.getElementById('ing-main-fold'), b = document.getElementById('ing-stats-fold'); return !a || !b || a.open || b.open; }
 (function(){ ['ing-main-fold','ing-stats-fold'].forEach(function(id){ const el = document.getElementById(id); if(el) el.addEventListener('toggle', function(){ if(el.open){ try{ renderIngredients(); }catch(e){ console.error(e); } } }); }); })();
-/* ===== Báo hết nguyên liệu theo ngày (ra ca nhập tay + nút Báo hết trong bảng kho) — chủ quán & quản lý xem ===== */
+/* ===== Báo hết nguyên liệu theo ngày — mọi user đăng nhập xem; chỉ chủ quán được xóa ===== */
 function renderOosReports(){
   const card = document.getElementById('oos-card'), body = document.getElementById('oos-body'); if(!card || !body) return;
   const isOw = !!(CURRENT_USER && CURRENT_USER.role === 'owner');
-  const isMg = !!(CURRENT_USER && CURRENT_USER.role !== 'owner' && typeof canManageSchedules === 'function' && canManageSchedules());
-  card.style.display = (isOw || isMg) ? 'block' : 'none';
-  if(!(isOw || isMg)) return;
+  card.style.display = CURRENT_USER ? 'block' : 'none';
+  if(!CURRENT_USER) return;
   const hm = ts => { const d = new Date(Number(ts)), q = v => String(v).padStart(2, '0'); return q(d.getHours()) + ':' + q(d.getMinutes()); };
   const rows = [];
   (DATA.outOfStockReports || []).forEach(r => { if(r && r.text) rows.push({ id: r.id, day: r.shiftDay || mxQsDayOf(r.timestamp), ts: Number(r.timestamp) || 0, who: r.staffName, text: r.text, tag: 'ra ca', own: true }); });
@@ -13245,6 +13554,53 @@ header.top > .brand .titles{flex:1 1 auto;min-width:0;}
  .mx-brew-bigtime{font-size:54px}
 }
 
+/* Header: cụm thời gian/chuông/sao/sai phạm gọn sát nhau, không vỡ dòng trên điện thoại. */
+.header-quick-row{display:flex;align-items:center;gap:6px;min-width:0;flex:0 1 auto;}
+.header-quick-row > #noti-bell-container{position:relative;flex:0 0 auto;min-width:0;}
+.header-quick-row > #noti-bell-container .bell-btn{box-sizing:border-box;min-height:44px;}
+.views-clock-stack{display:flex;flex:0 0 auto;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;margin-left:auto;}
+.views-clock-stack > .views-badge{box-sizing:border-box;max-width:180px;margin-left:0;min-width:0;padding:5px 8px;border-radius:12px;}
+.views-clock-stack > .views-badge .vb-title{font-size:10px;white-space:nowrap;}
+.views-clock-stack > .views-badge .money-row{font-size:10.5px;gap:6px;}
+.views-clock-stack > .views-badge .vb-date{max-width:92px;font-size:10px;}
+.views-clock-stack > #live-clock-display{align-self:flex-start;min-height:26px;padding:3px 7px;gap:4px;border-radius:9px;font-size:10px;}
+.views-clock-stack #clock-time-span{font-size:10.5px;font-weight:900;}
+#shop-rating-summary{box-sizing:border-box;min-height:42px;margin:0!important;flex:0 0 auto;}
+#header-violation-shortcut{box-sizing:border-box;display:none;align-items:center;justify-content:center;min-height:42px;max-width:100%;padding:7px 11px;border:1px solid #b42318;border-radius:12px;background:linear-gradient(135deg,#e53935,#b71c1c);color:#fff;font-size:12px;font-weight:900;line-height:1;white-space:nowrap;cursor:pointer;box-shadow:0 3px 9px rgba(183,28,28,.22);}
+#header-violation-shortcut:hover{background:linear-gradient(135deg,#c62828,#8e1717);}
+html.priority #header-violation-shortcut{background:linear-gradient(135deg,#e53935,#b71c1c)!important;border-color:#b42318!important;color:#fff!important;}
+@media(max-width:600px){
+ .header-right-area{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px 4px;}
+ .header-right-area > button[data-lite-toggle]{grid-row:1;grid-column:1/span 3;}
+ .header-right-area > button[data-priority-toggle]{grid-row:1;grid-column:4/span 3;}
+ .header-right-area > .priority-theme-picker{grid-column:1/-1;min-width:0;}
+ .header-right-area > .priority-theme-picker > summary{width:100%;min-height:42px!important;padding:6px 8px;}
+ .header-right-area > .header-quick-row{grid-column:1/-1;width:100%;display:flex;align-items:center;gap:4px;}
+ .header-quick-row > #noti-bell-container[style*="inline-block"]{width:42px;min-width:42px;display:block;}
+ .header-quick-row > #noti-bell-container .bell-btn{width:42px!important;min-width:42px;height:42px;min-height:42px!important;padding:0;}
+ #shop-rating-summary{width:58px;min-width:0;min-height:42px;padding:4px 3px!important;gap:2px!important;font-size:10px!important;}
+ #shop-rating-count{display:none;}
+ #header-violation-shortcut{width:auto;min-width:92px;min-height:42px;padding:5px 8px;font-size:10.5px;letter-spacing:-.15px;}
+ .views-clock-stack{max-width:43vw;gap:3px;}
+ .views-clock-stack > .views-badge{max-width:100%;padding:4px 6px;}
+ .views-clock-stack > .views-badge .vb-date{max-width:76px;}
+ .views-clock-stack > #live-clock-display{min-height:24px;padding:2px 6px;font-size:9.5px;}
+ .views-clock-stack #clock-time-span{font-size:10px;}
+ .header-right-area > #user-badge{grid-column:1/-1;}
+ .header-right-area > .onshift-box{grid-column:1/-1;}
+}
+@media(max-width:360px){
+ .header-right-area > button[data-lite-toggle],.header-right-area > button[data-priority-toggle]{padding:5px 4px;gap:3px;font-size:9px;}
+ .header-right-area > button[data-lite-toggle] .lite-switch-track,.header-right-area > button[data-priority-toggle] .lite-switch-track{width:30px;height:20px;}
+ .header-right-area > button[data-lite-toggle] .lite-switch-knob,.header-right-area > button[data-priority-toggle] .lite-switch-knob{width:16px;height:16px;}
+ .header-right-area > button[data-lite-toggle][aria-checked="true"] .lite-switch-knob,.header-right-area > button[data-priority-toggle][aria-checked="true"] .lite-switch-knob{transform:translateX(10px);}
+ .header-right-area > .header-quick-row{gap:3px;}
+ .header-quick-row > #noti-bell-container[style*="inline-block"],.header-quick-row > #noti-bell-container .bell-btn{width:38px;min-width:38px;}
+ #shop-rating-summary{width:46px;font-size:9px!important;}
+ #header-violation-shortcut{min-width:82px;font-size:9.5px;padding:4px 3px;}
+ .views-clock-stack{max-width:44vw;}
+}
+
 /* ===== Nấu trà: chữ + nền theo theme, sáng và rõ hơn ===== */
 #mx-brew-card{border-color:var(--good,#7bcf9b)!important;border-width:2.5px!important}
 #mx-brew-card summary h2.mx-brew-h2{color:var(--good,#1f7a47)!important;font-weight:900}
@@ -15165,6 +15521,14 @@ i.mxsd-bad{font-style:normal;font-size:12px}
 <style id="mx-lock-css">
 .mxb-lockbox{border:2px solid #e57373;background:#fff1f0;color:#b3261e;border-radius:12px;padding:8px 12px;margin:10px 0;font-size:13px}
 .mxb-lock{background:#fff1f0;border:1.5px solid #e57373;color:#b3261e;border-radius:99px;padding:2px 9px;font-size:11.5px;font-weight:800}
+</style>
+<style id="mx-history-search-logo-fix">
+header.top .titles h1 .l1{line-height:1.45!important;padding-bottom:3px!important;overflow:visible!important}
+.history-orders-header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 10px}
+.history-orders-header h2{margin:0;flex:1 1 auto}
+#history-order-search{flex:0 1 330px;max-width:100%;min-width:min(240px,100%);height:40px;padding:8px 12px;border:1.5px solid #9aa7b4;border-radius:10px;background:#fff;font:700 13px system-ui,-apple-system,sans-serif}
+#history-order-search:focus{outline:3px solid rgba(31,111,235,.18);border-color:#1f6feb}
+@media(max-width:600px){.history-orders-header{align-items:stretch}.history-orders-header h2{flex-basis:100%}#history-order-search{flex:1 1 100%;width:100%;min-width:0}}
 </style>
 </body>
 </html>
