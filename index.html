@@ -1774,6 +1774,7 @@ html.lite .header-lite-hint{display:inline!important;}
 .mx-item-add b{color:#14683a;}\n.mx-notice{background:#e3f6e8;border:1.5px solid #2e9e5b;color:#1b7a43;border-radius:8px;padding:4px 9px;margin:4px 0 6px;font-size:12.5px;font-weight:700;line-height:1.5;}
 .mx-item-add i{color:#2e7d4f;}
 .mx-item-add .mx-item-tag{font-size:10.5px;font-weight:800;color:#1e7a43;background:#c4e8cd;border-radius:5px;padding:1px 6px;white-space:nowrap;}
+.mx-table{font-size:13px;font-weight:900;color:#fff;background:#d35400;border-radius:6px;padding:2px 9px;white-space:nowrap;}
 .mx-seq{font-size:11px;font-weight:900;color:#fff;background:#6b4f2a;border-radius:6px;padding:2px 7px;white-space:nowrap;}
 .mx-events{font-size:12px;line-height:1.7;background:#f4faf6;border:1px dashed #86c79a;border-radius:8px;padding:8px 10px;margin-bottom:8px;}
 </style>
@@ -2484,7 +2485,7 @@ html.lite .header-lite-hint{display:inline!important;}
       <div id="history-staff-cups" style="margin-top:12px;"></div>
     </div>
     <div class="card">
-      <div class="history-orders-header"><h2>📜 Chi Tiết Hóa Đơn</h2><input type="search" id="history-order-search" placeholder="🔎 Tìm số đơn hoặc tên món…" aria-label="Tìm đơn theo số đơn hoặc tên món" oninput="window.__histLimit=60;renderHistoryOrders()"></div>
+      <div class="history-orders-header"><h2>📜 Chi Tiết Hóa Đơn</h2><input type="search" id="history-order-search" placeholder="🔎 Số đơn, tên món, bàn 3…" aria-label="Tìm đơn theo số đơn, tên món hoặc số bàn" oninput="window.__histLimit=60;renderHistoryOrders()"></div>
       <div id="history-view-bar"></div>
       <div id="merge-bar"></div>
       <div id="history-order-list"></div>
@@ -2769,6 +2770,12 @@ html.lite .header-lite-hint{display:inline!important;}
           <button type="button" class="btn success" id="btn-add-shop-branch">＋ Thêm quán</button>
         </div>
         <div style="font-size:11.5px; color:var(--muted); margin-top:10px;">Tài khoản dùng chung giữa các quán; chi nhánh mới được ghi nhận với tag dùng chung 3, 6 và 9.</div>
+      </details>
+      <details class="settings-fold ing-fold card" style="margin-top:14px;"><summary class="settings-fold-summary"><h2>🪑 Số Bàn Của Quán</h2><span class="ing-fold-arrow"></span></summary>
+        <p style="font-size:12.5px; color:var(--muted); margin:-2px 0 12px;">Cài <b>riêng cho từng quán</b>. Khách ngồi lại chưa thanh toán được cấp số bàn trống nhỏ nhất, hiện ở tab 2. Nhập 0 để tắt.</p>
+        <label style="font-size:12px; font-weight:700; color:var(--muted);">Quán có các bàn từ 1 đến:</label>
+        <input type="number" id="table-count-input" min="0" max="500" step="1" inputmode="numeric" style="margin:4px 0 10px; font-weight:800;">
+        <button class="btn success" onclick="saveTableCfg()">💾 Lưu số bàn</button>
       </details>
       <details class="settings-fold ing-fold card" style="margin-top:14px;"><summary class="settings-fold-summary"><h2>📱 Mã QR Chuyển Khoản Của Quán</h2><span class="ing-fold-arrow"></span></summary>
         
@@ -5822,6 +5829,38 @@ function confirmOrderPayModal(){
   closeOrderPayModal(); if(id) finalizeOrderPaid(id, m, split);
 }
 let _orderSubmitLockUntil = 0;
+/* ===== SỐ BÀN cho khách ngồi lại CHƯA THANH TOÁN =====
+   Bàn 1..N (N do chủ quán cài ở tab 6, riêng từng quán). Đơn mới lấy số trống nhỏ nhất; thu tiền / công nợ / hủy / xóa là bàn trống. */
+function mxTableCount(){ const n = parseInt(DATA && DATA.config && DATA.config.tableCount, 10); return n >= 0 ? n : 10; }
+function mxHoldsTable(o){ return !!o && o.dineIn === true && isUnpaidOrder(o) && !isCancelledOrder(o) && !isDebtOrder(o) && !o.mergedInto; }
+function mxTableMap(){
+  const list = (DATA.orders || []).filter(mxHoldsTable).sort((a, b) => mxOrderCreateTs(a) - mxOrderCreateTs(b) || String(a.id).localeCompare(String(b.id)));
+  const map = {}, used = {}, max = mxTableCount();
+  if(!max) return map;
+  list.forEach(o => { const n = o.tableNo; if(n >= 1 && !used[n]){ used[n] = 1; map[o.id] = n; } });   /* giữ số đã cấp */
+  list.forEach(o => { if(map[o.id]) return; for(let n = 1; n <= max; n++){ if(!used[n]){ used[n] = 1; map[o.id] = n; break; } } });
+  return map;
+}
+/* ghi cố định số bàn đang hiển thị để bàn khác trống cũng không bị đổi số */
+function mxStampTables(){ const map = mxTableMap(); (DATA.orders || []).forEach(o => { if(o && map[o.id]) o.tableNo = map[o.id]; }); }
+function mxNextTableNo(prefer){
+  const map = mxTableMap(), used = {}, max = mxTableCount();
+  Object.keys(map).forEach(k => { used[map[k]] = 1; });
+  if(prefer >= 1 && prefer <= max && !used[prefer]) return prefer;
+  for(let n = 1; n <= max; n++) if(!used[n]) return n;
+  return 0;   /* hết bàn */
+}
+function renderTableCfg(){ const el = document.getElementById('table-count-input'); if(el && document.activeElement !== el) el.value = mxTableCount(); }
+function saveTableCfg(){
+  if(!isOwnerUser()){ alert('🔒 Chỉ Chủ Quán mới cài đặt được!'); return; }
+  const n = parseInt(String(document.getElementById('table-count-input').value).replace(/\D/g, ''), 10);
+  if(!(n >= 0 && n <= 500)){ alert('⚠️ Nhập số bàn từ 1 đến 500 (nhập 0 để tắt đánh số bàn).'); return; }
+  if(!DATA.config) DATA.config = {};
+  const prev = DATA.config.tableCount;
+  DATA.config.tableCount = n;
+  if(saveWithSecurity()){ renderTableCfg(); renderHistoryOrders(); }
+  else { if(prev === undefined) delete DATA.config.tableCount; else DATA.config.tableCount = prev; }
+}
 function submitOrderBill(dineIn){
   if(CURRENT_USER && CURRENT_USER.role === 'staff' && typeof posIsStaffClockedIn === 'function' && !posIsStaffClockedIn(CURRENT_USER)){ alert('🔒 Bạn cần VÀO CA trước khi bấm bill. Vui lòng vào ca rồi thử lại.'); if(typeof posRefreshShiftClockControls === 'function') posRefreshShiftClockControls(); return; }
   if(!DATA) { closeOrderTypeModal(); loadData(); return; }
@@ -5855,6 +5894,7 @@ function submitOrderBill(dineIn){
     time: `${String(nowVN.getHours()).padStart(2,'0')}:${String(nowVN.getMinutes()).padStart(2,'0')}:${String(nowVN.getSeconds()).padStart(2,'0')} — ${String(nowVN.getDate()).padStart(2,'0')}/${String(nowVN.getMonth()+1).padStart(2,'0')}/${nowVN.getFullYear()}`
   };
   if(dineIn){ order.dineIn = true; order.unpaid = true; } // ngồi lại: chưa tính tiền vào quỹ cho tới khi bấm "Đã thanh toán"
+  if(dineIn){ if(!DATA.orders) DATA.orders = []; mxStampTables(); const _tb = mxNextTableNo(); if(_tb) order.tableNo = _tb; }
   if(!DATA.orders) DATA.orders = [];
   mxEnsureSeq();
   order.seqLog = [mxNextSeq()];   /* số đơn cố định = số đơn hiện tại + 1 */
@@ -5873,7 +5913,7 @@ function submitOrderBill(dineIn){
   let _printed = false;
   try { if(printerEnabled() && prnCfg().auto){ printOrder(order); _printed = true; } } catch(e){ console.error('print error', e); }
   const _okMsg = dineIn
-    ? `✅ Gửi Order thành công! (${order.totalQty} ly - ${fmt(order.totalPrice)}đ) — 🪑 ngồi lại, bill đang chờ thanh toán ở tab 2`
+    ? `✅ Gửi Order thành công! (${order.totalQty} ly - ${fmt(order.totalPrice)}đ) — 🪑 ${order.tableNo ? 'Bàn ' + order.tableNo : 'ngồi lại'}, bill đang chờ thanh toán ở tab 2`
     : `✅ Gửi Order thành công! (${order.totalQty} ly - ${fmt(order.totalPrice)}đ | ${paymentMethod})`;
   const _offlineNote = (useFirebase && window.__fbConnected === false) ? '\n\n📵 ĐANG MẤT MẠNG: đơn đã được lưu tạm trên máy này, sẽ tự gửi lên máy chủ khi có mạng. ĐỪNG xóa dữ liệu trình duyệt.' : '';
   if(_printed) showToast(_okMsg + ' — đang in bill...' + _offlineNote.replace(/\n/g, '<br>')); else alert(_okMsg + _offlineNote);
@@ -6167,8 +6207,11 @@ function renderHistoryOrders(){
   const _searchEl = document.getElementById('history-order-search'), _query = mxHistorySearchFold(_searchEl ? _searchEl.value : '');
   const _byId = {}; (DATA.orders || []).forEach(x => { if(x && x.id != null) _byId[x.id] = x; }); window.__mxById = _byId;
   mxEnsureSeq(); window.__mxSeqC = null;
+  const _tables = mxTableMap();
   const _seq = mxBuildOrderSeq();
+  const _tbQ = /^ban(\d*)$/.exec(_query);   /* "bàn 3" → đúng bàn 3 · "bàn" → mọi bàn đang ngồi */
   if(_query) _listShown = _listShown.filter(o => {
+    if(_tbQ) return mxHoldsTable(o) && !!_tables[o.id] && (!_tbQ[1] || _tables[o.id] === Number(_tbQ[1]));
     const orderNos = mxHistorySearchFold(mxNumsLabel(o) + ' ' + mxSeqLabel(o, _seq, _byId).join(' '));
     const searchItems = (o.items || []).slice();
     (o.prepaid || []).forEach(x => (x.items || []).forEach(i => searchItems.push(i)));
@@ -6179,7 +6222,7 @@ function renderHistoryOrders(){
   const _recTs = o => (o.paidAt && !o.unpaid) ? o.paidAt : (getOrderTs(o) || o.createdAt || 0);   /* đơn đã thu: xếp theo LÚC THU tiền (mới nhất lên đầu) */
   _listShown = _listShown.slice().sort((a, b) => _recTs(b) - _recTs(a));
   try{ renderHistoryViewBar(_view, _listShown.length); }catch(e){ console.error(e); }
-  if(_listShown.length === 0){ wrap.innerHTML = '<p style="font-size:12.5px; color:var(--muted); text-align:center; padding:16px 0;">' + (_query ? 'Không tìm thấy đơn khớp số đơn hoặc tên món này.' : (_view === 'all' ? 'Không có đơn order nào.' : 'Không có bill nào thuộc loại này trong bộ lọc hiện tại.')) + '</p>'; return; }
+  if(_listShown.length === 0){ wrap.innerHTML = '<p style="font-size:12.5px; color:var(--muted); text-align:center; padding:16px 0;">' + (_query ? 'Không tìm thấy đơn khớp số đơn, tên món hoặc số bàn này.' : (_view === 'all' ? 'Không có đơn order nào.' : 'Không có bill nào thuộc loại này trong bộ lọc hiện tại.')) + '</p>'; return; }
   const _hKey = labelText + '|' + (document.getElementById('history-date').value || '') + '|' + _view + '|' + _query;
   if(window.__histKey !== _hKey){ window.__histKey = _hKey; window.__histLimit = 60; }
   const _hLimit = window.__histLimit || 60;
@@ -6231,7 +6274,7 @@ function renderHistoryOrders(){
       ${isCompleted ? '<div style="position:absolute; top:-8px; right:12px; background:#2e9e5b; color:#fff; font-size:10px; font-weight:800; padding:2px 8px; border-radius:6px; box-shadow:0 2px 4px rgba(0,0,0,0.2);">✅ ĐÃ HOÀN THÀNH</div>' : ''}
       ${isCancelRequest ? '<div style="position:absolute; top:-8px; right:12px; background:#000; color:#fff; font-size:10px; font-weight:800; padding:2px 8px; border-radius:6px; box-shadow:0 2px 4px rgba(0,0,0,0.2);">YÊU CẦU HỦY</div>' : ''}
       <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; font-weight:800; font-size:14px; margin-bottom:4px;">
-        <span style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; min-width:0;">${canMergeOrder(o) ? `<input type="checkbox" class="merge-check" title="Chọn để gộp bill" ${mergeSelection.has(o.id) ? 'checked' : ''} onchange="toggleMergeSelect('${o.id}', this.checked)">` : ''}📍 ${escapeHtml(mxTblName(o.table))}${(() => { const _nl = mxNumsLabel(o); return _nl ? ` <span class="mx-seq">Đơn #${escapeHtml(_nl)}</span>` : ''; })()}</span>
+        <span style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; min-width:0;">${canMergeOrder(o) ? `<input type="checkbox" class="merge-check" title="Chọn để gộp bill" ${mergeSelection.has(o.id) ? 'checked' : ''} onchange="toggleMergeSelect('${o.id}', this.checked)">` : ''}📍 ${escapeHtml(mxTblName(o.table))}${(() => { const _nl = mxNumsLabel(o); return _nl ? ` <span class="mx-seq">Đơn #${escapeHtml(_nl)}</span>` : ''; })()}${(mxHoldsTable(o) && mxTableCount()) ? ` <span class="mx-table">🪑 ${_tables[o.id] ? 'Bàn ' + _tables[o.id] : 'Hết bàn'}</span>` : ''}</span>
         <span style="display:flex; align-items:center; justify-content:flex-end; gap:6px; min-width:0; white-space:nowrap;"><span style="font-size:10.5px; background:${payBg}; color:${payColor}; border:1px solid ${payColor}; padding:2px 6px; border-radius:6px;">${isConsolidated ? (displayIsMixed ? '💵+📱 Nhiều hình thức' : (displayIsBank ? '📱 Chuyển khoản' : '💵 Tiền mặt')) : (isMixed ? '💵+📱 Chia từng ly' : (isBank ? '📱 Chuyển khoản' : '💵 Tiền mặt'))}</span><span style="color:${payColor};">${isUnpaid ? 'Còn thu ' : (isDebtOrder(o) ? 'Công nợ ' : '')}${fmt(isPaidConsolidated ? displayPrice : (o.totalPrice || 0))}đ</span></span>
       </div>
       ${mxOrderNotice(o)}
@@ -6310,6 +6353,7 @@ function finalizeOrderPaid(id, method, split){
   /* Đặt từ tối hôm trước (VD 23h30) mà thu lúc 1h sáng → vẫn thuộc ngày/ca hôm trước (0h–6h tính vào ca hôm trước): giữ nguyên ngày ghi nhận */
   if(_origShiftDay && _origShiftDay === getShiftDayStr() && order.dateIso !== toVNDateStr(nowVN)){ order.keepDay = true; }
   else { order.dateIso = toVNDateStr(nowVN); delete order.keepDay; }
+  mxStampTables();
   order.unpaid = false; order.paidAt = Date.now(); order.paidTime = timeStr; order.paidBy = getFormattedUserDisplayName(CURRENT_USER);
   // Thu hộ: nhân viên khác (không phải chủ quán) thu bill của người đã ra ca → doanh số vẫn của người tạo bill, tiền tính vào két + kiểm kê của người thu
   if(CURRENT_USER.role !== 'owner' && order.staffName && !mxIsMe(order.staffName)){ order.collectedBy = CURRENT_USER.name; order.paidOnBehalf = true; }
@@ -6662,7 +6706,9 @@ function saveMergedBill(){
   checkShiftDayRollover();
   const table = document.getElementById('merge-table').value.trim() || 'Mang đi';
   const note = document.getElementById('merge-note').value.trim();
+  mxStampTables();
   const merged = buildMergedOrder(src, table, note);
+  if(merged.unpaid){ const _nos = src.filter(o => isUnpaidOrder(o) && o.tableNo).map(o => o.tableNo); if(_nos.length) merged.tableNo = Math.min.apply(null, _nos); }
   const ids = src.filter(o => !merged.prepaid || isUnpaidOrder(o)).map(o => o.id); // bill đã thanh toán (nếu có) ở lại sổ để quỹ/doanh thu không đổi
   if(merged.prepaid) src.filter(o => !isUnpaidOrder(o)).forEach(o => { o.mergedInto = merged.id; });
   (DATA.orders || []).forEach(o => { if(o.mergedInto && ids.indexOf(o.mergedInto) >= 0) o.mergedInto = merged.id; }); // bill đã thu trước nằm dưới bill bị gộp → chuyển sang bill gộp mới
@@ -6835,6 +6881,7 @@ function confirmAddMore(){
         items: (order.items || []).map(i => ({ name: i.name, size: i.size, qty: i.qty })) }])
     };
     mxEnsureSeq(); extra.seqLog = mxLogOf(order).concat([mxNextSeq()]);   /* VD đơn 10, đang tới đơn 15 → phần gọi thêm là đơn 16, ghi "10 + 16" */
+    mxStampTables(); const _tb = mxNextTableNo(order.tableNo); if(_tb) extra.tableNo = _tb;
     order.mergedInto = extra.id;
     const _idx = (DATA.orders || []).findIndex(o => o.id === order.id);
     DATA.orders.splice(Math.max(_idx, 0), 0, extra);
@@ -10656,6 +10703,7 @@ function renderSettingsTab(){
     document.getElementById('level3-pin-setting-input').value = DATA.config.level3Pin || '2578';
     renderAttendanceCfg();
     try{ renderQrSettings(); }catch(e){ console.error(e); }
+    try{ renderTableCfg(); }catch(e){ console.error(e); }
     const tbody = document.getElementById('staff-accounts-tbody');
     tbody.innerHTML = (DATA.users || []).map((u, idx)=>`
       <tr>
