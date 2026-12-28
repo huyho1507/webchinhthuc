@@ -14326,9 +14326,10 @@ function wRender(){
       const otLine = x.__ot ? `<div class="mxw-act ok">➕ dư ${x.__ot.mins} phút</div>` : '';
       return `<div class="mxw-item mxw-click${regCls(x) || (x.__ot ? ' mxw-ot' : '')}" style="--c:hsl(${hue(x.s.name)},60%,48%)" onclick="mxwDetail('${esc(x.shopId)}','${esc(String(x.s.id))}')" title="Bấm để xem chi tiết ca">${who}<div class="mxw-time">${esc(wTime(x.s.timeframe || (x.s.hours + 'h')))}${hrs}</div>${wActLine(x)}${otLine}${shopLine}</div>`;
     }).join('');
+    const _regBtn = (!isOwner() && W.mode === 'mine' && d >= today && SHOP_LIST.some(sh => regSlots(sh).length)) ? `<button type="button" class="btn success small mxr-day-btn" onclick="mxrOpenDay('${d}')" title="Đăng ký ca cho ngày này">📝 Đăng ký ca</button>` : '';
     rows += `<div class="mxw-day${d === today ? ' today' : ''}${d < today ? ' past' : ''}">
       <div class="mxw-d"><b>${WD[k]}</b><span>${dmy(d)}</span></div>
-      <div class="mxw-list">${items || '<span class="mxw-off">Nghỉ</span>'}</div></div>`;
+      <div class="mxw-list">${items || '<span class="mxw-off">Nghỉ</span>'}${_regBtn}</div></div>`;
   }
   const otCount = isOwner() ? wWeekOT(all).length : 0;
   const e = addDaysToDateStr(W.start, 6);
@@ -14737,7 +14738,7 @@ function regCountHtml(){
 }
 function regBarHtml(){
   const boss = isOwnerUser() || isManagerUser(), n = regPend().filter(r => regCanApprove(r.shopId)).length;
-  return `<div class="mxr-bar">${isOwnerUser() ? '' : '<button type="button" class="btn success small" onclick="mxrOpen()">📝 Đăng ký ca</button>'}${boss && n ? `<button type="button" class="btn small mxr-red" onclick="mxrApprovals()">🔴 Chờ duyệt (${n})</button>` : ''}${boss ? '<button type="button" class="btn ghost small" onclick="mxrConfig()" title="Cài đặt ca">⚙️ Cài đặt ca</button>' : ''}</div>`;
+  return `<div class="mxr-bar">${isOwnerUser() ? '' : '<button type="button" class="btn success small" onclick="mxrOpen()">📝 Đăng ký ca</button>'}${regStatusHtml()}${boss && n ? `<button type="button" class="btn small mxr-red" onclick="mxrApprovals()">🔴 Chờ duyệt (${n})</button>` : ''}${boss ? '<button type="button" class="btn ghost small" onclick="mxrConfig()" title="Cài đặt ca">⚙️ Cài đặt ca</button>' : ''}</div>`;
 }
 function regShow(title, html){
   let ov = document.getElementById('mx-reg-ov');
@@ -14757,25 +14758,32 @@ async function regTx(shopId, fn){
 const regSpan = (d, a, b) => shiftWin({ date: d, timeframe: a + ' - ' + b });
 function regClash(list, win){ return list.some(s => { const w = shiftWin(s); return w && win && w.S < win.E && win.S < w.E; }); }
 let regItems = [];
-function regOpen(){
+function regOpen(onlyDate){
+  if(typeof onlyDate !== 'string') onlyDate = '';        /* bấm từ nút chung thì không có ngày → hiện cả tuần */
   const today = getShiftDayStr(), all = wAll(); let html = ''; regItems = [];
   for(let k = 0; k < 7; k++){
     const d = addDaysToDateStr(W.start, k); if(d < today) continue;
+    if(onlyDate && d !== onlyDate) continue;
     let rows = '';
     SHOP_LIST.forEach(sh => regSlots(sh).forEach(sl => {
       const tf = sl.start + ' - ' + sl.end, here = all.filter(x => x.shopId === sh.id && x.s.date === d && x.s.timeframe === tf);
-      const done = here.some(x => regMine(x.s)), full = here.length >= sl.max, i = regItems.push({ d, shopId: sh.id, sl }) - 1;
-      rows += `<label class="mxr-row${done ? ' done' : ''}"><input type="checkbox" data-i="${i}" ${done ? 'checked disabled' : full ? 'disabled' : ''}><span><b>${esc(sl.start)}–${esc(sl.end)}</b> · ${esc(shortShop(sh.id))}</span><small>${done ? '✅ Đã đăng ký' : here.length + '/' + sl.max + (full ? ' · Đủ người' : ' người')}</small></label>`;
+      const done = here.some(x => regMine(x.s)), full = here.length >= sl.max, block = done ? '' : regBlock(d, sl.start), i = regItems.push({ d, shopId: sh.id, sl }) - 1;
+      rows += `<label class="mxr-row${done ? ' done' : ''}"><input type="checkbox" data-i="${i}" ${done ? 'checked disabled' : (full || block) ? 'disabled' : ''}><span><b>${esc(sl.start)}–${esc(sl.end)}</b> · ${esc(shortShop(sh.id))}</span><small>${done ? '✅ Đã đăng ký' : block ? '🔒 ' + block : here.length + '/' + sl.max + (full ? ' · Đủ người' : ' người')}</small></label>`;
     }));
     if(rows) html += `<div class="mxr-day">${WD[k]} ${dmy(d)}</div>${rows}`;
   }
-  regShow('📝 Đăng ký ca của tôi', (html || '<p>Không còn ca nào để đăng ký trong tuần này. Bấm ▶ để sang tuần sau.</p>') + (html ? '<button type="button" class="btn success mxr-full" onclick="mxrSave(this)">Lưu đăng ký</button>' : ''));
+  const _dk = onlyDate ? WD[(function(){ for(let q = 0; q < 7; q++) if(addDaysToDateStr(W.start, q) === onlyDate) return q; return 0; })()] + ' ' + dmy(onlyDate) : '';
+  regShow(onlyDate ? '📝 Đăng ký ca · ' + _dk : '📝 Đăng ký ca của tôi',
+    `<div class="mxr-state">${regStatusHtml()}${onlyDate ? '<button type="button" class="btn ghost small" onclick="mxrOpen()">Xem cả tuần</button>' : ''}</div>`
+    + (html || (onlyDate ? '<p>Ngày này chưa có ca nào để đăng ký.</p>' : '<p>Không còn ca nào để đăng ký trong tuần này. Bấm ▶ để sang tuần sau.</p>'))
+    + (html ? '<button type="button" class="btn success mxr-full" onclick="mxrSave(this)">Lưu đăng ký</button>' : ''));
 }
 async function regSave(btn){
   const picks = [...document.querySelectorAll('#mx-reg-ov input:checked:not(:disabled)')].map(c => regItems[+c.dataset.i]);
   if(!picks.length){ alert('Bạn chưa chọn ca nào.'); return; }
   const mine = wAll().filter(x => regMine(x.s)).map(x => x.s), taken = mine.slice();
   for(const p of picks){
+    const bl = regBlock(p.d, p.sl.start); if(bl){ alert(`Ca ${dmy(p.d)} ${p.sl.start}: ${bl}.`); return; }
     if(regClash(taken, regSpan(p.d, p.sl.start, p.sl.end))){ alert(`Ca ${dmy(p.d)} ${p.sl.start}–${p.sl.end} bị trùng giờ với ca khác của bạn.`); return; }
     taken.push({ date: p.d, timeframe: p.sl.start + ' - ' + p.sl.end });
   }
@@ -14859,7 +14867,7 @@ function regNotis(){
   return out;
 }
 function regMark(ids){ try{ localStorage.setItem(regSeenKey(), JSON.stringify([...new Set(regSeen().concat(ids))].slice(-200))); }catch(e){} renderNotifications(); }
-const _regVis = getVisibleShopNotifications; getVisibleShopNotifications = () => _regVis().filter(n => { if(n.type !== 'violation-appeal' || isOwnerUser() || n.recipientRole !== 'manager') return true; const m = tmFind(CURRENT_USER.id); return !!m && tmMembers(m).some(u => String(u.id) === String(n.staffId)); }).concat(regNotis(), tmNotis());
+const _regVis = getVisibleShopNotifications; getVisibleShopNotifications = () => _regVis().filter(n => { if(n.type !== 'violation-appeal' || isOwnerUser() || n.recipientRole !== 'manager') return true; const m = tmFind(CURRENT_USER.id); return !!m && tmMembers(m).some(u => String(u.id) === String(n.staffId)); }).concat(regNotis(), tmNotis(), regShortNotis());
 const _regClick = clickNotificationItem;
 clickNotificationItem = function(id, n){
   if(String(id).indexOf('sreq_') !== 0) return _regClick.apply(this, arguments);
@@ -14867,17 +14875,25 @@ clickNotificationItem = function(id, n){
   if(String(id).indexOf('sreq_v_') === 0) openAutoDeductModal(); else if(String(id).indexOf('sreq_p_') === 0) regApprovals(); else { switchTab('shift'); wLoad(true); }
 };
 const _regAll = markAllNotificationsAsRead;
-markAllNotificationsAsRead = function(){ regMark(regNotis().concat(tmNotis()).map(x => x.id)); return _regAll.apply(this, arguments); };
+markAllNotificationsAsRead = function(){ regMark(regNotis().concat(tmNotis(), regShortNotis()).map(x => x.id)); return _regAll.apply(this, arguments); };
 /* cài đặt ca (chủ quán / quản lý) */
 const regSlotRow = s => `<div class="mxr-slot"><input class="mxr-in" data-f="name" value="${esc(s.name || 'Ca')}" aria-label="Tên ca"><input class="mxr-in" type="time" data-f="start" value="${esc(s.start || '')}" aria-label="Giờ bắt đầu"><input class="mxr-in" type="time" data-f="end" value="${esc(s.end || '')}" aria-label="Giờ kết thúc"><label><input class="mxr-in" type="number" min="1" data-f="max" value="${Number(s.max) || 2}"> người</label><button type="button" class="btn ghost small" onclick="this.parentNode.remove()">🗑️</button></div>`;
+function regLimitFields(){
+  const o = regOpt(), f = (id, label, type, v) => `<label class="mxr-lim">${label}<input id="${id}" class="mxr-in" type="${type}" ${type === 'number' ? 'min="0"' : ''} value="${v}"></label>`;
+  return '<div class="mxr-day">🗓️ Đăng ký của nhân viên</div>' + f('mxr-max', 'Mở đăng ký trước (ngày, 0 = không giới hạn)', 'number', o.max) + f('mxr-mind', 'Phải đăng ký trước tối thiểu (ngày)', 'number', o.min) + f('mxr-from', 'Giờ mở đăng ký', 'time', o.from) + f('mxr-to2', 'Giờ đóng đăng ký', 'time', o.to) + '<div class="mxb-sub">Chủ quán và quản lý không bị giới hạn. Để trống giờ = mở cả ngày.</div>';
+}
 function regConfig(){
   if(!(isOwnerUser() || isManagerUser())) return;
-  regShow('⚙️ Cài đặt ca', `<label>Số ca tối thiểu mỗi tuần <input id="mxr-min" class="mxr-in" type="number" min="0" value="${regMin()}"></label>` +
+  regShow('⚙️ Cài đặt ca', `<label>Số ca tối thiểu mỗi tuần <input id="mxr-min" class="mxr-in" type="number" min="0" value="${regMin()}"></label>` + regLimitFields() +
     SHOP_LIST.map(sh => `<div class="mxr-day">🏪 ${esc(sh.name)}</div><div data-shop="${esc(sh.id)}">${regSlots(sh).map(regSlotRow).join('')}</div><button type="button" class="btn ghost small" onclick="mxrAddSlot(this)">＋ Thêm ca</button>`).join('') +
     '<button type="button" class="btn success mxr-full" onclick="mxrSaveCfg()">Lưu cho toàn bộ quán</button>');
 }
 async function regSaveCfg(){
   const cfg = { min: Math.max(0, parseInt(document.getElementById('mxr-min').value, 10) || 0), shops: {} };
+  const num = id => Math.max(0, parseInt(document.getElementById(id).value, 10) || 0);
+  cfg.maxDays = num('mxr-max'); cfg.minDays = num('mxr-mind'); cfg.openFrom = document.getElementById('mxr-from').value; cfg.openTo = document.getElementById('mxr-to2').value;
+  if(cfg.maxDays && cfg.minDays > cfg.maxDays){ alert('Số ngày tối thiểu không được lớn hơn số ngày mở trước.'); return; }
+  if(!!cfg.openFrom !== !!cfg.openTo){ alert('Nhập đủ cả giờ mở và giờ đóng, hoặc để trống cả hai.'); return; }
   for(const box of document.querySelectorAll('#mx-reg-ov [data-shop]')){
     const slots = [...box.children].map(row => { const o = {}; row.querySelectorAll('[data-f]').forEach(i => o[i.dataset.f] = i.value.trim()); o.max = Math.max(1, parseInt(o.max, 10) || 1); return o; });
     if(slots.some(s => !s.start || !s.end)){ alert('Có ca chưa nhập đủ giờ.'); return; }
@@ -14886,7 +14902,7 @@ async function regSaveCfg(){
   try{ await regWrite('config', cfg); }catch(e){ alert('⚠️ Không lưu được: ' + (e.message || e)); return; }
   regHide(); wRender(); showToast('✅ Đã lưu cài đặt ca.');
 }
-Object.assign(window, { mxrOpen: regOpen, mxrSave: regSave, mxrClose: regHide, mxrAsk: regAsk, mxrDecide: regDecide, mxrApprovals: regApprovals, mxrConfig: regConfig, mxrSaveCfg: regSaveCfg, mxrAddSlot: b => b.previousElementSibling.insertAdjacentHTML('beforeend', regSlotRow({})) });
+Object.assign(window, { mxrOpen: () => regOpen(), mxrOpenDay: d => regOpen(d), mxrSave: regSave, mxrClose: regHide, mxrAsk: regAsk, mxrDecide: regDecide, mxrApprovals: regApprovals, mxrConfig: regConfig, mxrSaveCfg: regSaveCfg, mxrAddSlot: b => b.previousElementSibling.insertAdjacentHTML('beforeend', regSlotRow({})) });
 
 /* ===== Phân bổ nhân viên cho quản lý · vi phạm nhóm · chuông vi phạm · tách chỉ tiêu thưởng ===== */
 const tmIsMgr = u => !!(u && Array.isArray(u.managerShopIds) && u.managerShopIds.length);
@@ -14986,6 +15002,58 @@ function stDecorate(){
 }
 const stShift = renderShiftTab;
 renderShiftTab = function(){ const r = stShift.apply(this, arguments); try{ stDecorate(); }catch(e){ console.warn(e); } return r; };
+
+/* ===== Hạn đăng ký ca + chuông ca thiếu người ===== */
+const regBoss = () => isOwnerUser() || isManagerUser();
+const regOpt = () => { const c = REG.cfg || {}; return { max: Number(c.maxDays) || 0, min: Number(c.minDays) || 0, from: c.openFrom || '', to: c.openTo || '' }; };
+/* hạn chót của một ca: (ngày ca − số ngày tối thiểu) lúc giờ đóng, không muộn hơn giờ bắt đầu ca */
+function regDeadline(d, start){
+  const o = regOpt(), day = addDaysToDateStr(d, -o.min), t = (o.to || '23:59').split(':'), p = day.split('-').map(Number);
+  return Math.min(new Date(p[0], p[1] - 1, p[2], +t[0], +t[1]).getTime(), regSpan(d, start, start).S);
+}
+function regBlock(d, start){
+  if(regBoss()) return '';
+  const o = regOpt(), now = getVietnamTimeNow(), today = getShiftDayStr();
+  if(o.max && d > addDaysToDateStr(today, o.max)) return 'Chưa mở';
+  if((o.min || o.to) && now.getTime() > regDeadline(d, start)) return 'Hết hạn đăng ký';
+  if(o.from && o.to){ const hm = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0'); const inside = o.from <= o.to ? (hm >= o.from && hm <= o.to) : (hm >= o.from || hm <= o.to); if(!inside) return `Mở ${o.from}–${o.to}`; }
+  return '';
+}
+/* Trạng thái đăng ký ca ngay cạnh nút: xanh = đang trong giờ mở đăng ký, đỏ = ngoài giờ đăng ký */
+function regWinState(){
+  const o = regOpt(), now = getVietnamTimeNow();
+  if(!(o.from && o.to)) return { open: true, label: 'Đang mở đăng ký ca', hours: '' };
+  const hm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+  const inside = o.from <= o.to ? (hm >= o.from && hm <= o.to) : (hm >= o.from || hm <= o.to);
+  return inside ? { open: true, label: 'Đang mở đăng ký ca', hours: o.from + '–' + o.to } : { open: false, label: 'Ngoài giờ đăng ký ca', hours: 'mở ' + o.from + '–' + o.to };
+}
+function regStatusHtml(){
+  try{
+    const st = regWinState();
+    return `<span class="mxr-status ${st.open ? 'open' : 'closed'}" title="${st.open ? 'Đang trong giờ đăng ký ca' : 'Hiện ngoài giờ đăng ký ca'}"><i></i>${st.label}${st.hours ? ' · ' + st.hours : ''}</span>`;
+  }catch(e){ return ''; }
+}
+setInterval(() => { try{ document.querySelectorAll('.mxr-status').forEach(el => { const t = document.createElement('div'); t.innerHTML = regStatusHtml(); const n = t.firstElementChild; if(n) el.replaceWith(n); }); }catch(e){} }, 30000);
+function regShortNotis(){
+  if(!CURRENT_USER || !DATA || !Array.isArray(SHOP_LIST) || !regBoss()) return [];
+  const o = regOpt(), today = getShiftDayStr(), now = getVietnamTimeNow().getTime(), all = wAll(), seen = regSeen(), out = [];
+  for(let k = 0; k <= o.min; k++){
+    const d = addDaysToDateStr(today, k);
+    SHOP_LIST.forEach(sh => {
+      if(sh.id !== CURRENT_SHOP_ID && W.cache[sh.id] === undefined) return;
+      if(!isOwnerUser() && sh.id !== CURRENT_SHOP_ID) return;
+      regSlots(sh).forEach(sl => {
+        const dl = regDeadline(d, sl.start); if(now <= dl) return;
+        const n = all.filter(x => x.shopId === sh.id && x.s.date === d && x.s.timeframe === sl.start + ' - ' + sl.end).length;
+        if(n >= sl.max) return;
+        const id = `sreq_s_${sh.id}_${d}_${sl.start}`;
+        out.push({ id, type: 'shift-reg', timestamp: dl, time: dmy(d), read: seen.includes(id), message: `⚠️ Ca ${sl.start}–${sl.end} ngày ${dmy(d)} (${shortShop(sh.id)}) thiếu ${sl.max - n} người, đã hết hạn đăng ký` });
+      });
+    });
+  }
+  return out;
+}
+setInterval(() => { if(CURRENT_USER && DATA && regBoss()){ wLoad(); try{ renderNotifications(); }catch(e){} } }, 60000);
 
 window.mxwDetail = wDetailOpen; window.mxwDetailClose = wDetailClose;
 window.mxwMove = wMove; window.mxwToday = wToday; window.mxwMode = wMode; window.mxwToggleMonth = wToggleMonth;
@@ -15926,7 +15994,13 @@ header.top .titles h1 .l1{line-height:1.45!important;padding-bottom:3px!importan
 .mxw-item.mxw-chg{background:#fde3e1!important;border-color:#d93025!important}.mxw-item.mxw-chg .mxw-time,.mxw-item.mxw-chg .mxw-who{color:#5c100b}
 .mxw-chgtag{font-size:11.5px;font-weight:800;color:#b3261e}
 .mxr-count{font-size:12px;font-weight:800;color:#1f7a45;white-space:nowrap}.mxr-count.low{color:#b3261e}
-.mxr-bar{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.mxr-bar{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;align-items:center}
+.mxw-list .mxr-day-btn{margin-left:auto;align-self:center;padding:6px 11px;font-size:12px;white-space:nowrap}
+.mxr-state{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:2px 0 8px}
+.mxr-status{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:900;border-radius:999px;padding:7px 12px;white-space:nowrap;border:2px solid}
+.mxr-status i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.mxr-status.open{background:#e6f6ea;border-color:#2e9e5b;color:#1b7a3a}.mxr-status.open i{background:#2e9e5b;box-shadow:0 0 0 3px rgba(46,158,91,.25)}
+.mxr-status.closed{background:#fdecea;border-color:#d93025;color:#b3261e}.mxr-status.closed i{background:#d93025;box-shadow:0 0 0 3px rgba(217,48,37,.22)}
 .btn.mxr-red{background:#d93025!important;border-color:#d93025!important;color:#fff!important}
 #mx-reg-ov{position:fixed;inset:0;z-index:100002;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:12px}
 .mxr-card{background:var(--card,#fff);color:var(--ink,#222);border-radius:16px;padding:14px;width:min(520px,100%);max-height:85vh;overflow:auto}
@@ -16001,6 +16075,7 @@ html.priority:not([data-priority-theme="latte"]) body .mxw-item.mxw-chg{border-c
 html.priority:not([data-priority-theme="latte"]) body .mx-st-up,html.priority:not([data-priority-theme="latte"]) body .mx-st-ap{color:#161412!important}
 html.priority:not([data-priority-theme="latte"]) body :is(.mx-st-up,.mx-st-ap) :not(.btn):not(input):not(.btn *){color:#161412!important}
 html.priority:not([data-priority-theme="latte"]) body .mxt-mgr,html.priority:not([data-priority-theme="latte"]) body .mxt-mgr :not(.btn):not(input):not(.btn *){color:#3d2b00!important}
+.mxr-lim{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;font-size:13px;font-weight:700}.mxr-lim .mxr-in{width:110px}
 </style>
 </body>
 </html>
