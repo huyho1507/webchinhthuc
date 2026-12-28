@@ -8885,7 +8885,7 @@ function mxAdCfg(){
   const _draw = c.discrepancy || {};
   if(dc.on && !(Number(_draw.amount) > 0)){ dc.amount = 20000; if(_draw.amount2 === undefined) dc.amount2 = 30000; if(_draw.amount3 === undefined) dc.amount3 = 50000; }   /* cấu hình cũ chưa có mức theo lần → mặc định 20k/30k/50k */
   const cm = c.common || {};
-  const common = { from: /^\d{4}-\d{2}-\d{2}$/.test(String(cm.from || '')) ? cm.from : '', lockFirst: Math.max(0, Math.floor(Number(cm.lockFirst) || 0)), lockDays: Math.max(1, Math.floor(Number(cm.lockDays) || 7)) };
+  const common = { from: /^\d{4}-\d{2}-\d{2}$/.test(String(cm.from || '')) ? cm.from : '', lockFirst: Math.max(0, Math.floor(Number(cm.lockFirst) || 0)), lockDays: Math.max(1, Math.floor(Number(cm.lockDays) || 7)), teamEvery: Math.max(0, Math.floor(Number(cm.teamEvery) || 0)), teamAmount: Math.max(0, Math.floor(Number(cm.teamAmount) || 0)) };
   return { late:g('late', { grace:5 }), early:g('early', { grace:5 }), discrepancy:dc, complaint:g('complaint', { maxStars:2 }), common };
 }
 function mxAdAny(){ const c = mxAdCfg(); return !!(c.late.on || c.early.on || c.discrepancy.on || c.complaint.on); }
@@ -9021,7 +9021,7 @@ function mxAdSetCommon(field, val){
   if(field === 'from') c.from = String(val || ''); else c[field] = Math.max(0, Math.floor(Number(val) || 0));
   window.__mxAdPolicyChangeAt=Date.now(); saveDataDirect(); mxAdSyncAllPolicies(); renderAutoDeduct(); try{ renderShiftTab(); }catch(e){}
 }
-const MX_AD_ICON = { late:'⏰', early:'🏃', discrepancy:'💸', complaint:'📢' };
+const MX_AD_ICON = { late:'⏰', early:'🏃', discrepancy:'💸', complaint:'📢', team:'👥' };
 function mxAdSet(key, field, val){
   if(!isOwnerUser()) return;
   if(!DATA.config) DATA.config = {};
@@ -9106,7 +9106,13 @@ function mxAdAppealDecide(encodedId, decision){
     reason=String(prompt('Nhập lý do từ chối (bắt buộc):','')||'').trim();
     if(!reason){ alert('Vui lòng ghi rõ lý do từ chối để nhân viên biết.'); return; }
   }
-  const now=Date.now(); a.status=decision; a.decidedBy=getFormattedUserDisplayName(CURRENT_USER)||CURRENT_USER.name||'Quản lý'; a.decidedAt=now; a.decisionReason=reason;
+  if(decision==='approved' && !isOwnerUser()){
+    const mo=getShiftDayStr().slice(0,7), all=[DATA.payAppeals||{}].concat((SHOP_LIST||[]).filter(s=>String(s.id)!==String(CURRENT_SHOP_ID)).map(s=>(MX_PAY.cache[s.id]||{}).payAppeals||{}));
+    const used=all.reduce((n,m)=>n+Object.values(m).filter(x=>x&&x.status==='approved'&&String(x.decidedById||'')===String(CURRENT_USER.id)&&getShiftDayStr().slice(0,7)===x.decidedMonth).length,0);
+    if(String(a.staffId)===String(CURRENT_USER.id)){ alert('Bạn không thể tự duyệt giải trình của mình.'); return; }
+    if(used>=5){ alert('Bạn đã duyệt đủ 5 lần trong tháng này. Nhờ chủ quán duyệt.'); return; }
+  }
+  const now=Date.now(); a.decidedById=CURRENT_USER.id; a.decidedMonth=getShiftDayStr().slice(0,7); a.status=decision; a.decidedBy=getFormattedUserDisplayName(CURRENT_USER)||CURRENT_USER.name||'Quản lý'; a.decidedAt=now; a.decisionReason=reason;
   saveDataDirect(); const ro=document.getElementById('mx-appeal-review-ov'); if(ro) ro.style.display='none';
   renderAutoDeduct(); try{renderShiftTab();}catch(e){};
   try{showToast(decision==='approved'?'✅ Đã duyệt; sai phạm này không tính vào tổng hoặc mốc trừ.':'Đã từ chối; sai phạm vẫn được tính bình thường.');}catch(e){}
@@ -9125,7 +9131,7 @@ function mxAdAppealMonthlyHtml(v){
 }
 function mxMyAppealRowMarkup(v, dm){
   const a=v.appeal, pending=a&&a.status==='pending', approved=a&&a.status==='approved', green=!!(pending||approved), color=green?'#187243':'#a51f1a', bg=green?'#effaf2':'#fff0ef';
-  const action=!a?`<button type="button" class="btn success small" style="white-space:nowrap;padding:4px 8px" onclick="mxAdAppealOpen('${mxAppealIdArg(v.id)}')">📝 Giải trình</button>`:`<button type="button" class="btn ${green?'success':'danger'} small" style="white-space:nowrap;padding:4px 8px" onclick="mxAdAppealDetail('${mxAppealIdArg(v.id)}')">${pending?'Đã gửi · chờ duyệt':(approved?'Đã duyệt':'Bị từ chối')}</button>`;
+  const action=!a&&(v.waived||v.type==='team')?'':!a?`<button type="button" class="btn success small" style="white-space:nowrap;padding:4px 8px" onclick="mxAdAppealOpen('${mxAppealIdArg(v.id)}')">📝 Giải trình</button>`:`<button type="button" class="btn ${green?'success':'danger'} small" style="white-space:nowrap;padding:4px 8px" onclick="mxAdAppealDetail('${mxAppealIdArg(v.id)}')">${pending?'Đã gửi · chờ duyệt':(approved?'Đã duyệt':'Bị từ chối')}</button>`;
   const detail=a?`<div style="margin-top:5px;color:${color};white-space:pre-wrap;font-size:11.5px"><b>Giải trình:</b> ${escapeHtml(a.explanation||'')}${a.decidedAt?`<br><b>Quyết định:</b> ${approved?'Đã duyệt · bỏ qua lỗi':'Từ chối · vẫn tính lỗi'} bởi ${escapeHtml(a.decidedBy||'')} · ${escapeHtml(a.decisionReason||'')}`:''}</div>`:'';
   const state=a?`<br><small style="color:${color};font-weight:800">${pending?'🟢 Đã gửi giải trình · chờ chủ quán/quản lý duyệt':(approved?'✅ Đã duyệt · sai phạm được bỏ qua':'❌ Bị từ chối · sai phạm vẫn được tính')} · ${escapeHtml(mxAppealTime(a.submittedAt))}</small>`:'';
   const status=v.waived?'đã bỏ qua':`${v.lock?'🔒 khóa đến '+dm(v.lockUntil):''}${v.pending?(v.lock?' · ':'')+'chưa trừ':(Number(v.amount)>0?(v.lock?' · ':'')+'-'+fmt(Number(v.amount))+'đ':(!v.lock?'đã ghi nhận':''))}`;
@@ -9189,6 +9195,7 @@ function renderAutoDeduct(){
     <div style="font-size:12px;color:var(--muted);margin-bottom:6px">Bật mục nào thì mỗi lần vi phạm của mục đó tự nằm trong danh sách bên dưới và bị trừ vào lương. ${isOw ? 'Bạn có thể bấm <b>Bỏ qua</b> để không trừ lần đó.' : 'Chỉ chủ quán được đổi cài đặt và bỏ qua.'}</div>
     <div style="font-size:11.5px;color:#176b39;background:#f0fbf3;border:1px solid #cfe3d3;border-radius:9px;padding:7px 9px;margin-bottom:10px">⚖️ Ngưỡng vi phạm và mức phạt dùng chung cho <b>tất cả chi nhánh</b>. Lương giờ và thưởng nhân viên dùng chung; bảng lương cộng giờ, thưởng và phạt từ các quán theo từng nhân viên. Chi tiết chấm công/vi phạm vẫn lưu tại quán phát sinh.</div>
     <div style="border:1.5px solid #e6c99b;border-radius:12px;padding:8px 10px;margin-bottom:8px;background:#fff8ec"><div style="font-weight:900;font-size:14px;margin-bottom:4px">⚖️ Quy định chung</div>
+      <div style="font-size:12.5px;line-height:2.1">👥 <b>Quản lý</b>: nhóm đủ <input type="number" min="0" value="${cfg.common.teamEvery}" ${dis} onchange="mxAdSetCommon('teamEvery',this.value)" style="width:60px"> lỗi → trừ quản lý <input type="number" min="0" step="1000" value="${cfg.common.teamAmount}" ${dis} onchange="mxAdSetCommon('teamAmount',this.value)" style="width:100px"> đ (0 = tắt)</div>
       <div style="font-size:12.5px;line-height:2.1">📅 Áp dụng <b>từ ngày</b> <input type="date" value="${cfg.common.from}" ${dis} onchange="mxAdSetCommon('from',this.value)" style="width:auto;font-weight:800"> <span style="color:var(--muted)">(để trống = tính cả quá khứ · vi phạm trước ngày này không bị tính)</span></div>
       <div style="font-size:12.5px;line-height:2.1">🔒 <b>Mốc tổng vi phạm để khóa huy hiệu</b>: đủ <input type="number" min="0" value="${cfg.common.lockFirst}" ${dis} onchange="mxAdSetCommon('lockFirst',this.value)" style="width:60px;text-align:right;font-weight:800;margin:0 4px"> lần vi phạm được tính trong tháng mới bắt đầu khóa huy hiệu <input type="number" min="1" value="${cfg.common.lockDays}" ${dis} onchange="mxAdSetCommon('lockDays',this.value)" style="width:60px;text-align:right;font-weight:800;margin:0 4px"> ngày tính từ ngày vi phạm đạt mốc (không cộng thưởng huy hiệu). Trước mốc chưa khóa; ngưỡng trừ lương từng loại vẫn tính riêng như cài đặt. Đặt 0 = không khóa.</div></div>
     <div style="border:1.5px solid #cfe3d3;border-radius:12px;padding:8px 10px;margin-bottom:8px;background:#f1faf3"><div style="font-weight:900;font-size:14px;margin-bottom:4px">⏱ Thời gian cho phép</div>
@@ -9253,6 +9260,7 @@ function mxMyDeductRender(){
   d.style.display = '';
   d.innerHTML = `<h2 style="margin:0 0 8px;color:#a51f1a">➖ Vi phạm &amp; Trừ Lương Của Tôi</h2><div style="font-size:12px;color:var(--muted);margin-bottom:7px">Tháng ${month.slice(5)}/${month.slice(0, 4)} · Số lần và các mốc khóa/trừ được cộng chung mọi quán theo cùng nhân sự; chi tiết giải trình vi phạm tự động hiển thị theo quán phát sinh.</div>${totalBar}<div style="font-size:13px;font-weight:900;color:#a51f1a;margin:12px 0 5px">🔴 Mốc trừ theo từng loại vi phạm · gộp mọi quán</div>${metrics || '<div class="mxb-sub">Chưa bật loại vi phạm tự động nào trong cài đặt.</div>'}<div style="border-top:2px solid #d93025;margin-top:10px;padding-top:8px;font-weight:900;color:#a51f1a">Tổng trừ lương tháng này: -${fmt(totalDeduct)}đ</div><div style="font-size:12px;font-weight:900;color:#a51f1a;margin:10px 0 3px">Chi tiết vi phạm tại quán đang mở / khoản trừ</div>${rows || '<div style="padding:8px 0;color:var(--muted);font-size:12.5px">✅ Tháng này chưa ghi nhận sai phạm hoặc khoản trừ lương nào.</div>'}`;
 }
+const MX_PAY_NEEDS_SHIFT_FROM = '2026-12-27';
 function calculateActualWorkedHoursAndPay(userObj, monthStrPrefix, calcOpts){
   const identityNames = staffIdentityNames(userObj);
   const mine = (id, name) => String(id || '') === String(userObj.id || '') || (!id && (staffNameMatchesCandidates(name, identityNames) || mxIsStaffName(name, userObj)));
@@ -9278,7 +9286,7 @@ function calculateActualWorkedHoursAndPay(userObj, monthStrPrefix, calcOpts){
       if(!(o > i)) return;
       const days = [inRec.dateStr, inRec.shiftDay, a.shiftDay].filter(Boolean);
       const cand = wins.filter(w => days.indexOf(w.date) >= 0);
-      if(!cand.length){ addH(inRec.dateStr, (o - i) / 3600000); return; }     /* không có ca phân công: tính đủ giờ như cũ */
+      if(!cand.length){ if(String(inRec.shiftDay || inRec.dateStr) < MX_PAY_NEEDS_SHIFT_FROM) addH(inRec.dateStr, (o - i) / 3600000); return; }     /* không có ca phân công: không tính lương */
       const _al = mxAdCfg(), gl = (Number(_al.late.grace) || 0) * 60000, ge = (Number(_al.early.grace) || 0) * 60000;
       cand.forEach(w => {
         const i2 = (i > w.S && i - w.S <= gl) ? w.S : i, o2 = (o < w.E && w.E - o <= ge) ? w.E : o;   /* trễ / về sớm trong mức cho phép: vẫn tính đủ giờ ca */
@@ -9466,9 +9474,10 @@ function renderShiftTab(){
   let ratesHtml = '';
   (DATA.users || []).forEach((u, idx)=>{
     ratesHtml += `
-      <div style="display:flex; align-items:center; gap:8px; background:#fff; border:1.5px solid var(--line); border-radius:10px; padding:6px 10px;">
+      <div class="${Array.isArray(u.managerShopIds)&&u.managerShopIds.length?'mxt-mgr':''}" style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; background:#fff; border:1.5px solid var(--line); border-radius:10px; padding:6px 10px;">
         <div style="flex:1; min-width:0; font-weight:800; font-size:13px;"><button type="button" onclick="openStaffReviewDetail('${encodeURIComponent(String(u.id||''))}')" title="Bấm xem các đánh giá của khách" style="border:0;background:transparent;color:inherit;font:inherit;text-align:left;padding:0;cursor:pointer;">${u.emoji || '👤'} ${escapeHtml(getFormattedUserDisplayName(u))}<div style="font-size:11px;color:#9a6700;margin-top:2px;">${(()=>{const q=getStaffReviewStats(u);return q.count?'⭐ '+q.average.toFixed(1)+'/5 · '+q.count+' đánh giá':'⭐ Chưa có đánh giá';})()}</div></button></div>
         ${isOwner ? `<input type="number" id="staff-rate-inp-${idx}" class="num" min="0" step="1000" value="${u.hourlyRate}" style="width:104px; flex:none; padding:6px 8px; font-weight:700; text-align:right;" oninput="markDirty('shift')"><span style="font-size:12px; font-weight:700; color:var(--muted);">đ/h</span>` : `<span style="font-size:12px;font-weight:800;color:var(--accent);white-space:nowrap;">${fmt(getHourlyRateAt(u,getShiftDayStr())||u.hourlyRate||25000)}đ/h</span>`}
+        ${(()=>{ if(u.role==='owner') return ''; const any=Array.isArray(u.managerShopIds)&&u.managerShopIds.length, here=any&&u.managerShopIds.map(String).includes(String(CURRENT_SHOP_ID)); if(!any && !isOwner) return ''; return `<div class="mxt-tag"><span>${any?'👑 Quản lý':''}</span><span class="mxt-btns">${isOwner&&any?`<button type="button" class="btn success small" onclick="mxtAssign('${escapeHtml(String(u.id))}')">👥 Phân bổ nhân viên</button>`:''}${isOwner?`<button type="button" class="btn ghost small" onclick="mxToggleManagerAppointment('${encodeURIComponent(String(u.id))}')">${here?'✓ Bỏ bổ nhiệm QL':'👑 Bổ nhiệm quản lý'}</button>`:''}</span></div>`; })()}
       </div>`;
   });
   ratesContainer.innerHTML = ratesHtml;
@@ -13215,7 +13224,7 @@ function mxQsRender(){
   }
   const e=addDaysToDateStr(MX_QS.start,6), w=x=>x.slice(8)+'/'+x.slice(5,7);
   const vName=vAll?'Tất cả các quán':getShopName(MX_QS.view), vLoading=!vAll&&MX_QS.view!==CURRENT_SHOP_ID&&MX_QS_LIVE.status[MX_QS.view]==='loading', vErr=!vAll&&MX_QS.view!==CURRENT_SHOP_ID&&MX_QS_LIVE.status[MX_QS.view]==='err';
-  m.querySelector('.mx-qs-title').innerHTML='⏰ Ca tuần '+w(MX_QS.start)+' → '+w(e)+(mxQsMulti()?' <span style="color:#2f5fa6;">· 🏪 '+escapeHtml(mxShort(vName))+(vLoading?' (đang tải…)':'')+(vErr?' <span style="color:#c0392b">(không đọc được)</span>':'')+'</span>':'');
+  m.querySelector('.mx-qs-title').innerHTML='⏰ Ca tuần '+w(MX_QS.start)+' → '+w(e)+' <button type="button" class="btn ghost small" onclick="mxrConfig()" title="Cài đặt ca">⚙️</button>'+(mxQsMulti()?' <span style="color:#2f5fa6;">· 🏪 '+escapeHtml(mxShort(vName))+(vLoading?' (đang tải…)':'')+(vErr?' <span style="color:#c0392b">(không đọc được)</span>':'')+'</span>':'');
   m.querySelector('.mx-qs-grid').innerHTML=cols;
   try{ let mb=m.querySelector('.mx-qs-money'); if(!mb){ mb=document.createElement('div'); mb.className='mx-qs-money'; m.querySelector('.mx-qs-grid').after(mb); } mb.innerHTML=mxQsMoneyHtml(); }catch(e){ console.warn(e); }
   const tb=m.querySelector('.mx-qs-tabs');
@@ -14312,10 +14321,10 @@ function wRender(){
     list.forEach(x => { x.__ac = wActual(x.shopId, x.s); if(isOwner()) x.__ot = wOvertime(x, all); if(W.mode === 'mine'){ totalShifts++; totalHours += parseFloat(x.s.hours) || 0; totalActual += x.__ac.hours; } });
     const items = list.map(x => {
       const shopLine = multi ? `<div class="mxw-shop">🏪 ${esc(shortShop(x.shopId))}</div>` : '';
-      const who = W.mode === 'all' ? `<div class="mxw-who">${esc(String(x.s.name || '').split(' (')[0])}</div>` : '';
+      const who = regTag(x) + (W.mode === 'all' ? `<div class="mxw-who">${esc(String(x.s.name || '').split(' (')[0])}</div>` : '');
       const hrs = x.s.hours ? `<span class="mxw-h">${esc(x.s.hours)}h</span>` : '';
       const otLine = x.__ot ? `<div class="mxw-act ok">➕ dư ${x.__ot.mins} phút</div>` : '';
-      return `<div class="mxw-item mxw-click${x.__ot ? ' mxw-ot' : ''}" style="--c:hsl(${hue(x.s.name)},60%,48%)" onclick="mxwDetail('${esc(x.shopId)}','${esc(String(x.s.id))}')" title="Bấm để xem chi tiết ca">${who}<div class="mxw-time">${esc(wTime(x.s.timeframe || (x.s.hours + 'h')))}${hrs}</div>${wActLine(x)}${otLine}${shopLine}</div>`;
+      return `<div class="mxw-item mxw-click${regCls(x) || (x.__ot ? ' mxw-ot' : '')}" style="--c:hsl(${hue(x.s.name)},60%,48%)" onclick="mxwDetail('${esc(x.shopId)}','${esc(String(x.s.id))}')" title="Bấm để xem chi tiết ca">${who}<div class="mxw-time">${esc(wTime(x.s.timeframe || (x.s.hours + 'h')))}${hrs}</div>${wActLine(x)}${otLine}${shopLine}</div>`;
     }).join('');
     rows += `<div class="mxw-day${d === today ? ' today' : ''}${d < today ? ' past' : ''}">
       <div class="mxw-d"><b>${WD[k]}</b><span>${dmy(d)}</span></div>
@@ -14326,9 +14335,10 @@ function wRender(){
   const foot = W.mode === 'mine'
     ? `<div class="mxw-foot">Tuần này của bạn: <b>${totalShifts} ca</b> · <b>${Math.round(totalHours * 10) / 10} giờ</b> · thực tế <b>${Math.round(totalActual * 10) / 10} giờ</b></div>` : '';
   el.innerHTML = `
-    <div class="mxw-top"><div class="mxw-title">⏰ Ca tuần ${dmy(W.start)} → ${dmy(e)}</div>
+    <div class="mxw-top"><div class="mxw-title">⏰ Ca tuần ${dmy(W.start)} → ${dmy(e)}${regCountHtml()}</div>
       <div class="mxw-nav"><button type="button" class="btn ghost small" onclick="mxwMove(-1)">◀</button><button type="button" class="btn ghost small" onclick="mxwToday()">Nay</button><button type="button" class="btn ghost small" onclick="mxwMove(1)">▶</button></div></div>
     <div class="mxw-seg">${isOwner() ? `<button type="button" class="mxw-comp" onclick="mxwCompWeek()">🔁 Bù ca cả tuần${otCount ? ' (' + otCount + ')' : ''}</button>` : `<button type="button" class="${W.mode === 'mine' ? 'on' : ''}" onclick="mxwMode('mine')">👤 Ca của tôi</button>`}<button type="button" class="${W.mode === 'all' ? 'on' : ''}" onclick="mxwMode('all')">👥 Cả quán</button></div>
+    ${regBarHtml()}
     <div class="mxw-days">${rows}</div>${foot}
     ${isOwner() ? '' : `<button type="button" class="btn ghost small" style="margin-top:8px;width:100%" onclick="mxwToggleMonth()">${W.month ? '🙈 Ẩn lịch tháng' : '📅 Xem lịch tháng (chi tiết)'}</button>`}`;
 }
@@ -14435,6 +14445,7 @@ function wDetailHtml(x){
     t += row('Giờ làm thực tế', r1(ac.hours) + 'h', ac.hours + 0.05 >= (parseFloat(s.hours) || 0) ? 'mxsd-ok' : 'mxsd-bad');
   } else { t += row('Chấm công', '<i class="mxsd-bad">Chưa có Vào ca / Ra ca</i>'); }
   h += `<div class="mxsd-sec"><div class="mxsd-h">⏱ Giờ giấc</div>${t}</div>`;
+  h += regDetailHtml(x);
   h += wEditHtml(x);
   /* 2. quỹ */
   if(outR && outR.manualEdit && outR.expectedCash === undefined){
@@ -14684,6 +14695,298 @@ function wDetailOpen(shopId, sid){
   ov.innerHTML = '<div class="mxsd-card">' + wDetailHtml(x) + '</div>';
 }
 function wDetailClose(){ const ov = document.getElementById('mx-sd-ov'); if(ov) ov.style.display = 'none'; }
+/* ===== Đăng ký ca · xin xóa / nhờ đổi ca · duyệt · cài đặt ca ===== */
+const REG_PATH = 'meoxam_data/shiftReg', REG_LS = 'mx_shift_reg_v1';
+const REG = { cfg: null, req: {}, on: false };
+try{ const c = JSON.parse(localStorage.getItem(REG_LS) || 'null'); if(c){ REG.cfg = c.config || null; REG.req = c.requests || {}; } }catch(e){}
+const regOnline = () => !!(useFirebase && db);
+function regAttach(){
+  if(REG.on || !regOnline()) return; REG.on = true;
+  db.ref(REG_PATH).on('value', sn => {
+    const v = sn.val() || {}; REG.cfg = v.config || null; REG.req = v.requests || {};
+    try{ localStorage.setItem(REG_LS, JSON.stringify(v)); }catch(e){}
+    wLoad(true); wRender(); try{ renderNotifications(); }catch(e){}
+  });
+}
+setInterval(() => { if(CURRENT_USER) regAttach(); }, 3000);
+function regWrite(path, val){
+  if(regOnline()) return db.ref(REG_PATH + '/' + path).set(val);
+  const [a, b] = path.split('/'); if(a === 'config') REG.cfg = val; else REG.req[b] = val;
+  try{ localStorage.setItem(REG_LS, JSON.stringify({ config: REG.cfg, requests: REG.req })); }catch(e){}
+  wRender(); return Promise.resolve();
+}
+function regDefSlots(sh){
+  const n = String(sh.name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const mk = (name, start, end) => ({ name, start, end, max: 2 });
+  if(n.includes('vinh vien')) return [mk('Ca Chiều','13:00','17:00'), mk('Ca Tối','17:00','21:00')];
+  if(n.includes('ngo gia tu')) return [mk('Ca Tối','18:00','00:00')];
+  return [];
+}
+const regMin = () => (REG.cfg && REG.cfg.min !== undefined) ? Number(REG.cfg.min) : 5;
+function regSlots(sh){ const c = REG.cfg && REG.cfg.shops && REG.cfg.shops[sh.id]; return c ? Object.values(c.slots || {}) : regDefSlots(sh); }
+function regMine(s){ const me = meUser(); return !!me && (s.staffId && me.id ? String(s.staffId) === String(me.id) : nameMatch(s.name, me)); }
+const regPend = () => Object.values(REG.req).filter(r => r && r.status === 'pending');
+const regPendOf = x => regPend().find(r => r.shopId === x.shopId && String(r.sid) === String(x.s.id));
+const regCanApprove = shopId => isOwnerUser() || (isManagerUser() && shopId === CURRENT_SHOP_ID);
+function regCls(x){ if(regPendOf(x)) return ' mxw-chg'; return (!isOwner() && W.mode === 'all' && x.s.selfReg && regMine(x.s)) ? ' mxw-ot' : ''; }
+function regTag(x){ const r = regPendOf(x); return r ? `<div class="mxw-chgtag">⏳ ${r.type === 'del' ? 'Xin xóa ca' : 'Nhờ đổi → ' + esc(String(r.toName).split(' (')[0])}</div>` : ''; }
+function regCountHtml(){
+  if(isOwner()) return '';
+  const end = addDaysToDateStr(W.start, 6), n = wAll().filter(x => x.s.date >= W.start && x.s.date <= end && regMine(x.s)).length;
+  return ` <span class="mxr-count${n < regMin() ? ' low' : ''}">Đã đăng ký ${n}/${regMin()} ca</span>`;
+}
+function regBarHtml(){
+  const boss = isOwnerUser() || isManagerUser(), n = regPend().filter(r => regCanApprove(r.shopId)).length;
+  return `<div class="mxr-bar">${isOwnerUser() ? '' : '<button type="button" class="btn success small" onclick="mxrOpen()">📝 Đăng ký ca</button>'}${boss && n ? `<button type="button" class="btn small mxr-red" onclick="mxrApprovals()">🔴 Chờ duyệt (${n})</button>` : ''}${boss ? '<button type="button" class="btn ghost small" onclick="mxrConfig()" title="Cài đặt ca">⚙️ Cài đặt ca</button>' : ''}</div>`;
+}
+function regShow(title, html){
+  let ov = document.getElementById('mx-reg-ov');
+  if(!ov){ ov = document.createElement('div'); ov.id = 'mx-reg-ov'; ov.addEventListener('click', e => { if(e.target === ov) regHide(); }); document.body.appendChild(ov); }
+  ov.innerHTML = `<div class="mxr-card"><div class="mxr-top"><b>${title}</b><button type="button" class="btn ghost small" onclick="mxrClose()">✕</button></div>${html}</div>`;
+  ov.style.display = 'flex';
+}
+function regHide(){ const o = document.getElementById('mx-reg-ov'); if(o) o.style.display = 'none'; }
+/* ghi lịch bằng transaction để 2 người đăng ký cùng lúc không đè nhau */
+async function regTx(shopId, fn){
+  if(regOnline()){
+    const r = await mxShiftRemoteTx(shopId, fn); if(!r || !r.committed) throw new Error('Chưa lưu được, thử lại.');
+    const list = ordersToArray(r.snapshot.val());
+    if(shopId === CURRENT_SHOP_ID) DATA.monthlySchedules = list; else W.cache[shopId] = list;
+  } else { DATA.monthlySchedules = fn(DATA.monthlySchedules || []); saveDataDirect(); }
+}
+const regSpan = (d, a, b) => shiftWin({ date: d, timeframe: a + ' - ' + b });
+function regClash(list, win){ return list.some(s => { const w = shiftWin(s); return w && win && w.S < win.E && win.S < w.E; }); }
+let regItems = [];
+function regOpen(){
+  const today = getShiftDayStr(), all = wAll(); let html = ''; regItems = [];
+  for(let k = 0; k < 7; k++){
+    const d = addDaysToDateStr(W.start, k); if(d < today) continue;
+    let rows = '';
+    SHOP_LIST.forEach(sh => regSlots(sh).forEach(sl => {
+      const tf = sl.start + ' - ' + sl.end, here = all.filter(x => x.shopId === sh.id && x.s.date === d && x.s.timeframe === tf);
+      const done = here.some(x => regMine(x.s)), full = here.length >= sl.max, i = regItems.push({ d, shopId: sh.id, sl }) - 1;
+      rows += `<label class="mxr-row${done ? ' done' : ''}"><input type="checkbox" data-i="${i}" ${done ? 'checked disabled' : full ? 'disabled' : ''}><span><b>${esc(sl.start)}–${esc(sl.end)}</b> · ${esc(shortShop(sh.id))}</span><small>${done ? '✅ Đã đăng ký' : here.length + '/' + sl.max + (full ? ' · Đủ người' : ' người')}</small></label>`;
+    }));
+    if(rows) html += `<div class="mxr-day">${WD[k]} ${dmy(d)}</div>${rows}`;
+  }
+  regShow('📝 Đăng ký ca của tôi', (html || '<p>Không còn ca nào để đăng ký trong tuần này. Bấm ▶ để sang tuần sau.</p>') + (html ? '<button type="button" class="btn success mxr-full" onclick="mxrSave(this)">Lưu đăng ký</button>' : ''));
+}
+async function regSave(btn){
+  const picks = [...document.querySelectorAll('#mx-reg-ov input:checked:not(:disabled)')].map(c => regItems[+c.dataset.i]);
+  if(!picks.length){ alert('Bạn chưa chọn ca nào.'); return; }
+  const mine = wAll().filter(x => regMine(x.s)).map(x => x.s), taken = mine.slice();
+  for(const p of picks){
+    if(regClash(taken, regSpan(p.d, p.sl.start, p.sl.end))){ alert(`Ca ${dmy(p.d)} ${p.sl.start}–${p.sl.end} bị trùng giờ với ca khác của bạn.`); return; }
+    taken.push({ date: p.d, timeframe: p.sl.start + ' - ' + p.sl.end });
+  }
+  const end = addDaysToDateStr(W.start, 6), total = taken.filter(s => s.date >= W.start && s.date <= end).length;
+  if(total < regMin() && !confirm(`Tuần này bạn mới có ${total}/${regMin()} ca (chưa đủ tối thiểu). Vẫn lưu?`)) return;
+  btn.disabled = true; const me = meUser(), fail = [];
+  try{
+    for(const p of picks){
+      const tf = p.sl.start + ' - ' + p.sl.end, w = regSpan(p.d, p.sl.start, p.sl.end);
+      const rec = { id: uid('mshift'), date: p.d, name: getFormattedUserDisplayName(me), staffId: me.id, shift: p.sl.name || 'Ca', timeframe: tf, hours: Math.round((w.E - w.S) / 360000) / 10, rate: getHourlyRateAt(me, p.d) || 25000, selfReg: true };
+      let ok = true;
+      await regTx(p.shopId, a => { const same = a.filter(s => s.date === p.d && s.timeframe === tf); ok = same.length < p.sl.max && !same.some(s => String(s.staffId) === String(me.id)); if(ok) a.push(rec); return a; });
+      if(!ok) fail.push(dmy(p.d) + ' ' + tf);
+    }
+  }catch(e){ alert('⚠️ Không lưu được ca: ' + (e.message || e)); btn.disabled = false; return; }
+  regHide(); wRender();
+  if(fail.length) alert('Ca đã đủ người, chưa đăng ký được: ' + fail.join(', ')); else showToast('✅ Đã lưu đăng ký ca.');
+}
+function regDetailHtml(x){
+  const s = x.s, r = regPendOf(x);
+  if(r) return `<div class="mxsd-sec mxr-alert"><b>⏳ ${r.type === 'del' ? 'Đang xin xóa ca' : 'Đang nhờ đổi ca cho ' + esc(r.toName)}</b>${regCanApprove(r.shopId) && (isOwnerUser() || !regMine(s)) ? regBtns(r.id) : '<div>Chờ chủ quán / quản lý duyệt.</div>'}</div>`;
+  if(isOwnerUser() || !regMine(s) || s.date < getShiftDayStr()) return '';
+  const me = meUser(), opts = (DATA.users || []).filter(u => u.id !== me.id && u.role !== 'owner').map(u => `<option value="${esc(String(u.id))}">${esc(getFormattedUserDisplayName(u))}</option>`).join('');
+  const a = `'${esc(x.shopId)}','${esc(String(s.id))}'`;
+  return `<div class="mxsd-sec"><div class="mxsd-h">🔁 Thay đổi ca</div><select id="mxr-to" class="mxr-in"><option value="">— Chọn người nhận ca —</option>${opts}</select><div class="mxr-bar"><button type="button" class="btn ghost small" onclick="mxrAsk(${a},'swap')">Nhờ đổi ca</button><button type="button" class="btn small mxr-red" onclick="mxrAsk(${a},'del')">Xóa ca đã đăng ký</button></div></div>`;
+}
+const regBtns = id => `<div class="mxr-bar"><button type="button" class="btn success small" onclick="mxrDecide('${id}',true)">✅ Duyệt</button><button type="button" class="btn small mxr-red" onclick="mxrDecide('${id}',false)">✖ Từ chối</button></div>`;
+async function regAsk(shopId, sid, type){
+  const x = wAll().find(y => y.shopId === shopId && String(y.s.id) === sid); if(!x || regPendOf(x)) return;
+  let to = null;
+  if(type === 'swap'){ const v = document.getElementById('mxr-to').value; to = (DATA.users || []).find(u => String(u.id) === v); if(!to){ alert('Chọn người nhận ca trước.'); return; } }
+  if(!confirm('Gửi yêu cầu này cho chủ quán / quản lý duyệt?')) return;
+  const me = meUser(), id = uid('sreq');
+  try{ await regWrite('requests/' + id, { id, type, shopId, sid, date: x.s.date, timeframe: x.s.timeframe, fromId: me.id, fromName: getFormattedUserDisplayName(me), toId: to ? to.id : '', toName: to ? getFormattedUserDisplayName(to) : '', status: 'pending', ts: Date.now() }); }
+  catch(e){ alert('⚠️ Không gửi được: ' + (e.message || e)); return; }
+  wDetailClose(); wRender(); showToast('✅ Đã gửi yêu cầu, chờ duyệt.');
+}
+async function regDecide(id, ok){
+  const r = REG.req[id]; if(!r || r.status !== 'pending' || !regCanApprove(r.shopId)) return;
+  let status = ok ? 'approved' : 'rejected';
+  if(ok){
+    const to = r.type === 'swap' ? (DATA.users || []).find(u => u.id === r.toId) : null;
+    if(r.type === 'swap'){
+      if(!to){ alert('Không tìm thấy người nhận ca.'); return; }
+      const w = shiftWin(r);
+      if(regClash(wAll().filter(x => String(x.s.staffId) === String(to.id)).map(x => x.s), w) && !confirm(r.toName + ' đã có ca trùng giờ. Vẫn duyệt?')) return;
+    }
+    let found = false;
+    try{
+      await regTx(r.shopId, a => {
+        const i = a.findIndex(s => String(s.id) === String(r.sid)); found = i >= 0; if(!found) return a;
+        if(r.type === 'del') a.splice(i, 1); else a[i] = Object.assign({}, a[i], { staffId: to.id, name: r.toName, rate: getHourlyRateAt(to, r.date) || a[i].rate, selfReg: true });
+        return a;
+      });
+    }catch(e){ alert('⚠️ Không cập nhật được lịch: ' + (e.message || e)); return; }
+    if(!found) status = 'expired';
+  }
+  await regWrite('requests/' + id, Object.assign({}, r, { status, by: getFormattedUserDisplayName(CURRENT_USER), doneTs: Date.now() }));
+  regHide(); wDetailClose(); wRender(); try{ renderShiftTab(); renderNotifications(); }catch(e){}
+  showToast(status === 'expired' ? 'Ca này không còn trong lịch.' : ok ? '✅ Đã duyệt, lịch đã cập nhật.' : 'Đã từ chối yêu cầu.');
+}
+const regText = r => `${r.type === 'del' ? 'xóa ca' : 'đổi ca cho ' + r.toName} ngày ${dmy(r.date)} (${r.timeframe}, ${shortShop(r.shopId)})`;
+function regApprovals(){
+  const l = regPend().filter(r => regCanApprove(r.shopId) && (isOwnerUser() || r.fromId !== CURRENT_USER.id));
+  regShow('🔴 Yêu cầu chờ duyệt', l.map(r => `<div class="mxsd-sec mxr-alert"><b>${esc(r.fromName)}</b> xin ${esc(regText(r))}${regBtns(r.id)}</div>`).join('') || '<p>Không có yêu cầu nào.</p>');
+}
+/* thông báo chuông: tạo từ danh sách yêu cầu, dùng chung cho mọi quán */
+const regSeenKey = () => 'mx_reg_seen_' + (CURRENT_USER && CURRENT_USER.id);
+const regSeen = () => { try{ return JSON.parse(localStorage.getItem(regSeenKey()) || '[]'); }catch(e){ return []; } };
+function regNotis(){
+  if(!CURRENT_USER) return [];
+  const seen = regSeen(), me = CURRENT_USER.id, out = [];
+  const add = (key, ts, message) => out.push({ id: key, type: 'shift-reg', timestamp: ts, time: new Date(ts).toLocaleString('vi-VN'), message, read: seen.includes(key) });
+  Object.values(REG.req).forEach(r => {
+    if(!r || Date.now() - r.ts > 14 * 86400000) return;
+    if(r.status === 'pending'){ if(regCanApprove(r.shopId) && r.fromId !== me) add('sreq_p_' + r.id, r.ts, `🔴 ${r.fromName} xin ${regText(r)}`); return; }
+    const res = r.status === 'approved' ? '✅ Đã duyệt' : r.status === 'rejected' ? '✖ Từ chối' : '⚠️ Hết hiệu lực';
+    if(r.fromId === me) add('sreq_d_' + r.id, r.doneTs, `${res}: yêu cầu ${regText(r)}`);
+    else if(r.toId === me && r.status === 'approved') add('sreq_d_' + r.id, r.doneTs, `📅 Bạn nhận ca ${dmy(r.date)} ${r.timeframe} (${shortShop(r.shopId)}) từ ${r.fromName}`);
+  });
+  return out;
+}
+function regMark(ids){ try{ localStorage.setItem(regSeenKey(), JSON.stringify([...new Set(regSeen().concat(ids))].slice(-200))); }catch(e){} renderNotifications(); }
+const _regVis = getVisibleShopNotifications; getVisibleShopNotifications = () => _regVis().filter(n => { if(n.type !== 'violation-appeal' || isOwnerUser() || n.recipientRole !== 'manager') return true; const m = tmFind(CURRENT_USER.id); return !!m && tmMembers(m).some(u => String(u.id) === String(n.staffId)); }).concat(regNotis(), tmNotis());
+const _regClick = clickNotificationItem;
+clickNotificationItem = function(id, n){
+  if(String(id).indexOf('sreq_') !== 0) return _regClick.apply(this, arguments);
+  regMark([id]); const m = document.getElementById('noti-dropdown-menu'); if(m) m.style.display = 'none';
+  if(String(id).indexOf('sreq_v_') === 0) openAutoDeductModal(); else if(String(id).indexOf('sreq_p_') === 0) regApprovals(); else { switchTab('shift'); wLoad(true); }
+};
+const _regAll = markAllNotificationsAsRead;
+markAllNotificationsAsRead = function(){ regMark(regNotis().concat(tmNotis()).map(x => x.id)); return _regAll.apply(this, arguments); };
+/* cài đặt ca (chủ quán / quản lý) */
+const regSlotRow = s => `<div class="mxr-slot"><input class="mxr-in" data-f="name" value="${esc(s.name || 'Ca')}" aria-label="Tên ca"><input class="mxr-in" type="time" data-f="start" value="${esc(s.start || '')}" aria-label="Giờ bắt đầu"><input class="mxr-in" type="time" data-f="end" value="${esc(s.end || '')}" aria-label="Giờ kết thúc"><label><input class="mxr-in" type="number" min="1" data-f="max" value="${Number(s.max) || 2}"> người</label><button type="button" class="btn ghost small" onclick="this.parentNode.remove()">🗑️</button></div>`;
+function regConfig(){
+  if(!(isOwnerUser() || isManagerUser())) return;
+  regShow('⚙️ Cài đặt ca', `<label>Số ca tối thiểu mỗi tuần <input id="mxr-min" class="mxr-in" type="number" min="0" value="${regMin()}"></label>` +
+    SHOP_LIST.map(sh => `<div class="mxr-day">🏪 ${esc(sh.name)}</div><div data-shop="${esc(sh.id)}">${regSlots(sh).map(regSlotRow).join('')}</div><button type="button" class="btn ghost small" onclick="mxrAddSlot(this)">＋ Thêm ca</button>`).join('') +
+    '<button type="button" class="btn success mxr-full" onclick="mxrSaveCfg()">Lưu cho toàn bộ quán</button>');
+}
+async function regSaveCfg(){
+  const cfg = { min: Math.max(0, parseInt(document.getElementById('mxr-min').value, 10) || 0), shops: {} };
+  for(const box of document.querySelectorAll('#mx-reg-ov [data-shop]')){
+    const slots = [...box.children].map(row => { const o = {}; row.querySelectorAll('[data-f]').forEach(i => o[i.dataset.f] = i.value.trim()); o.max = Math.max(1, parseInt(o.max, 10) || 1); return o; });
+    if(slots.some(s => !s.start || !s.end)){ alert('Có ca chưa nhập đủ giờ.'); return; }
+    cfg.shops[box.dataset.shop] = { off: !slots.length, slots };
+  }
+  try{ await regWrite('config', cfg); }catch(e){ alert('⚠️ Không lưu được: ' + (e.message || e)); return; }
+  regHide(); wRender(); showToast('✅ Đã lưu cài đặt ca.');
+}
+Object.assign(window, { mxrOpen: regOpen, mxrSave: regSave, mxrClose: regHide, mxrAsk: regAsk, mxrDecide: regDecide, mxrApprovals: regApprovals, mxrConfig: regConfig, mxrSaveCfg: regSaveCfg, mxrAddSlot: b => b.previousElementSibling.insertAdjacentHTML('beforeend', regSlotRow({})) });
+
+/* ===== Phân bổ nhân viên cho quản lý · vi phạm nhóm · chuông vi phạm · tách chỉ tiêu thưởng ===== */
+const tmIsMgr = u => !!(u && Array.isArray(u.managerShopIds) && u.managerShopIds.length);
+const tmMap = () => (DATA && DATA.config && DATA.config.autoDeduct && DATA.config.autoDeduct.team) || {};
+const tmFind = id => (DATA.users || []).concat((BASE_SHOP_DATA && BASE_SHOP_DATA.users) || []).find(u => u && String(u.id) === String(id));
+const tmMembers = m => Object.values(tmMap()[m.id] || {}).filter(id => String(id) !== String(m.id)).map(tmFind).filter(u => u && !tmIsMgr(u));
+const tmRaw = mxAdMergedViolationsFor;
+function tmList(mgr, month){ return tmMembers(mgr).reduce((a, u) => a.concat(tmRaw(u, month)), []).filter(v => !v.waived).sort((a, b) => (a.ts || 0) - (b.ts || 0)); }
+function tmPenalties(mgr, month){
+  const c = mxAdCfg().common, every = c.teamEvery, out = []; if(!every || !c.teamAmount) return out;
+  const l = tmList(mgr, month);
+  for(let k = 1; k * every <= l.length; k++){
+    const at = l[k * every - 1], id = `team_${mgr.id}_${month}_${k}`;
+    out.push({ id, sourceViolationId: id, sourceShopId: String(CURRENT_SHOP_ID), type: 'team', staffId: mgr.id, staffName: getFormattedUserDisplayName(mgr), date: at.date, ts: at.ts, amount: c.teamAmount, waived: !!(DATA.payWaivers || {})[id], label: `Nhóm quản lý đủ ${k * every} lỗi (cứ ${every} lỗi trừ 1 lần)` });
+  }
+  return out;
+}
+mxAdMergedViolationsFor = function(u, month, localOnly){
+  const base = tmRaw(u, month, localOnly), m = u && (tmFind(u.id) || u);
+  return tmIsMgr(m) ? base.concat(tmPenalties(m, month)) : base;
+};
+function tmBoxHtml(mgr, month){
+  const l = tmList(mgr, month), money = l.reduce((s, v) => s + (Number(v.amount) || 0), 0), c = mxAdCfg().common;
+  const row = (left, right) => `<div class="mxt-row"><div>${left}</div><b>${right}</b></div>`;
+  const at = v => v.ts ? ' ' + new Date(v.ts).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' }) : '';
+  const rows = l.slice().sort((a, b) => String(b.date).localeCompare(String(a.date)) || (b.ts || 0) - (a.ts || 0)).map(v => row(`<b>${esc(String(v.staffName).split(' (')[0])}</b> · ${dmy(v.date)}${at(v)}<br>${MX_AD_ICON[v.type] || '⚠️'} ${esc(v.label)}`, v.pending ? 'chưa trừ' : Number(v.amount) ? '-' + fmt(v.amount) + 'đ' : 'đã ghi nhận')).join('');
+  const every = c.teamEvery, cur = every && l.length ? ((l.length - 1) % every) + 1 : 0, pct = every ? Math.round(cur / every * 100) : 0;
+  return `<div class="mxt-box mxb-perk" style="border-color:#e6a09b;background:#fff7f6"><div class="mxb-perk-h"><b style="color:#a51f1a">👥 Vi phạm nhóm do ${esc(getFormattedUserDisplayName(mgr).split(' (')[0])} quản lý</b><span style="font-weight:900;color:#a51f1a">${every ? cur + ' / ' + every : l.length} lần</span></div>${every ? `<div class="mxb-bar"><i style="width:${pct}%;background:#d93025"></i></div>` : ''}<div class="mxb-sub">Đếm mọi lỗi của nhân viên được phân bổ.</div><div class="mxb-sub">Tổng lần trong tháng: ${l.length} · tiền vi phạm: ${fmt(money)}đ</div><div class="mxb-sub">${every && c.teamAmount ? `Mốc trừ: đủ ${every} lần → trừ lương quản lý · mức trừ: ${fmt(c.teamAmount)}đ` : 'Chưa bật mốc trừ quản lý.'}</div><details ontoggle="window.mxtOpen=this.open" ${window.mxtOpen ? 'open' : ''}><summary class="mxt-more">Xem chi tiết ai vi phạm (${l.length})</summary>${rows || row('Chưa có lỗi nào.', '')}</details></div>`;
+}
+const tmMy = mxMyDeductRender;
+mxMyDeductRender = function(){
+  tmMy.apply(this, arguments);
+  const d = document.getElementById('mx-mydeduct-card'), m = CURRENT_USER && tmFind(CURRENT_USER.id);
+  if(!d || !tmIsMgr(m) || !tmMembers(m).length) return;
+  const old = d.querySelector('.mxt-box'); if(old) old.remove();
+  d.style.display = ''; d.insertAdjacentHTML('beforeend', tmBoxHtml(m, getShiftDayStr().slice(0, 7)));
+};
+const tmAd = renderAutoDeduct;
+renderAutoDeduct = function(){
+  tmAd.apply(this, arguments);
+  const card = document.querySelector('#mx-ad-ov .modal-card'); if(!card) return;
+  const month = (document.getElementById('mx-ad-month') || {}).value || getShiftDayStr().slice(0, 7);
+  const html = (DATA.users || []).filter(u => tmIsMgr(u) && tmMembers(u).length && (isOwnerUser() || String(u.id) === String(CURRENT_USER.id))).map(u => tmBoxHtml(u, month)).join('');
+  if(html) card.lastElementChild.insertAdjacentHTML('beforebegin', html);
+};
+function tmAssign(mid){
+  if(!isOwnerUser()) return;
+  const m = tmFind(mid); if(!m) return;
+  const cur = Object.values(tmMap()[m.id] || {}).map(String);
+  const rows = (DATA.users || []).filter(u => u.role !== 'owner' && String(u.id) !== String(m.id) && !tmIsMgr(tmFind(u.id) || u)).map(u => `<label class="mxr-row"><input type="checkbox" value="${esc(String(u.id))}" ${cur.includes(String(u.id)) ? 'checked' : ''}><span>${esc(getFormattedUserDisplayName(u))}</span></label>`).join('');
+  regShow('👥 Nhân viên do ' + esc(getFormattedUserDisplayName(m)) + ' quản lý', rows + `<button type="button" class="btn success mxr-full" onclick="mxtSave('${esc(String(m.id))}')">Lưu phân bổ</button>`);
+}
+function tmSave(mid){
+  if(!isOwnerUser()) return;
+  if(!DATA.config) DATA.config = {};
+  const root = DATA.config.autoDeduct || (DATA.config.autoDeduct = {});
+  (root.team || (root.team = {}))[mid] = [...document.querySelectorAll('#mx-reg-ov input:checked')].map(i => i.value);
+  window.__mxAdPolicyChangeAt = Date.now(); saveDataDirect(); mxAdSyncAllPolicies(); tmCache.t = 0; renderNotifications(); regHide(); renderShiftTab(); showToast('✅ Đã lưu phân bổ nhân viên.');
+}
+Object.assign(window, { mxtAssign: tmAssign, mxtSave: tmSave });
+/* chuông: lỗi của nhân viên trong 7 ngày gần nhất báo cho chủ quán và quản lý */
+let tmCache = { t: 0, k: '', list: [] };
+function tmNotis(){
+  if(!CURRENT_USER || !DATA || !(isOwnerUser() || isManagerUser())) return [];
+  const k = CURRENT_USER.id + '|' + CURRENT_SHOP_ID, now = Date.now();
+  if(tmCache.k !== k || now - tmCache.t > 30000){
+    const today = getShiftDayStr(), from = addDaysToDateStr(today, -7), list = [];
+    try{
+      [...new Set([from.slice(0, 7), today.slice(0, 7)])].forEach(mo => (isOwnerUser() ? (DATA.users || []) : tmMembers(tmFind(CURRENT_USER.id) || CURRENT_USER)).forEach(u => {
+        if(String(u.id) === String(CURRENT_USER.id)) return;
+        tmRaw(u, mo).forEach(v => { if(!v.waived && v.date >= from) list.push({ id: 'sreq_v_' + v.id, type: 'shift-reg', timestamp: v.ts || now, time: dmy(v.date), message: `⚠️ ${String(v.staffName).split(' (')[0]} vi phạm ngày ${dmy(v.date)}: ${v.label}` }); });
+      }));
+    }catch(e){ console.warn('Chuông vi phạm lỗi:', e); }
+    tmCache = { t: now, k, list };
+  }
+  const seen = regSeen(); return tmCache.list.map(n => Object.assign({ read: seen.includes(n.id) }, n));
+}
+
+/* ===== Ô nhân viên: xanh = xin lên bậc, đỏ = giải trình chờ duyệt, viền xám = cả hai ===== */
+function stDecorate(){
+  const box = document.getElementById('staff-hourly-rates-container'); if(!box || !DATA || !CURRENT_USER) return;
+  const me = tmFind(CURRENT_USER.id), team = me ? tmMembers(me).map(u => String(u.id)) : [];
+  (DATA.users || []).forEach((u, i) => {
+    const card = box.children[i]; if(!card) return;
+    const old = card.querySelector('.mx-stbox'); if(old) old.remove();
+    const rq = isOwnerUser() && B.sys && B.sys.requests && B.sys.requests[u.id];
+    const pend = Object.entries(DATA.payAppeals || {}).filter(([, a]) => a && a.status === 'pending' && String(a.staffId) === String(u.id) && (isOwnerUser() || team.includes(String(u.id))));
+    card.classList.toggle('mx-st-up', !!rq && !pend.length);
+    card.classList.toggle('mx-st-ap', !rq && !!pend.length);
+    card.classList.toggle('mx-st-both', !!rq && !!pend.length);
+    if(!rq && !pend.length) return;
+    let h = '';
+    if(rq) h += `<div>⬆️ Xin lên bậc <b>${esc((LV[rq.to] || {}).n || rq.to)}</b> <button type="button" class="btn success small" onclick="mxbApprove('${esc(String(u.id))}')">✔ Duyệt</button> <button type="button" class="btn ghost small" onclick="mxbReject('${esc(String(u.id))}')">✖ Từ chối</button></div>`;
+    pend.forEach(([id, a]) => { h += `<div>📝 Giải trình ngày ${dmy(a.violationDate || '')} <button type="button" class="btn small mxr-red" onclick="mxAdAppealReview('${mxAppealIdArg(id)}')">Xem & duyệt</button></div>`; });
+    card.insertAdjacentHTML('beforeend', `<div class="mx-stbox">${h}</div>`);
+  });
+}
+const stShift = renderShiftTab;
+renderShiftTab = function(){ const r = stShift.apply(this, arguments); try{ stDecorate(); }catch(e){ console.warn(e); } return r; };
+
 window.mxwDetail = wDetailOpen; window.mxwDetailClose = wDetailClose;
 window.mxwMove = wMove; window.mxwToday = wToday; window.mxwMode = wMode; window.mxwToggleMonth = wToggleMonth;
 
@@ -14815,7 +15118,7 @@ function levelCard(u){
 function lvControls(u){
   const lv = levelOf(u), rq = B.sys.requests && B.sys.requests[u.id];
   const isM = Array.isArray(u.managerShopIds) && u.managerShopIds.map(String).indexOf(String(CURRENT_SHOP_ID)) >= 0;
-  const mgrBtn = `<button type="button" class="btn small ${isM ? 'success' : 'ghost'}" onclick="mxToggleManagerAppointment('${encodeURIComponent(String(u.id || ''))}')">${isM ? '✓ Bỏ bổ nhiệm QL' : '👑 Bổ nhiệm quản lý'}</button>`;
+  const mgrBtn = ''; /* nút bổ nhiệm đã chuyển lên Cài Đặt Lương & Quản Lý Nhân Sự */
   const lk = window.mxBadgeLockInfo ? window.mxBadgeLockInfo(u, getShiftDayStr()) : null;
   const lkTag = lk ? `<span class="mxb-lock">⛔ Huy hiệu bị khóa đến ${dmy2(lk.until)}</span>` : '';
   if(!upOn()) return `<div class="mxb-lvrow">${mgrBtn}${lkTag}</div>`;
@@ -15206,19 +15509,22 @@ function ownerEditor(){
     <div class="mxb-sub">Số ly &amp; số ngày làm được cộng dồn của <b>cả các quán</b>. KPI sao là tổng điểm sao khách đánh giá nhân viên phục vụ trong <b>tháng hiện tại</b> (ví dụ mục tiêu 200 sao). <b>Bậc</b> chỉ là huy hiệu vinh danh, tự động nâng theo tổng số ly và <b>không ảnh hưởng lương</b>. Tiền thưởng thêm chỉ đến từ <b>chỉ tiêu</b> bên dưới, áp dụng vào giờ làm ở mọi quán.</div>
     <div class="mxb-h4">🏅 Các bậc huy hiệu (tự nâng theo tổng ly · không ảnh hưởng lương)</div><div id="mxb-tiers">${s.tiers.map(tierRowHtml).join('')}</div>
     <button type="button" class="btn ghost small" onclick="mxbAddTier()">＋ Thêm bậc</button>
-    <div class="mxb-h4">🎯 Chỉ tiêu thưởng thêm lương (huy hiệu cộng lương)</div>
+    <div id="mxb-perk-sec">
     <div class="mxb-prow-2" style="background:var(--soft);border:1.5px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:8px"><span>📅 Tính từ ngày <b>(chung cho mọi chỉ tiêu)</b></span><input type="date" id="mxb-cf-all" class="mxb-cf" value="${esc(globalFrom())}" onchange="mxbDateShow(this)" style="font-weight:800"><b id="mxb-cf-show" style="color:var(--accent)">${globalFrom() ? '→ ' + dmy2(globalFrom()) : ''}</b><small>(hiển thị ngày/tháng/năm · để trống = tính toàn bộ lịch sử ly/ngày; KPI sao luôn chỉ tính trong tháng hiện tại)</small></div>
     <div id="mxb-perks">${s.perks.map(perkRowHtml).join('')}</div>
-    <button type="button" class="btn ghost small" onclick="mxbAddPerk()">＋ Thêm chỉ tiêu</button>
+    <button type="button" class="btn ghost small" onclick="mxbAddPerk()">＋ Thêm chỉ tiêu</button> <button type="button" class="btn success small" onclick="mxbSave()">💾 LƯU CHỈ TIÊU</button>
     <div class="mxb-sub" style="margin-top:6px">Chỉ tiêu mới bật chỉ cộng tiền <b>từ ngày bạn bấm lưu</b> trở đi (không tính ngược về trước). Cách chạy: nhân viên bán đủ chỉ tiêu → thẻ <b>sáng lên</b> + nút <b>Áp dụng</b>. Bấm áp dụng mới bắt đầu tính thời gian cộng lương (đến hết số ngày đã cài). Hết hạn thì bấm <b>Xác nhận</b> để <b>reset và đếm lại từ đầu</b> chỉ tiêu đó (huy hiệu "vĩnh viễn" không hết hạn). Không muốn cộng nữa → bấm "Thu hồi" ở danh sách nhân viên, hoặc tắt "Bật".</div>
+    </div>
     ${upgradeEditor()}
     <button type="button" class="btn success" style="width:100%;margin-top:10px" onclick="mxbSave()">💾 LƯU HUY HIỆU</button></div>`;
 }
 function bRender(){
+  setTimeout(() => { try{ stDecorate(); }catch(e){ console.warn(e); } }, 0);
   const el = document.getElementById('mx-badge-card'); if(!el || !DATA || !CURRENT_USER) return;
   attach();
   if(!B.sys){ el.style.display = 'none'; return; }
   const owner = isOwner();
+  { const pc = document.getElementById('mx-perk-card'); if(pc && !owner) pc.style.display = 'none'; }
   if(!B.sys.enabled && !owner){ el.style.display = 'none'; return; }
   el.style.display = '';
   if(owner){
@@ -15227,6 +15533,12 @@ function bRender(){
     if(B.sys.enabled){ (DATA.users || []).forEach(u => B.sys.perks.filter(p => p.enabled).forEach(p => { if(perkState(u, p).state === 'ready') ready++; })); }
     const pend = (B.sys.upgrade && B.sys.upgrade.enabled) ? Object.keys(B.sys.requests || {}).length : 0;
     el.innerHTML = `<details class="ing-fold" ${B.open ? 'open' : ''} ontoggle="mxbFold(this.open)"><summary><h2>🏅 Huy Hiệu Bán Hàng</h2>${ready ? `<span class="ing-fold-badge" style="color:#b45309">🌟 ${ready} chờ áp dụng</span>` : ''}${pend ? `<span class="ing-fold-badge" style="color:#16794a">🟢 ${pend} xin nâng cấp</span>` : ''}<span class="ing-fold-arrow"></span></summary>${B.sys.enabled ? ownerOverview() : '<div class="mxb-sub">Hệ thống đang <b>tắt</b> — nhân viên chưa thấy huy hiệu.</div>' + mgrOnlyList()}${ownerEditor()}</details>`;
+    { let pc = document.getElementById('mx-perk-card');
+      if(!pc){ pc = document.createElement('div'); pc.id = 'mx-perk-card'; pc.className = 'card'; }
+      el.parentNode.insertBefore(pc, el.nextSibling); pc.style.display = '';
+      pc.innerHTML = `<details class="ing-fold" ${B.perkOpen ? 'open' : ''}><summary><h2>🎯 Chỉ Tiêu Thưởng Thêm Lương</h2></summary></details>`;
+      const det = pc.firstElementChild, sec = el.querySelector('#mxb-perk-sec');
+      det.addEventListener('toggle', () => { B.perkOpen = det.open; }); if(sec) det.appendChild(sec); }
   } else {
     el.innerHTML = `<h2 style="margin:0 0 6px">🏅 Huy Hiệu Của Tôi</h2>${staffView(meUser())}`;
   }
@@ -15246,7 +15558,7 @@ function parseDmy(s){
 }
 window.mxbDirty = function(){
   B.dirty = true;
-  document.querySelectorAll('#mx-badge-card .mxb-du').forEach(sel => {
+  document.querySelectorAll('.mxb-du').forEach(sel => {
     const row = sel.closest('.mxb-prow-2'), f = sel.value === 'forever';
     const dd = row.querySelector('.mxb-dd'), l = row.querySelector('.mxb-ddl');
     if(dd) dd.style.display = f ? 'none' : ''; if(l) l.style.display = f ? 'none' : '';
@@ -15609,6 +15921,86 @@ header.top .titles h1 .l1{line-height:1.45!important;padding-bottom:3px!importan
 #history-order-search{flex:0 1 330px;max-width:100%;min-width:min(240px,100%);height:40px;padding:8px 12px;border:1.5px solid #9aa7b4;border-radius:10px;background:#fff;font:700 13px system-ui,-apple-system,sans-serif}
 #history-order-search:focus{outline:3px solid rgba(31,111,235,.18);border-color:#1f6feb}
 @media(max-width:600px){.history-orders-header{align-items:stretch}.history-orders-header h2{flex-basis:100%}#history-order-search{flex:1 1 100%;width:100%;min-width:0}}
+</style>
+<style>
+.mxw-item.mxw-chg{background:#fde3e1!important;border-color:#d93025!important}.mxw-item.mxw-chg .mxw-time,.mxw-item.mxw-chg .mxw-who{color:#5c100b}
+.mxw-chgtag{font-size:11.5px;font-weight:800;color:#b3261e}
+.mxr-count{font-size:12px;font-weight:800;color:#1f7a45;white-space:nowrap}.mxr-count.low{color:#b3261e}
+.mxr-bar{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.btn.mxr-red{background:#d93025!important;border-color:#d93025!important;color:#fff!important}
+#mx-reg-ov{position:fixed;inset:0;z-index:100002;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:12px}
+.mxr-card{background:var(--card,#fff);color:var(--ink,#222);border-radius:16px;padding:14px;width:min(520px,100%);max-height:85vh;overflow:auto}
+.mxr-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.mxr-day{font-weight:800;margin:10px 0 4px}
+.mxr-row{display:flex;gap:8px;align-items:center;border:1.5px solid var(--line,#ddd);border-radius:10px;padding:8px;margin-bottom:5px}.mxr-row span{flex:1}.mxr-row.done{background:#d8f3e0;border-color:#2e9e5b;color:#14341f}
+.mxr-row input{width:20px!important;height:20px}
+.mxr-in{font-size:16px!important;padding:6px!important;max-width:100%}
+.mxr-slot{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-bottom:8px}.mxr-slot .mxr-in{width:110px}.mxr-slot input[type=number]{width:60px}
+.mxr-full{width:100%;margin-top:10px}.mxr-alert{border-color:#d93025!important}
+</style>
+<style>
+#mx-perk-card{padding:14px}
+.mxt-mgr{border:3px solid #e0a100!important;background:#fff8e1!important;box-shadow:0 0 0 4px rgba(224,161,0,.22)}
+.mxt-tag{width:100%;display:flex;justify-content:space-between;align-items:center;gap:6px;font-weight:900;color:#8a5a00;font-size:12.5px}
+.mxt-box{margin:10px 0;text-align:left}.mxt-box .mxt-row{color:#a51f1a}
+.mxt-title{font-weight:800;font-size:13px}
+.mxt-sum{font-weight:800;font-size:12.5px;margin:2px 0 5px}
+.mxt-row{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;border-top:1px solid #efaaa5;border-left:4px solid #d93025;background:#fff0ef;padding:8px;font-size:12.5px}
+.mxt-row div{flex:1;min-width:0}.mxt-row b{white-space:nowrap}
+.mxt-more{cursor:pointer;font-weight:800;color:#a51f1a;padding:6px 0;font-size:13px}
+.mxt-row div b{white-space:normal}
+.mxt-btns{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+</style>
+<style>
+.mx-st-up{background:#e1f5e6!important;border-color:#6cc08b!important;color:#14341f!important}
+.mx-st-ap{background:#fde5e3!important;border-color:#e58a83!important;color:#5c100b!important}
+.mx-st-both{border:3px solid #a7adb3!important;box-shadow:none!important}
+.mx-stbox{width:100%;font-size:12.5px;font-weight:700;display:flex;flex-direction:column;gap:5px}
+</style>
+<script>
+/* Tự đổi màu chữ khi chữ bị chìm vào nền (mọi theme) */
+(function(){
+  const root = document.documentElement;
+  const rgb = c => { const m = /^rgba?\(([\d.]+), ([\d.]+), ([\d.]+)(?:, ([\d.]+))?\)/.exec(c); return m ? [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]] : null; };
+  const lum = c => [0.2126, 0.7152, 0.0722].reduce((s, k, i) => { const v = c[i] / 255; return s + k * (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)); }, 0);
+  let timer = 0;
+  function run(){
+    document.querySelectorAll('[data-mxfix]').forEach(el => { el.style.color = el.dataset.mxfix; el.removeAttribute('data-mxfix'); });
+    if(root.classList.contains('lite') && !root.classList.contains('priority')) return;
+    const memo = new Map();
+    const bgOf = el => {
+      if(!el) return null; if(memo.has(el)) return memo.get(el);
+      const st = getComputedStyle(el), c = rgb(st.backgroundColor);
+      const v = c && c[3] > 0.6 ? c : (st.backgroundImage !== 'none' ? null : bgOf(el.parentElement));
+      memo.set(el, v); return v;
+    };
+    const fix = [];
+    document.body.querySelectorAll('*').forEach(el => {
+      const field = /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName);
+      if(!field && ![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) return;
+      if(!el.offsetParent) return;
+      const bg = bgOf(el), fg = rgb(getComputedStyle(el).color); if(!bg || !fg) return;
+      const a = lum(bg), b = lum(fg);
+      if((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) < 3) fix.push([el, a > 0.25 ? '#161412' : '#ffffff']);
+    });
+    fix.forEach(([el, c]) => { el.dataset.mxfix = el.style.color; el.style.setProperty('color', c, 'important'); });
+  }
+  const later = () => { clearTimeout(timer); timer = setTimeout(run, 350); };
+  new MutationObserver(later).observe(document.body, { childList: true, subtree: true });
+  new MutationObserver(later).observe(root, { attributes: true, attributeFilter: ['class', 'data-priority-theme'] });
+  document.addEventListener('click', later, true);
+  later();
+})();
+</script>
+<style>
+/* theme đa sắc nền tối: khung nền sáng đổi sang nền của theme, chữ theo màu chữ của theme */
+html.priority:not([data-priority-theme="latte"]) body :is([style*="background:#fff"],[style*="background: #fff"],[style*="background:#fdf"],[style*="background: #fdf"],[style*="background:#fde"],[style*="background: #fde"],[style*="background:#fef"],[style*="background: #fef"],[style*="background:#f0f"],[style*="background: #f0f"],[style*="background:#f1f"],[style*="background: #f1f"],[style*="background:#f6f"],[style*="background: #f6f"],[style*="background:#f8f"],[style*="background: #f8f"],[style*="background:#eff"],[style*="background: #eff"],[style*="background:#eaf"],[style*="background: #eaf"],[style*="background:#e8f"],[style*="background: #e8f"],[style*="background:#e1f"],[style*="background: #e1f"],[style*="background:#d8f"],[style*="background: #d8f"],[style*="background: rgb(255"],.mxt-row,.mxb-perk,.mxb-perk.ready,.mxb-perk.active,.mxb-perk.expired,.mxr-row.done,.mxw-item.mxw-ot,.mxw-item.mxw-chg,.mxb-ochip.ready):not(button):not(input):not(select):not(textarea):not(.btn):not(.mx-st-up):not(.mx-st-ap):not(.mxt-mgr):not(.mxb-bar):not(i){background:var(--soft)!important;color:var(--ink)!important;border-color:var(--line)!important}
+html.priority:not([data-priority-theme="latte"]) body :is([style*="background:#fff"],[style*="background: #fff"],[style*="background:#fdf"],[style*="background: #fdf"],[style*="background:#fde"],[style*="background: #fde"],[style*="background:#fef"],[style*="background: #fef"],[style*="background:#f0f"],[style*="background: #f0f"],[style*="background:#f1f"],[style*="background: #f1f"],[style*="background:#f6f"],[style*="background: #f6f"],[style*="background:#f8f"],[style*="background: #f8f"],[style*="background:#eff"],[style*="background: #eff"],[style*="background:#eaf"],[style*="background: #eaf"],[style*="background:#e8f"],[style*="background: #e8f"],[style*="background:#e1f"],[style*="background: #e1f"],[style*="background:#d8f"],[style*="background: #d8f"],[style*="background: rgb(255"],.mxt-row,.mxb-perk,.mxb-perk.ready,.mxb-perk.active,.mxb-perk.expired,.mxr-row.done,.mxw-item.mxw-ot,.mxw-item.mxw-chg,.mxb-ochip.ready) :not(button):not(input):not(select):not(textarea):not(option):not(.btn):not(.btn *){color:var(--ink)!important}
+html.priority:not([data-priority-theme="latte"]) body .mxw-item.mxw-ot,html.priority:not([data-priority-theme="latte"]) body .mxr-row.done{border-color:var(--good)!important}
+html.priority:not([data-priority-theme="latte"]) body .mxw-item.mxw-chg{border-color:var(--bad)!important}
+html.priority:not([data-priority-theme="latte"]) body .mx-st-up,html.priority:not([data-priority-theme="latte"]) body .mx-st-ap{color:#161412!important}
+html.priority:not([data-priority-theme="latte"]) body :is(.mx-st-up,.mx-st-ap) :not(.btn):not(input):not(.btn *){color:#161412!important}
+html.priority:not([data-priority-theme="latte"]) body .mxt-mgr,html.priority:not([data-priority-theme="latte"]) body .mxt-mgr :not(.btn):not(input):not(.btn *){color:#3d2b00!important}
 </style>
 </body>
 </html>
