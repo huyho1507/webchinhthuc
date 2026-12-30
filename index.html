@@ -9261,6 +9261,8 @@ function mxMyDeductRender(){
   d.innerHTML = `<h2 style="margin:0 0 8px;color:#a51f1a">➖ Vi phạm &amp; Trừ Lương Của Tôi</h2><div style="font-size:12px;color:var(--muted);margin-bottom:7px">Tháng ${month.slice(5)}/${month.slice(0, 4)} · Số lần và các mốc khóa/trừ được cộng chung mọi quán theo cùng nhân sự; chi tiết giải trình vi phạm tự động hiển thị theo quán phát sinh.</div>${totalBar}<div style="font-size:13px;font-weight:900;color:#a51f1a;margin:12px 0 5px">🔴 Mốc trừ theo từng loại vi phạm · gộp mọi quán</div>${metrics || '<div class="mxb-sub">Chưa bật loại vi phạm tự động nào trong cài đặt.</div>'}<div style="border-top:2px solid #d93025;margin-top:10px;padding-top:8px;font-weight:900;color:#a51f1a">Tổng trừ lương tháng này: -${fmt(totalDeduct)}đ</div><div style="font-size:12px;font-weight:900;color:#a51f1a;margin:10px 0 3px">Chi tiết vi phạm tại quán đang mở / khoản trừ</div>${rows || '<div style="padding:8px 0;color:var(--muted);font-size:12.5px">✅ Tháng này chưa ghi nhận sai phạm hoặc khoản trừ lương nào.</div>'}`;
 }
 const MX_PAY_NEEDS_SHIFT_FROM = '2026-12-27';
+/* Thưởng ngày lễ (cài ở ⚙️ Cài đặt ca): hết ngày lễ tự tắt, lương về bình thường */
+function mxHolidayFor(d){ try{ return (window.mxHolidayList ? window.mxHolidayList() : []).filter(h => d >= h.from && d <= (h.to || h.from)); }catch(e){ return []; } }
 function calculateActualWorkedHoursAndPay(userObj, monthStrPrefix, calcOpts){
   const identityNames = staffIdentityNames(userObj);
   const mine = (id, name) => String(id || '') === String(userObj.id || '') || (!id && (staffNameMatchesCandidates(name, identityNames) || mxIsStaffName(name, userObj)));
@@ -9273,8 +9275,8 @@ function calculateActualWorkedHoursAndPay(userObj, monthStrPrefix, calcOpts){
     let E = new Date(p[0], p[1] - 1, p[2], +m[3], +m[4], 0).getTime(); if(E <= S) E += 24 * 3600 * 1000;
     return { date: x.date, S, E };
   }).filter(Boolean);
-  let totalActualHours = 0, totalDeduction = 0, totalPay = 0, kpiDays = 0, kpiBonus = 0, badgeBonus = 0;
-  const dayHours = {};
+  let totalActualHours = 0, totalDeduction = 0, totalPay = 0, kpiDays = 0, kpiBonus = 0, badgeBonus = 0, holidayBonus = 0;
+  const dayHours = {}, dayShifts = {};
   const addH = (day, h) => { if(day && h > 0) dayHours[day] = (dayHours[day] || 0) + h; };
   let lastIn = null;
   atts.slice().sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0)).forEach(a => {
@@ -9286,11 +9288,11 @@ function calculateActualWorkedHoursAndPay(userObj, monthStrPrefix, calcOpts){
       if(!(o > i)) return;
       const days = [inRec.dateStr, inRec.shiftDay, a.shiftDay].filter(Boolean);
       const cand = wins.filter(w => days.indexOf(w.date) >= 0);
-      if(!cand.length){ if(String(inRec.shiftDay || inRec.dateStr) < MX_PAY_NEEDS_SHIFT_FROM) addH(inRec.dateStr, (o - i) / 3600000); return; }     /* không có ca phân công: không tính lương */
+      if(!cand.length){ if(String(inRec.shiftDay || inRec.dateStr) < MX_PAY_NEEDS_SHIFT_FROM){ addH(inRec.dateStr, (o - i) / 3600000); dayShifts[inRec.dateStr] = (dayShifts[inRec.dateStr] || 0) + 1; } return; }     /* không có ca phân công: không tính lương */
       const _al = mxAdCfg(), gl = (Number(_al.late.grace) || 0) * 60000, ge = (Number(_al.early.grace) || 0) * 60000;
       cand.forEach(w => {
         const i2 = (i > w.S && i - w.S <= gl) ? w.S : i, o2 = (o < w.E && w.E - o <= ge) ? w.E : o;   /* trễ / về sớm trong mức cho phép: vẫn tính đủ giờ ca */
-        const ov = Math.min(o2, w.E) - Math.max(i2, w.S); if(ov > 0) addH(w.date, ov / 3600000);
+        const ov = Math.min(o2, w.E) - Math.max(i2, w.S); if(ov > 0){ addH(w.date, ov / 3600000); dayShifts[w.date] = (dayShifts[w.date] || 0) + 1; }
       });
     }
   });
@@ -9303,9 +9305,10 @@ function calculateActualWorkedHoursAndPay(userObj, monthStrPrefix, calcOpts){
     totalPay += dh * (dr.rate + _bb);
     badgeBonus += dh * _bb;
     if(dr.achieved && dh > 0){ kpiDays++; kpiBonus += dh * (dr.rate - dr.base); }
+    mxHolidayFor(dateStr).forEach(h => { const add = (h.unit === 'hour') ? dh * (Number(h.amount) || 0) : (dayShifts[dateStr] || 1) * (Number(h.amount) || 0); holidayBonus += add; totalPay += add; });   /* ngày lễ: cộng thêm theo ca hoặc theo giờ */
   });
   if(!(calcOpts&&calcOpts.skipAutoDeduct)) try{ mxViolationsFor(userObj, monthStrPrefix, { atts, wins }, { skipComplaint: !!window.__mxPayOtherShop }).forEach(v => { if(!v.waived) totalDeduction += Number(v.amount) || 0; }); }catch(e){ console.warn('auto-deduct', e); }
-  return { actualHours: Math.round(totalActualHours * 10) / 10, actualPay: totalPay, totalDeduction, kpiDays, kpiBonus, badgeBonus };
+  return { actualHours: Math.round(totalActualHours * 10) / 10, actualPay: totalPay, totalDeduction, kpiDays, kpiBonus, badgeBonus, holidayBonus };
 }
 function renderKpiUi(){
   if(!DATA) return;
@@ -9430,7 +9433,7 @@ function mxAdMergedViolationsFor(u, month, localOnly){
 function mxPayMerged(u, month){
   const base = calculateActualWorkedHoursAndPay(u, month, {skipAutoDeduct:true});
   const nm = (typeof mxShort === 'function') ? mxShort(CURRENT_SHOP_NAME) : CURRENT_SHOP_NAME;
-  const res = { actualHours: base.actualHours, actualPay: base.actualPay, totalDeduction: base.totalDeduction || 0, kpiDays: base.kpiDays, kpiBonus: base.kpiBonus, badgeBonus: base.badgeBonus || 0, schedOther: 0, schedOtherPay: 0, loading: false, failed: false, merged: false,
+  const res = { actualHours: base.actualHours, actualPay: base.actualPay, totalDeduction: base.totalDeduction || 0, kpiDays: base.kpiDays, kpiBonus: base.kpiBonus, badgeBonus: base.badgeBonus || 0, holidayBonus: base.holidayBonus || 0, schedOther: 0, schedOtherPay: 0, loading: false, failed: false, merged: false,
     shops: [{ id: CURRENT_SHOP_ID, name: nm, hours: base.actualHours, net: Math.max(0, base.actualPay - (base.totalDeduction || 0)) }] };
   let hoursSum = base.actualHours;
   mxPayOtherShops().forEach(s => {
@@ -9450,7 +9453,7 @@ function mxPayMerged(u, month){
     (sd.attendance || []).forEach(a => { if(a.dateStr && a.dateStr.startsWith(month) && a.manualHours && ((a.staffId && String(a.staffId) === String(cu.id)) || (!a.staffId && staffNameMatchesCandidates(a.staffName, names)))) sh += a.manualHours; });
     res.schedOther += sh; res.schedOtherPay += sh * (Number(cu.hourlyRate) || 25000);
     hoursSum += o.actualHours;
-    res.actualPay += o.actualPay; res.totalDeduction += (o.totalDeduction || 0); res.kpiDays += o.kpiDays || 0; res.kpiBonus += o.kpiBonus || 0; res.badgeBonus += o.badgeBonus || 0;
+    res.actualPay += o.actualPay; res.totalDeduction += (o.totalDeduction || 0); res.kpiDays += o.kpiDays || 0; res.kpiBonus += o.kpiBonus || 0; res.badgeBonus += o.badgeBonus || 0; res.holidayBonus += o.holidayBonus || 0;
     res.shops.push({ id: s.id, name: (typeof mxShort === 'function') ? mxShort(s.name) : s.name, hours: o.actualHours, net: Math.max(0, o.actualPay - (o.totalDeduction || 0)) });
     res.merged = true;
   });
@@ -9516,7 +9519,7 @@ function renderShiftTab(){
           ${monthReviewLine}
           <div style="font-size:12px; color:var(--muted); margin-bottom:2px;">📅 Phân công: <b>${Math.round((item.scheduledHours + (actual.schedOther||0)) * 10) / 10}h</b> (${fmt(item.scheduledHours * rate + (actual.schedOtherPay||0))}đ)</div>
           <div style="font-size:12px; color:var(--muted); margin-bottom:4px;">⏱️ Thực tế: <b style="color:var(--accent);">${actual.actualHours} giờ</b></div>${mxPayShopLines(actual)}
-          ${kpiLine}${(typeof mxBadgeLine === 'function') ? mxBadgeLine(u, monthStrPrefix, actual) : ''}
+          ${kpiLine}${(typeof mxBadgeLine === 'function') ? mxBadgeLine(u, monthStrPrefix, actual) : ''}${actual.holidayBonus > 0 ? `<div style="font-size:12px; color:#1b7a3a; margin-bottom:4px;">🎉 Thưởng ngày lễ: <b>+${fmt(Math.round(actual.holidayBonus))}đ</b></div>` : ''}
           ${actual.totalDeduction > 0 ? `<div style="font-size:12px; color:var(--bad); margin-bottom:4px;">➖ Trừ lương / phạt: <b>-${fmt(actual.totalDeduction)}đ</b></div>` : ''}
           <div style="font-size:13px; color:var(--good); font-weight:800; border-top:1px dashed #dcd5c2; margin-top:4px; padding-top:4px;">💎 Thực lãnh: ${fmt(netPay)}đ</div>
         </div>`;
@@ -9526,7 +9529,7 @@ function renderShiftTab(){
           <div style="font-weight:800; font-size:13.5px; margin-bottom:8px;">${u.emoji || '👤'} ${escapeHtml(nameStr)}</div>
           ${monthReviewLine}
           <div style="font-size:13px; color:var(--muted); margin-bottom:6px;">⏱️ Thời gian làm: <b style="color:var(--accent); font-size:14px;">${actual.actualHours} giờ</b></div>${mxPayShopLines(actual)}
-          ${kpiLine}${(typeof mxBadgeLine === 'function') ? mxBadgeLine(u, monthStrPrefix, actual) : ''}
+          ${kpiLine}${(typeof mxBadgeLine === 'function') ? mxBadgeLine(u, monthStrPrefix, actual) : ''}${actual.holidayBonus > 0 ? `<div style="font-size:12px; color:#1b7a3a; margin-bottom:4px;">🎉 Thưởng ngày lễ: <b>+${fmt(Math.round(actual.holidayBonus))}đ</b></div>` : ''}
           <div style="font-size:12px; color:var(--bad); margin:4px 0;">➖ Trừ lương / phạt: <b>-${fmt(actual.totalDeduction || 0)}đ</b></div>
           <div style="font-size:14px; color:var(--good); font-weight:800; border-top:1px dashed #dcd5c2; margin-top:6px; padding-top:6px;">💎 Thực lãnh: ${fmt(netPay)}đ</div>
         </div>`;
@@ -10467,6 +10470,10 @@ function getVisibleShopNotifications(){
     return isOwnerUser() || !!n.forAll;
   });
 }
+/* Trạng thái "đã đọc" lưu riêng trên máy từng người theo mã thông báo — không bị ghi đè khi máy khác lưu dữ liệu; chỉ thông báo có mã MỚI mới làm số trên chuông tăng */
+function mxNotiReadKey(){ return 'mx_noti_read_' + ((CURRENT_USER && CURRENT_USER.id) || 'x'); }
+function mxNotiReadSet(){ try{ return new Set(JSON.parse(localStorage.getItem(mxNotiReadKey()) || '[]')); }catch(e){ return new Set(); } }
+function mxNotiMarkRead(ids){ try{ const set = mxNotiReadSet(); (ids || []).forEach(i => { if(i != null) set.add(String(i)); }); localStorage.setItem(mxNotiReadKey(), JSON.stringify(Array.from(set).slice(-1000))); }catch(e){} }
 function renderNotifications() {
   renderShopRatingBadge();
   const isOwner=!!(CURRENT_USER&&CURRENT_USER.role==='owner');
@@ -10474,7 +10481,9 @@ function renderNotifications() {
   const qualityNotis = isOwner ? getShopServiceReviews().map(serviceReviewNotification) : [];
   const staffReviewNotis = getVisibleStaffReviewNotifications();
   const allNotis = localNotis.concat(qualityNotis,staffReviewNotis,getCompNotices()).map((n,i)=>({n:n,t:mxNotiTs(n),i:i})).sort((a,b)=>(b.t-a.t)||(a.i-b.i)).map(x=>x.n);
-  const unreadNotis = allNotis.filter(n => !n.read);
+  const _rd = mxNotiReadSet(), _isRead = n => !!n.read || _rd.has(String(n.id));
+  window.__mxNotiIds = allNotis.map(n => String(n.id));
+  const unreadNotis = allNotis.filter(n => !_isRead(n));
   const badgeEl = document.getElementById('noti-badge-count');
   if (badgeEl) { if (unreadNotis.length > 0) { badgeEl.textContent = unreadNotis.length; badgeEl.style.display = 'inline-block'; } else badgeEl.style.display = 'none'; }
   const listWrap = document.getElementById('noti-list-body');
@@ -10483,7 +10492,7 @@ function renderNotifications() {
   const NOTI_SHOW_MAX = 40;
   const compactMsg = (t) => String(t == null ? '' : t).replace(/(\d{1,2}:\d{2}):\d{2}/g, '$1').replace(/\s*[—-]\s*\d{1,2}\/\d{1,2}\/\d{4}/g, '');
   const compactTime = (t) => { const m = String(t == null ? '' : t).match(/(\d{1,2}:\d{2})(?::\d{2})?\s*[—-]?\s*(\d{1,2}\/\d{1,2})(?:\/\d{4})?/); return m ? (m[2] + ' · ' + m[1]) : String(t == null ? '' : t); };
-  listWrap.innerHTML = allNotis.slice(0, NOTI_SHOW_MAX).map(n => `<div class="noti-item ${n.read ? '' : 'unread'}" onclick="clickNotificationItem('${escapeHtml(n.id)}', '${escapeHtml(n.ingName||'')}')"><div class="noti-msg">${escapeHtml(compactMsg(mxSimpleNotiMsg(n)))}</div><div class="noti-time">🕒 ${escapeHtml(compactTime(n.time))}</div></div>`).join('') + (allNotis.length > NOTI_SHOW_MAX ? `<div style="padding:5px; text-align:center; font-size:10px; color:var(--muted);">Chỉ hiện ${NOTI_SHOW_MAX} thông báo mới nhất</div>` : '');
+  listWrap.innerHTML = allNotis.slice(0, NOTI_SHOW_MAX).map(n => `<div class="noti-item ${_isRead(n) ? '' : 'unread'}" onclick="clickNotificationItem('${escapeHtml(n.id)}', '${escapeHtml(n.ingName||'')}')"><div class="noti-msg">${escapeHtml(compactMsg(mxSimpleNotiMsg(n)))}</div><div class="noti-time">🕒 ${escapeHtml(compactTime(n.time))}</div></div>`).join('') + (allNotis.length > NOTI_SHOW_MAX ? `<div style="padding:5px; text-align:center; font-size:10px; color:var(--muted);">Chỉ hiện ${NOTI_SHOW_MAX} thông báo mới nhất</div>` : '');
 }
 document.getElementById('btn-toggle-noti').addEventListener('click', (e) => {
   e.stopPropagation();
@@ -10511,6 +10520,7 @@ function fitNotiDropdown() {
 window.addEventListener('resize', () => { const m = document.getElementById('noti-dropdown-menu'); if (m && m.style.display === 'flex') fitNotiDropdown(); });
 document.addEventListener('click', (e) => { const container = document.getElementById('noti-bell-container'); const menu = document.getElementById('noti-dropdown-menu'); if (container && menu && !container.contains(e.target)) menu.style.display = 'none'; });
 function markAllNotificationsAsRead() {
+  try{ mxNotiMarkRead(window.__mxNotiIds || []); }catch(e){}
   getVisibleShopNotifications().forEach(n=>n.read=true);
   if(CURRENT_USER&&CURRENT_USER.role==='owner')getShopServiceReviews().forEach(r=>markServiceReviewSeen(r.id));
   getVisibleStaffReviewNotifications().forEach(n=>markStaffServiceReviewSeen(n.reviewId));
@@ -10590,6 +10600,7 @@ function openAttendanceNotificationDetail(noti, attId){
 }
 function clickNotificationItem(notiId, ingName) {
   if (!DATA) return;
+  mxNotiMarkRead([notiId]);
   if(String(notiId).indexOf('comp_') === 0){ markCompSeen(notiId); renderNotifications(); const _m = document.getElementById('noti-dropdown-menu'); if(_m) _m.style.display = 'none'; return; }
   const noti = getVisibleShopNotifications().find(n => n.id === notiId) || getShopServiceReviews().map(serviceReviewNotification).find(n => n.id === notiId) || getVisibleStaffReviewNotifications().find(n => n.id === notiId);
   if(noti && (noti.type === 'service-review' || noti.type === 'staff-service-review')){
@@ -14330,7 +14341,7 @@ function wRender(){
     const _regBtn = (!isOwner() && W.mode === 'mine' && d >= today && SHOP_LIST.some(sh => regSlots(sh).length)) ? `<button type="button" class="btn success small mxr-day-btn" onclick="mxrOpenDay('${d}')" title="Đăng ký ca cho ngày này">📝 Đăng ký ca</button>` : '';
     rows += `<div class="mxw-day${d === today ? ' today' : ''}${d < today ? ' past' : ''}">
       <div class="mxw-d"><b>${WD[k]}</b><span>${dmy(d)}</span></div>
-      <div class="mxw-list">${items || '<span class="mxw-off">Nghỉ</span>'}${SHOP_LIST.filter(sh => regOffReason(sh.id, d)).map(sh => `<span class="mxw-closed">🚫 ${esc(shortShop(sh.id))} nghỉ</span>`).join('')}${_regBtn}</div></div>`;
+      <div class="mxw-list">${items || '<span class="mxw-off">Nghỉ</span>'}${SHOP_LIST.filter(sh => regOffReason(sh.id, d)).map(sh => `<span class="mxw-closed">🚫 ${esc(shortShop(sh.id))} nghỉ</span>`).join('')}${mxHolidayFor(d).map(h => `<span class="mxw-hol">🎉 ${esc(h.name || 'Lễ')} +${fmt(Number(h.amount) || 0)}đ/${h.unit === 'hour' ? 'giờ' : 'ca'}</span>`).join('')}${_regBtn}</div></div>`;
   }
   const otCount = isOwner() ? wWeekOT(all).length : 0;
   const e = addDaysToDateStr(W.start, 6);
@@ -14957,7 +14968,7 @@ function regNotis(){
   });
   return out;
 }
-function regMark(ids){ try{ localStorage.setItem(regSeenKey(), JSON.stringify([...new Set(regSeen().concat(ids))].slice(-200))); }catch(e){} renderNotifications(); }
+function regMark(ids){ try{ mxNotiMarkRead(ids); }catch(e){} try{ localStorage.setItem(regSeenKey(), JSON.stringify([...new Set(regSeen().concat(ids))].slice(-200))); }catch(e){} renderNotifications(); }
 const _regVis = getVisibleShopNotifications; getVisibleShopNotifications = () => _regVis().filter(n => { if(n.type !== 'violation-appeal' || isOwnerUser() || n.recipientRole !== 'manager') return true; const m = tmFind(CURRENT_USER.id); return !!m && tmMembers(m).some(u => String(u.id) === String(n.staffId)); }).concat(regNotis(), tmNotis(), regShortNotis());
 const _regClick = clickNotificationItem;
 clickNotificationItem = function(id, n){
@@ -14973,9 +14984,15 @@ function regLimitFields(){
   const o = regOpt(), f = (id, label, type, v) => `<label class="mxr-lim">${label}<input id="${id}" class="mxr-in" type="${type}" ${type === 'number' ? 'min="0"' : ''} value="${v}"></label>`;
   return '<div class="mxr-day">🗓️ Đăng ký của nhân viên</div>' + f('mxr-max', 'Mở đăng ký trước (ngày, 0 = không giới hạn)', 'number', o.max) + f('mxr-mind', 'Phải đăng ký trước tối thiểu (ngày)', 'number', o.min) + f('mxr-from', 'Giờ mở đăng ký', 'time', o.from) + f('mxr-to2', 'Giờ đóng đăng ký', 'time', o.to) + '<div class="mxb-sub">Chủ quán và quản lý không bị giới hạn. Để trống giờ = mở cả ngày.</div>';
 }
+const regHolRow = h => `<div class="mxr-hol" data-id="${esc(h.id || '')}"><input class="mxr-in" data-h="name" placeholder="Tên lễ (VD: Tết Dương lịch)" value="${esc(h.name || '')}"><div class="mxr-holdates"><label>Từ ngày<input class="mxr-in" type="date" data-h="from" value="${esc(h.from || '')}"></label><label>Đến ngày<input class="mxr-in" type="date" data-h="to" value="${esc(h.to || '')}"></label></div><div class="mxr-holamt"><input class="mxr-in" type="number" min="0" step="1000" data-h="amount" placeholder="Số tiền" value="${Number(h.amount) || ''}"><select class="mxr-in" data-h="unit"><option value="shift" ${h.unit !== 'hour' ? 'selected' : ''}>đ / ca</option><option value="hour" ${h.unit === 'hour' ? 'selected' : ''}>đ / giờ</option></select><label><input type="checkbox" data-h="on" ${h.on === false ? '' : 'checked'}> Bật</label><button type="button" class="btn ghost small" onclick="this.closest('.mxr-hol').remove()">🗑️</button></div>${(h.to || h.from) && (h.to || h.from) < getShiftDayStr() ? '<div class="mxb-sub">Lễ đã kết thúc — lương đã về bình thường.</div>' : ''}</div>`;
+function regHolidays(){ const h = REG.cfg && REG.cfg.holidays; return Array.isArray(h) ? h.filter(Boolean) : (h && typeof h === 'object' ? Object.values(h).filter(Boolean) : []); }
+window.mxHolidayList = () => regHolidays().filter(h => h && h.on !== false && h.from && Number(h.amount) > 0);
+function regHolidayFields(){
+  return '<div class="mxr-day">🎉 Thưởng thêm ngày lễ</div><div id="mxr-hol-list">' + regHolidays().map(regHolRow).join('') + '</div><button type="button" class="btn ghost small" onclick="mxrAddHol(this)">＋ Thêm ngày lễ</button><div class="mxb-sub">Chọn 1 ngày (bỏ trống "Đến ngày") hoặc từ ngày – đến ngày. Số tiền được <b>cộng thêm cho mỗi ca</b> (hoặc mỗi giờ) nhân viên làm trong những ngày đó. Hết ngày lễ tự tắt, lương về như bình thường.</div>';
+}
 function regConfig(){
   if(!(isOwnerUser() || isManagerUser())) return;
-  regShow('⚙️ Cài đặt ca', `<label>Số ca tối thiểu mỗi tuần <input id="mxr-min" class="mxr-in" type="number" min="0" value="${regMin()}"></label>` + regLimitFields() +
+  regShow('⚙️ Cài đặt ca', `<label>Số ca tối thiểu mỗi tuần <input id="mxr-min" class="mxr-in" type="number" min="0" value="${regMin()}"></label>` + regLimitFields() + regHolidayFields() +
     SHOP_LIST.map(sh => { const o = regOps(sh.id); return `<div class="mxr-day">🏪 ${esc(sh.name)}</div><div data-shop="${esc(sh.id)}">${regSlots(sh).map(regSlotRow).join('')}</div><button type="button" class="btn ghost small" onclick="mxrAddSlot(this)">＋ Thêm ca</button>
       <div class="mxr-ops" data-ops="${esc(sh.id)}"><div class="mxsd-h" style="margin-top:10px">🕒 Thời gian hoạt động của quán</div><div class="mxr-wdrow">${WD.map((w, k) => `<label class="mxr-wd"><input type="checkbox" data-wd="${k}" ${o.days[k] ? 'checked' : ''}> ${w}</label>`).join('')}</div><div class="mxr-wdhours"><label>Giờ mở cửa <input class="mxr-in" type="time" data-oa value="${esc(o.open)}"></label><label>Giờ đóng cửa <input class="mxr-in" type="time" data-oc value="${esc(o.close)}"></label></div><div class="mxb-sub">Bỏ tick ngày quán <b>nghỉ</b> (ví dụ T7 và CN). Để trống giờ = không giới hạn giờ. Ngày nghỉ: nhân viên không đăng ký được, Ca tuần báo "nghỉ".</div></div>`; }).join('') +
     '<button type="button" class="btn success mxr-full" onclick="mxrSaveCfg()">Lưu cho toàn bộ quán</button>');
@@ -14986,6 +15003,17 @@ async function regSaveCfg(){
   cfg.maxDays = num('mxr-max'); cfg.minDays = num('mxr-mind'); cfg.openFrom = document.getElementById('mxr-from').value; cfg.openTo = document.getElementById('mxr-to2').value;
   if(cfg.maxDays && cfg.minDays > cfg.maxDays){ alert('Số ngày tối thiểu không được lớn hơn số ngày mở trước.'); return; }
   if(!!cfg.openFrom !== !!cfg.openTo){ alert('Nhập đủ cả giờ mở và giờ đóng, hoặc để trống cả hai.'); return; }
+  const hols = [];
+  for(const row of document.querySelectorAll('#mx-reg-ov .mxr-hol')){
+    const g = f => { const el = row.querySelector('[data-h="' + f + '"]'); return el ? (el.type === 'checkbox' ? el.checked : el.value.trim()) : ''; };
+    const from = g('from'), to = g('to') || from, amount = Math.max(0, parseInt(g('amount'), 10) || 0);
+    if(!from && !amount) continue;
+    if(!from){ alert('Chọn ngày cho dòng thưởng ngày lễ.'); return; }
+    if(to < from){ alert('"Đến ngày" không được trước "Từ ngày".'); return; }
+    if(!amount){ alert('Nhập số tiền thưởng cho ngày lễ ' + (g('name') || from) + '.'); return; }
+    hols.push({ id: row.dataset.id || uid('hol'), name: g('name'), from, to, amount, unit: g('unit') === 'hour' ? 'hour' : 'shift', on: !!g('on') });
+  }
+  cfg.holidays = hols;
   for(const box of document.querySelectorAll('#mx-reg-ov [data-shop]')){
     const slots = [...box.children].map(row => { const o = {}; row.querySelectorAll('[data-f]').forEach(i => o[i.dataset.f] = i.value.trim()); o.max = Math.max(1, parseInt(o.max, 10) || 1); return o; });
     if(slots.some(s => !s.start || !s.end)){ alert('Có ca chưa nhập đủ giờ.'); return; }
@@ -14998,7 +15026,7 @@ async function regSaveCfg(){
   try{ await regWrite('config', cfg); }catch(e){ alert('⚠️ Không lưu được: ' + (e.message || e)); return; }
   regHide(); wRender(); showToast('✅ Đã lưu cài đặt ca.');
 }
-Object.assign(window, { mxrTakeSlot: regTakeSlot, mxrTake: regTake, mxwChgStaff: wChgStaff, mxwDelShift: wDelShift, mxrOpen: () => regOpen(), mxrOpenDay: d => regOpen(d), mxrSave: regSave, mxrClose: regHide, mxrAsk: regAsk, mxrDecide: regDecide, mxrApprovals: regApprovals, mxrConfig: regConfig, mxrSaveCfg: regSaveCfg, mxrAddSlot: b => b.previousElementSibling.insertAdjacentHTML('beforeend', regSlotRow({})) });
+Object.assign(window, { mxrAddHol: b => b.previousElementSibling.insertAdjacentHTML('beforeend', regHolRow({})), mxrTakeSlot: regTakeSlot, mxrTake: regTake, mxwChgStaff: wChgStaff, mxwDelShift: wDelShift, mxrOpen: () => regOpen(), mxrOpenDay: d => regOpen(d), mxrSave: regSave, mxrClose: regHide, mxrAsk: regAsk, mxrDecide: regDecide, mxrApprovals: regApprovals, mxrConfig: regConfig, mxrSaveCfg: regSaveCfg, mxrAddSlot: b => b.previousElementSibling.insertAdjacentHTML('beforeend', regSlotRow({})) });
 
 /* ===== Phân bổ nhân viên cho quản lý · vi phạm nhóm · chuông vi phạm · tách chỉ tiêu thưởng ===== */
 const tmIsMgr = u => !!(u && Array.isArray(u.managerShopIds) && u.managerShopIds.length);
@@ -15561,6 +15589,7 @@ window.mxBadgeLine = function(u, prefix, actual){
     if(s && s.enabled){
       if(r.tier) h += `<div class="mxb-line">🏅 Bậc: <b>${r.tier.emoji} ${esc(r.tier.name)}</b> · ${fmt(r.total)} ly</div>`;
       if(actual && actual.badgeBonus > 0) h += `<div class="mxb-line" style="color:#b7791f">⭐ Thưởng huy hiệu: <b>+${fmt(Math.round(actual.badgeBonus))}đ</b></div>`;
+  if(actual && actual.holidayBonus > 0) h += `<div class="mxb-line" style="color:#1b7a3a">🎉 Thưởng ngày lễ: <b>+${fmt(Math.round(actual.holidayBonus))}đ</b></div>`;
     }
   }catch(e){ console.error(e); }
   return h;
@@ -16099,6 +16128,10 @@ header.top .titles h1 .l1{line-height:1.45!important;padding-bottom:3px!importan
 .mxr-fullbtn{font-size:11.5px;font-weight:800;color:#b3261e;background:#fdecea;border:1.5px solid #d93025;border-radius:8px;padding:3px 8px;cursor:pointer}
 .mxr-row.off{opacity:.75;background:#f1eee6}
 .mxw-closed{font-size:11.5px;font-weight:800;color:#b3261e;background:#fdecea;border:1px solid #d93025;border-radius:6px;padding:2px 7px;align-self:center;white-space:nowrap}
+.mxw-hol{font-size:11.5px;font-weight:800;color:#1b7a3a;background:#e6f6ea;border:1px solid #2e9e5b;border-radius:6px;padding:2px 7px;align-self:center;white-space:nowrap}
+.mxr-hol{border:1.5px solid #cfe3d3;background:#f6fbf7;border-radius:10px;padding:8px;margin-bottom:8px;display:flex;flex-direction:column;gap:6px}
+.mxr-holdates{display:flex;gap:8px;flex-wrap:wrap}.mxr-holdates label{font-size:12px;font-weight:700;flex:1;min-width:120px}
+.mxr-holamt{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.mxr-holamt .mxr-in{flex:1;min-width:90px}.mxr-holamt label{font-size:12px;font-weight:800;white-space:nowrap}
 .mxr-wdrow{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}.mxr-wd{font-size:13px;font-weight:800;border:1.5px solid var(--line);border-radius:8px;padding:5px 9px}
 .mxr-wdhours{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0}.mxr-wdhours label{font-size:12px;font-weight:700}
 .mxr-status{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:900;border-radius:999px;padding:7px 12px;white-space:nowrap;border:2px solid}
