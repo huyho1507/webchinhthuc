@@ -2547,8 +2547,8 @@ html.lite .header-lite-hint{display:inline!important;}
     <div class="card" id="mx-mysalary-card" style="display:none;"></div>
     <div class="card" id="mx-badge-card" style="display:none;"></div>
     <details class="card ing-fold" id="salary-summary-fold" open>
-      <summary><h2>📊 Tổng Kết Giờ Làm &amp; Lương Tháng</h2><span class="ing-fold-arrow"></span></summary>
-      <div style="display:flex; justify-content:flex-end; margin-bottom:10px;"><button class="btn success owner-only" id="btn-close-month-payroll">🔒 Chốt Lương Tháng</button></div>
+      <summary><h2>📊 Tổng Kết Giờ Làm &amp; Lương <span id="salary-summary-month" style="color:var(--accent);">—</span></h2><span class="ing-fold-arrow"></span></summary>
+      <div style="display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; margin-bottom:10px;"><button class="btn ghost small" id="btn-view-prev-payroll">◀ Xem lương tháng trước</button><button class="btn success owner-only" id="btn-close-month-payroll">🔒 Chốt Lương Tháng</button></div>
       <div id="staff-salary-summary-cards" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px;"></div>
     </details>
 <details class="card ing-fold" id="checkout-formula-card" style="display:none;">
@@ -3213,7 +3213,8 @@ function setShopStorageKey(id){ STORAGE_KEY = 'meoxam-cost-data-v62' + (id && id
 let DATA = null;
 window.DATA_IS_STALE = false;
 let userBillsMap = {};
-let currentCalendarDate = new Date();
+const _mxInitialVnMonth = getVietnamTimeNow();
+let currentCalendarDate = new Date(_mxInitialVnMonth.getFullYear(), _mxInitialVnMonth.getMonth(), 1);
 let selectedModalDateStr = null;
 let previousAttendanceCount = -1;
 let hasUnsavedRecipeChanges = false;
@@ -4012,7 +4013,7 @@ function loadData(){
         DATA.customers = preservedCustomers;
         if(!DATA.productImages) DATA.productImages = {};
         writeBackupLS(DATA);
-     } else if (val === null) {
+} else if (val === null) {
     // 🛡️ FIREBASE NULL — khóa ghi, dùng backup local
     window.DATA_IS_STALE = true;
     try{
@@ -4020,6 +4021,7 @@ function loadData(){
       DATA = backup ? JSON.parse(backup) : null;
     }catch(e){ DATA = null; }
     if(!DATA){ DATA = seedData(); }
+    mxNormalizeShiftPayrollLists(DATA);
     console.warn('[meoxam] Firebase null → DATA_IS_STALE=true, KHÓA ghi Firebase.');
     renderLoginDropdown();
     checkSessionTimeout();
@@ -4036,6 +4038,7 @@ function loadData(){
     window.DATA_IS_STALE = true;
     if(!DATA){ try{ const backup = localStorage.getItem(STORAGE_KEY + '_backup') || localStorage.getItem(STORAGE_KEY); DATA = backup ? JSON.parse(backup) : null; }catch(e){ DATA = null; } }
     if(!DATA){ DATA = seedData(); }
+    mxNormalizeShiftPayrollLists(DATA);
     console.warn('[meoxam] Firebase trả về data không hợp lệ → DATA_IS_STALE=true, KHÓA ghi Firebase.');
     renderLoginDropdown();
     checkSessionTimeout();
@@ -4192,9 +4195,7 @@ function renderOnlineCustomersBar() {
 
 function ensureFundStructure(){
   if(!DATA) return;
-  if(!DATA.monthlySchedules) DATA.monthlySchedules = [];
-  if(!DATA.attendance) DATA.attendance = [];
-  if(!DATA.closedPayrolls) DATA.closedPayrolls = [];
+  mxNormalizeShiftPayrollLists(DATA);
   if(!DATA.inventoryLogs) DATA.inventoryLogs = [];
   if(!DATA.notifications) DATA.notifications = [];
   if(!DATA.payWaivers) DATA.payWaivers = {};
@@ -4232,6 +4233,11 @@ function ensureFundStructure(){
   // Đơn đã Hoàn thành thì khách không thể chuyển sang "Yêu cầu hủy" nữa
   (DATA.orders || []).forEach(o => { if(o && o.completedAt && o.status === 'Yêu cầu hủy') o.status = 'Hoàn thành'; });
   if(!DATA.settledShiftDays) DATA.settledShiftDays = {};
+}
+
+function mxNormalizeShiftPayrollLists(data){
+  if(!data || typeof data !== 'object') return;
+  ['monthlySchedules','attendance','closedPayrolls'].forEach(function(key){ data[key] = ordersToArray(data[key]); });
 }
 
 /* ============ CA / NGÀY: một quy tắc duy nhất (0h-6h sáng tính vào ca hôm trước) ============ */
@@ -5519,7 +5525,7 @@ document.querySelectorAll('nav.tabs button').forEach(btn=>{
         const to = document.getElementById('history-date-to'); if(to) to.value = '';
       }
     }
-    if(t === 'shift') window.LOG_DATE_FILTER['attendance'] = { mode:'today', date: todayVnKey() };
+    if(t === 'shift' && !window.LOG_DATE_FILTER['attendance']) window.LOG_DATE_FILTER['attendance'] = { mode:'all', date: todayVnKey() };
     if(t === 'ing') window.LOG_DATE_FILTER['inventory'] = { mode:'today', date: todayVnKey() };
     if(t === 'cashfund') window.LOG_DATE_FILTER['cashfund'] = { mode:'today', date: todayVnKey() };
     switchTab(t);
@@ -8733,38 +8739,61 @@ document.getElementById('btn-confirm-checkout').addEventListener('click', ()=>{
   try{ if(typeof renderOrderTab === 'function') renderOrderTab(); }catch(e){}
 });
 
-function changeMonth(delta){ currentCalendarDate.setMonth(currentCalendarDate.getMonth() + delta); renderShiftTab(); }
+function changeMonth(delta){ currentCalendarDate = new Date(currentCalendarDate.getFullYear(), currentCalendarDate.getMonth() + delta, 1); renderShiftTab(); }
+function mxTogglePreviousPayrollMonth(){
+  const vnNow = getVietnamTimeNow();
+  const currentKey = `${vnNow.getFullYear()}-${String(vnNow.getMonth()+1).padStart(2,'0')}`;
+  const shownKey = `${currentCalendarDate.getFullYear()}-${String(currentCalendarDate.getMonth()+1).padStart(2,'0')}`;
+  currentCalendarDate = shownKey === currentKey
+    ? new Date(vnNow.getFullYear(), vnNow.getMonth() - 1, 1)
+    : new Date(vnNow.getFullYear(), vnNow.getMonth(), 1);
+  renderShiftTab();
+}
+document.getElementById('btn-view-prev-payroll').addEventListener('click', mxTogglePreviousPayrollMonth);
 document.getElementById('btn-save-staff-rates').addEventListener('click', ()=>{ if(!isOwnerUser()){ alert('🔒 Chỉ chủ quán mới được sửa lương nhân viên.'); return; } (DATA.users || []).forEach((u, idx)=>{ const _nr = getRawNum(`staff-rate-inp-${idx}`), _today = getShiftDayStr(), _cur = getHourlyRateAt(u, _today);
     if(_nr !== _cur){
       if(!Array.isArray(u.rateHistory) || !u.rateHistory.length) u.rateHistory = [{ from: '0000-00-00', rate: Number(u.hourlyRate) || _cur }];
       u.rateHistory = u.rateHistory.filter(x => x.from !== _today).concat([{ from: _today, rate: _nr }]).sort((a,b) => a.from < b.from ? -1 : 1);
     }
     u.hourlyRate = _nr; }); if(!DATA.config) DATA.config = {}; DATA.config.kpiEnabled = false; if(saveWithSecurity()){ dirtyTabs['shift'] = false; renderShiftTab(); } });
-document.getElementById('btn-close-month-payroll').addEventListener('click', ()=>{
+document.getElementById('btn-close-month-payroll').addEventListener('click', ()=>mxCloseMonth());
+function mxCloseMonth(autoKey){
   if(!isOwnerUser()){ alert('🔒 Chỉ chủ quán mới được chốt lương tháng.'); return; }
-  const year = currentCalendarDate.getFullYear(), month = currentCalendarDate.getMonth() + 1;
+  const year = autoKey ? Number(autoKey.slice(0,4)) : currentCalendarDate.getFullYear(), month = autoKey ? Number(autoKey.slice(5,7)) : currentCalendarDate.getMonth() + 1;
   const monthKey = `${year}-${String(month).padStart(2, '0')}`;
-  if(!confirm(`🔒 Chốt lương THÁNG ${month}/${year}?`)) return;
+  if((DATA.closedPayrolls || []).some(p => p && String(p.monthKey) === monthKey)){
+    if(!autoKey) alert(`Tháng ${month}/${year} đã có bản chốt. Để bảo vệ lịch sử, app không ghi đè; nếu cần sửa, hãy xử lý bản chốt hiện có trước.`);
+    return false;
+  }
+  const vnNowForClose = getVietnamTimeNow();
+  const currentMonthKey = `${vnNowForClose.getFullYear()}-${String(vnNowForClose.getMonth()+1).padStart(2,'0')}`;
+  const closePastMonth = monthKey < currentMonthKey;
+  if(!autoKey){
+if(!confirm(`🔒 Chốt lương THÁNG ${month}/${year}?`)) return;
   const secPin = (DATA && DATA.config && DATA.config.securityPin) ? DATA.config.securityPin : '9999';
   if(prompt('🔒 Nhập Mã PIN Cấp Hai:') !== secPin){ alert('❌ PIN không đúng!'); return; }
+}
   const payrollSummary = [];
   let totalMonthPayroll = 0;
   (DATA.users || []).forEach(u => {
-    const actual = mxPayMerged(u, monthKey);
+    const actual = mxPayMerged(u, monthKey, {closeUnclosedAtScheduledEnd: closePastMonth});
     const net = (actual.actualPay) - (actual.totalDeduction || 0);
     const netPay = net > 0 ? net : 0;
     totalMonthPayroll += netPay;
-    payrollSummary.push({ staffId: u.id, staffName: getFormattedUserDisplayName(u), hourlyRate: u.hourlyRate, kpiDays: actual.kpiDays || 0, kpiBonus: Math.round(actual.kpiBonus || 0), actualHours: actual.actualHours, grossPay: actual.actualPay, totalDeduction: actual.totalDeduction, netPay: netPay, shops: (actual.shops || []).map(x => ({ name: x.name, hours: x.hours, net: x.net })) });
+    payrollSummary.push({ staffId: u.id, staffName: getFormattedUserDisplayName(u), hourlyRate: u.hourlyRate, kpiDays: actual.kpiDays || 0, kpiBonus: Math.round(actual.kpiBonus || 0), actualHours: actual.actualHours, estimatedUnclosedHours: Math.round((actual.estimatedUnclosedHours || 0) * 10) / 10, grossPay: actual.actualPay, totalDeduction: actual.totalDeduction, netPay: netPay, shops: (actual.shops || []).map(x => ({ name: x.name, hours: x.hours, net: x.net })) });
   });
+  if(autoKey && !totalMonthPayroll) return false; /* không có dữ liệu thì không ghi bảng 0đ */
   const nowVN = getVietnamTimeNow();
   const closedRecord = { id: uid('payroll'), monthKey, title: `Tháng ${month} / ${year}`, closedAt: `${String(nowVN.getHours()).padStart(2,'0')}:${String(nowVN.getMinutes()).padStart(2,'0')} — ${String(nowVN.getDate()).padStart(2,'0')}/${String(nowVN.getMonth()+1).padStart(2,'0')}/${nowVN.getFullYear()}`, totalPayroll: totalMonthPayroll, details: payrollSummary };
   if(!DATA.closedPayrolls) DATA.closedPayrolls = [];
   DATA.closedPayrolls = DATA.closedPayrolls.filter(p => p.monthKey !== monthKey);
   DATA.closedPayrolls.unshift(closedRecord);
+  if(autoKey) closedRecord.title += ' (tự chốt)';
   saveDataDirect();
-  alert(`✅ Đã chốt lương Tháng ${month}/${year}! Tổng: ${fmt(totalMonthPayroll)}đ`);
+  if(!autoKey) alert(`✅ Đã chốt lương Tháng ${month}/${year}! Tổng: ${fmt(totalMonthPayroll)}đ`);
   renderShiftTab();
-});
+return true;
+}
 function deleteClosedPayroll(id){ if(!isOwnerUser()){ alert('🔒 Chỉ chủ quán mới được xóa lịch sử chốt lương.'); return; } const secPin = (DATA && DATA.config && DATA.config.securityPin) ? DATA.config.securityPin : '9999'; if(prompt('🔒 Nhập Mã PIN Cấp Hai:') === secPin){ DATA.closedPayrolls = (DATA.closedPayrolls || []).filter(p => p.id !== id); saveDataDirect(); renderShiftTab(); alert('✅ Đã xóa!'); } else { alert('❌ PIN không đúng!'); } }
 function calculateManualHours(){ const start = document.getElementById('manual-att-time-start').value; const end = document.getElementById('manual-att-time-end').value; if(start && end){ const [sh, sm] = start.split(':').map(Number); const [eh, em] = end.split(':').map(Number); let diff = (eh * 60 + em) - (sh * 60 + sm); if(diff < 0) diff += 24 * 60; const hours = Math.round((diff / 60) * 10) / 10; document.getElementById('manual-att-hours').value = hours > 0 ? hours : 5; } }
 document.getElementById('btn-open-manual-att').addEventListener('click', ()=>{ if(!canManageAttendance()){ alert('🔒 Bạn không có quyền bổ sung công.'); return; } document.getElementById('manual-att-date').value = toVNDateStr(getVietnamTimeNow()); document.getElementById('manual-att-staff').innerHTML = attendanceStaffOptionsHtml(); document.getElementById('manual-att-time-start').value = '08:00'; document.getElementById('manual-att-time-end').value = '13:00'; calculateManualHours(); document.getElementById('manual-attendance-modal').style.display = 'flex'; });
@@ -9275,14 +9304,23 @@ function calculateActualWorkedHoursAndPay(userObj, monthStrPrefix, calcOpts){
     let E = new Date(p[0], p[1] - 1, p[2], +m[3], +m[4], 0).getTime(); if(E <= S) E += 24 * 3600 * 1000;
     return { date: x.date, S, E };
   }).filter(Boolean);
-  let totalActualHours = 0, totalDeduction = 0, totalPay = 0, kpiDays = 0, kpiBonus = 0, badgeBonus = 0, holidayBonus = 0;
+  let totalActualHours = 0, totalDeduction = 0, totalPay = 0, kpiDays = 0, kpiBonus = 0, badgeBonus = 0, holidayBonus = 0, estimatedUnclosedHours = 0;
   const dayHours = {}, dayShifts = {};
   const addH = (day, h) => { if(day && h > 0) dayHours[day] = (dayHours[day] || 0) + h; };
+  const estimateUnclosedShift = inRec => {
+    if(!(calcOpts && calcOpts.closeUnclosedAtScheduledEnd) || !inRec) return;
+    const day = inRec.shiftDay || inRec.dateStr || '';
+    if(!day.startsWith(monthStrPrefix)) return;
+    wins.filter(w => w.date === day).forEach(w => {
+      const ov = w.E - Math.max(Number(inRec.timestamp) || w.S, w.S);
+      if(ov > 0){ const h = ov / 3600000; addH(w.date, h); dayShifts[w.date] = (dayShifts[w.date] || 0) + 1; estimatedUnclosedHours += h; }
+    });
+  };
   let lastIn = null;
   atts.slice().sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0)).forEach(a => {
     if(a.manualHours){ addH(a.dateStr, a.manualHours); }
     else if(a.deductionAmount){ if(a.dateStr && a.dateStr.startsWith(monthStrPrefix)) totalDeduction += a.deductionAmount; }
-    else if(a.type === 'Vào ca làm'){ lastIn = a; }
+    else if(a.type === 'Vào ca làm'){ if(lastIn) estimateUnclosedShift(lastIn); lastIn = a; }
     else if(a.type === 'Ra ca làm' && lastIn){
       const i = lastIn.timestamp, o = a.timestamp, inRec = lastIn; lastIn = null;
       if(!(o > i)) return;
@@ -9296,6 +9334,7 @@ function calculateActualWorkedHoursAndPay(userObj, monthStrPrefix, calcOpts){
       });
     }
   });
+  if(lastIn) estimateUnclosedShift(lastIn);
   Object.keys(dayHours).forEach(dateStr => {
     if(!dateStr.startsWith(monthStrPrefix)) return;
     const dh = dayHours[dateStr];
@@ -9308,7 +9347,7 @@ function calculateActualWorkedHoursAndPay(userObj, monthStrPrefix, calcOpts){
     mxHolidayFor(dateStr).forEach(h => { const add = (h.unit === 'hour') ? dh * (Number(h.amount) || 0) : (dayShifts[dateStr] || 1) * (Number(h.amount) || 0); holidayBonus += add; totalPay += add; });   /* ngày lễ: cộng thêm theo ca hoặc theo giờ */
   });
   if(!(calcOpts&&calcOpts.skipAutoDeduct)) try{ mxViolationsFor(userObj, monthStrPrefix, { atts, wins }, { skipComplaint: !!window.__mxPayOtherShop }).forEach(v => { if(!v.waived) totalDeduction += Number(v.amount) || 0; }); }catch(e){ console.warn('auto-deduct', e); }
-  return { actualHours: Math.round(totalActualHours * 10) / 10, actualPay: totalPay, totalDeduction, kpiDays, kpiBonus, badgeBonus, holidayBonus };
+  return { actualHours: Math.round(totalActualHours * 10) / 10, actualPay: totalPay, totalDeduction, kpiDays, kpiBonus, badgeBonus, holidayBonus, estimatedUnclosedHours: Math.round(estimatedUnclosedHours * 10) / 10 };
 }
 function renderKpiUi(){
   if(!DATA) return;
@@ -9430,10 +9469,11 @@ function mxAdMergedViolationsFor(u, month, localOnly){
   const result=all.filter(v=>String(v.date||'').startsWith(String(month).slice(0,7))).sort((a,b)=>(b.ts||0)-(a.ts||0));
   return localOnly?result.filter(v=>v.sourceShopId===String(CURRENT_SHOP_ID)).map(v=>Object.assign({},v,{id:v.sourceViolationId})):result;
 }
-function mxPayMerged(u, month){
-  const base = calculateActualWorkedHoursAndPay(u, month, {skipAutoDeduct:true});
+function mxPayMerged(u, month, calcOpts){
+  const payOptions = Object.assign({skipAutoDeduct:true}, calcOpts || {});
+  const base = calculateActualWorkedHoursAndPay(u, month, payOptions);
   const nm = (typeof mxShort === 'function') ? mxShort(CURRENT_SHOP_NAME) : CURRENT_SHOP_NAME;
-  const res = { actualHours: base.actualHours, actualPay: base.actualPay, totalDeduction: base.totalDeduction || 0, kpiDays: base.kpiDays, kpiBonus: base.kpiBonus, badgeBonus: base.badgeBonus || 0, holidayBonus: base.holidayBonus || 0, schedOther: 0, schedOtherPay: 0, loading: false, failed: false, merged: false,
+  const res = { actualHours: base.actualHours, actualPay: base.actualPay, totalDeduction: base.totalDeduction || 0, kpiDays: base.kpiDays, kpiBonus: base.kpiBonus, badgeBonus: base.badgeBonus || 0, holidayBonus: base.holidayBonus || 0, estimatedUnclosedHours: base.estimatedUnclosedHours || 0, schedOther: 0, schedOtherPay: 0, loading: false, failed: false, merged: false,
     shops: [{ id: CURRENT_SHOP_ID, name: nm, hours: base.actualHours, net: Math.max(0, base.actualPay - (base.totalDeduction || 0)) }] };
   let hoursSum = base.actualHours;
   mxPayOtherShops().forEach(s => {
@@ -9445,7 +9485,7 @@ function mxPayMerged(u, month){
     try{
       DATA = Object.assign({}, bak, { attendance: sd.attendance, monthlySchedules: sd.monthlySchedules });
       window.__mxPayOtherShop = true;
-      o = calculateActualWorkedHoursAndPay(cu, month, {skipAutoDeduct:true});
+      o = calculateActualWorkedHoursAndPay(cu, month, payOptions);
     } finally { DATA = bak; window.__mxPayOtherShop = false; }
     const names = staffIdentityNames(cu);
     let sh = 0;
@@ -9453,13 +9493,20 @@ function mxPayMerged(u, month){
     (sd.attendance || []).forEach(a => { if(a.dateStr && a.dateStr.startsWith(month) && a.manualHours && ((a.staffId && String(a.staffId) === String(cu.id)) || (!a.staffId && staffNameMatchesCandidates(a.staffName, names)))) sh += a.manualHours; });
     res.schedOther += sh; res.schedOtherPay += sh * (Number(cu.hourlyRate) || 25000);
     hoursSum += o.actualHours;
-    res.actualPay += o.actualPay; res.totalDeduction += (o.totalDeduction || 0); res.kpiDays += o.kpiDays || 0; res.kpiBonus += o.kpiBonus || 0; res.badgeBonus += o.badgeBonus || 0; res.holidayBonus += o.holidayBonus || 0;
+    res.actualPay += o.actualPay; res.totalDeduction += (o.totalDeduction || 0); res.kpiDays += o.kpiDays || 0; res.kpiBonus += o.kpiBonus || 0; res.badgeBonus += o.badgeBonus || 0; res.holidayBonus += o.holidayBonus || 0; res.estimatedUnclosedHours += o.estimatedUnclosedHours || 0;
     res.shops.push({ id: s.id, name: (typeof mxShort === 'function') ? mxShort(s.name) : s.name, hours: o.actualHours, net: Math.max(0, o.actualPay - (o.totalDeduction || 0)) });
     res.merged = true;
   });
   res.totalDeduction+=mxAdMergedViolationsFor(u,month).reduce((sum,v)=>sum+(v.waived?0:(Number(v.amount)||0)),0);
   res.actualHours = Math.round(hoursSum * 10) / 10;
   return res;
+}
+function mxClosedPayrollForStaff(user, monthKey){
+  const record = (DATA && DATA.closedPayrolls || []).find(p => p && String(p.monthKey || '') === String(monthKey));
+  if(!record) return null;
+  const details = Array.isArray(record.details) ? record.details : ordersToArray(record.details);
+  const detail = details.find(d => d && ((d.staffId && String(d.staffId) === String(user.id)) || staffNameMatchesCandidates(d.staffName, staffIdentityNames(user))));
+  return detail ? { record, detail } : null;
 }
 function mxPayShopLines(actual){
   if(!actual || (!actual.merged && !actual.loading && !actual.failed)) return '';
@@ -9473,6 +9520,14 @@ function renderShiftTab(){
   try{renderStaffReviewQrCards();}catch(e){console.warn('Không vẽ được QR đánh giá:',e);}
   const year = currentCalendarDate.getFullYear(), month = currentCalendarDate.getMonth();
   document.getElementById('calendar-month-title').textContent = `Tháng ${month + 1} / ${year}`;
+  const monthStrPrefix = `${year}-${String(month + 1).padStart(2, '0')}`;
+  const currentVnMonth = getVietnamTimeNow();
+  const currentVnMonthKey = `${currentVnMonth.getFullYear()}-${String(currentVnMonth.getMonth()+1).padStart(2,'0')}`;
+  const closedMonthRecord = (DATA.closedPayrolls || []).find(p => p && String(p.monthKey || '') === monthStrPrefix);
+  const salaryMonthTitle = document.getElementById('salary-summary-month');
+  if(salaryMonthTitle) salaryMonthTitle.textContent = `Tháng ${month + 1} / ${year} · ${closedMonthRecord ? 'ĐÃ CHỐT' : 'TẠM TÍNH'}`;
+  const prevPayrollButton = document.getElementById('btn-view-prev-payroll');
+  if(prevPayrollButton) prevPayrollButton.textContent = monthStrPrefix === currentVnMonthKey ? '◀ Xem lương tháng trước' : '↩ Quay lại tháng này';
   const ratesContainer = document.getElementById('staff-hourly-rates-container');
   let ratesHtml = '';
   (DATA.users || []).forEach((u, idx)=>{
@@ -9488,7 +9543,6 @@ function renderShiftTab(){
   const summaryWrap = document.getElementById('staff-salary-summary-cards');
   const staffSummaryMap = {};
   (DATA.users || []).forEach(u => { staffSummaryMap[u.id] = { scheduledHours: 0, userObj: u }; });
-  const monthStrPrefix = `${year}-${String(month + 1).padStart(2, '0')}`;
   (DATA.monthlySchedules || []).forEach(s => {
     if(s.date && s.date.startsWith(monthStrPrefix)){
       const matchedUser = (DATA.users || []).find(u => (s.staffId && String(s.staffId) === String(u.id)) || (!s.staffId && staffNameMatchesCandidates(s.name,staffIdentityNames(u))));
@@ -9506,17 +9560,36 @@ function renderShiftTab(){
   const displayStaffList = (isOwner || isManager) ? staffKeys : staffKeys.filter(id => id === CURRENT_USER.id);
   displayStaffList.forEach(id => {
     const item = staffSummaryMap[id], u = item.userObj, rate = u.hourlyRate;
-    const actual = mxPayMerged(u, monthStrPrefix);
+    let actual = mxPayMerged(u, monthStrPrefix);
+    const closedStaffPayroll = mxClosedPayrollForStaff(u, monthStrPrefix);
+    if(closedStaffPayroll){
+      const saved = closedStaffPayroll.detail;
+      actual = Object.assign({}, actual, {
+        actualHours: Number(saved.actualHours) || 0,
+        actualPay: Number(saved.grossPay) || 0,
+        totalDeduction: Number(saved.totalDeduction) || 0,
+        kpiDays: Number(saved.kpiDays) || 0,
+        kpiBonus: Number(saved.kpiBonus) || 0,
+        estimatedUnclosedHours: Number(saved.estimatedUnclosedHours) || 0,
+        shops: Array.isArray(saved.shops) && saved.shops.length ? saved.shops : actual.shops,
+        merged: Array.isArray(saved.shops) && saved.shops.length > 1,
+        closedSnapshot: true
+      });
+    }
     const netPay = (actual.actualPay - (actual.totalDeduction || 0)) > 0 ? (actual.actualPay - (actual.totalDeduction || 0)) : 0;
     const nameStr = getFormattedUserDisplayName(u);
     const monthReviewStats = getStaffReviewStats(u, monthStrPrefix);
-    const monthReviewLine = `<div style="font-size:12px;color:#9a6700;margin:4px 0;">⭐ Đánh giá khách tháng này: <b>${monthReviewStats.count ? reviewStars(monthReviewStats.average)+' '+monthReviewStats.average.toFixed(1)+'/5 · tổng '+fmt(monthReviewStats.total)+' sao · '+monthReviewStats.count+' đánh giá' : 'Chưa có đánh giá'}</b></div>`;
+    const monthReviewLine = `<div style="font-size:12px;color:#9a6700;margin:4px 0;">⭐ Đánh giá khách tháng ${month + 1}/${year}: <b>${monthReviewStats.count ? reviewStars(monthReviewStats.average)+' '+monthReviewStats.average.toFixed(1)+'/5 · tổng '+fmt(monthReviewStats.total)+' sao · '+monthReviewStats.count+' đánh giá' : 'Chưa có đánh giá'}</b></div>`;
+    const payrollStatusLine = actual.closedSnapshot
+      ? `<div style="font-size:11.5px;color:#177245;margin:4px 0;">🔒 Số liệu lấy từ bản chốt tháng ${month + 1}/${year}${actual.estimatedUnclosedHours > 0 ? ` · ⚠️ ${actual.estimatedUnclosedHours}h tính theo lịch do thiếu ghi nhận ra ca` : ''}</div>`
+      : `<div style="font-size:11.5px;color:var(--muted);margin:4px 0;">⏳ Số liệu tạm tính cho tháng ${month + 1}/${year}</div>`;
     const kpiLine = (actual.kpiDays > 0) ? `<div style="font-size:12px; color:#b7791f; margin-bottom:4px;">🎯 KPI: đạt <b>${actual.kpiDays} ngày</b> (+${fmt(Math.round(actual.kpiBonus))}đ)</div>` : '';
     if (isOwner || isManager) {
       summaryHtml += `
         <div style="background:#fffdf8; border:1.5px solid var(--line); border-radius:12px; padding:12px;">
           <div style="font-weight:800; font-size:13.5px; margin-bottom:6px;"><button type="button" onclick="openStaffReviewDetail('${encodeURIComponent(String(u.id||''))}')" style="border:0;background:transparent;color:inherit;font:inherit;padding:0;cursor:pointer;text-align:left;">${u.emoji || '👤'} ${escapeHtml(nameStr)} <span style="font-size:11px; color:var(--muted); font-weight:normal;">(${fmt(rate)}đ/h)</span></button> </div>
           ${monthReviewLine}
+          ${payrollStatusLine}
           <div style="font-size:12px; color:var(--muted); margin-bottom:2px;">📅 Phân công: <b>${Math.round((item.scheduledHours + (actual.schedOther||0)) * 10) / 10}h</b> (${fmt(item.scheduledHours * rate + (actual.schedOtherPay||0))}đ)</div>
           <div style="font-size:12px; color:var(--muted); margin-bottom:4px;">⏱️ Thực tế: <b style="color:var(--accent);">${actual.actualHours} giờ</b></div>${mxPayShopLines(actual)}
           ${kpiLine}${(typeof mxBadgeLine === 'function') ? mxBadgeLine(u, monthStrPrefix, actual) : ''}${actual.holidayBonus > 0 ? `<div style="font-size:12px; color:#1b7a3a; margin-bottom:4px;">🎉 Thưởng ngày lễ: <b>+${fmt(Math.round(actual.holidayBonus))}đ</b></div>` : ''}
@@ -9528,6 +9601,7 @@ function renderShiftTab(){
         <div style="background:#fffdf8; border:1.5px solid var(--line); border-radius:12px; padding:12px;">
           <div style="font-weight:800; font-size:13.5px; margin-bottom:8px;">${u.emoji || '👤'} ${escapeHtml(nameStr)}</div>
           ${monthReviewLine}
+          ${payrollStatusLine}
           <div style="font-size:13px; color:var(--muted); margin-bottom:6px;">⏱️ Thời gian làm: <b style="color:var(--accent); font-size:14px;">${actual.actualHours} giờ</b></div>${mxPayShopLines(actual)}
           ${kpiLine}${(typeof mxBadgeLine === 'function') ? mxBadgeLine(u, monthStrPrefix, actual) : ''}${actual.holidayBonus > 0 ? `<div style="font-size:12px; color:#1b7a3a; margin-bottom:4px;">🎉 Thưởng ngày lễ: <b>+${fmt(Math.round(actual.holidayBonus))}đ</b></div>` : ''}
           <div style="font-size:12px; color:var(--bad); margin:4px 0;">➖ Trừ lương / phạt: <b>-${fmt(actual.totalDeduction || 0)}đ</b></div>
@@ -15279,6 +15353,45 @@ function lgRender(){
 }
 const lgShift = renderShiftTab;
 renderShiftTab = function(){ const r = lgShift.apply(this, arguments); try{ lgRender(); }catch(e){ console.warn(e); } return r; };
+/* ===== Khôi phục lịch sử chốt lương + tự chốt bù các tháng có dữ liệu ===== */
+let prBusy = false, prDone = '', prDoneMonth = '';
+async function prRecover(){
+  const vnNow = getVietnamTimeNow();
+  const currentMonthKey = `${vnNow.getFullYear()}-${String(vnNow.getMonth()+1).padStart(2,'0')}`;
+  if(prBusy || (prDone === CURRENT_SHOP_ID && prDoneMonth === currentMonthKey) || !isOwnerUser() || !DATA || !(useFirebase && db) || window.DATA_IS_STALE) return;
+  prBusy = true; const shop = CURRENT_SHOP_ID;
+  try{
+    /* 1. gom lịch sử còn nằm ở quán khác */
+    const lists = await Promise.all(SHOP_LIST.filter(s => s.id !== shop).map(s => db.ref(shopDataPath(s.id) + '/closedPayrolls').once('value').then(sn => ordersToArray(sn.val()))));
+    await mxPayEnsure(true);
+    if(shop !== CURRENT_SHOP_ID || SHOP_LIST.some(s => s.id !== shop && !(MX_PAY.cache[s.id] || {}).ok)) return;
+    const have = (DATA.closedPayrolls || []).slice(), months = new Set(have.map(p => p.monthKey)); let found = 0;
+    lists.forEach(l => l.forEach(p => { if(p && p.monthKey && !months.has(p.monthKey)){ months.add(p.monthKey); have.push(p); found++; } }));
+    if(found){ DATA.closedPayrolls = have.sort((a, b) => String(b.monthKey).localeCompare(String(a.monthKey))); saveDataDirect(); showToast(`✅ Đã khôi phục ${found} tháng chốt lương.`); }
+    /* 2. tìm mọi tháng cũ có lịch ca hoặc chấm công trong các nguồn đã tải, không tạo tháng 0đ giả */
+    const sources = [{ attendance: DATA.attendance || [], monthlySchedules: DATA.monthlySchedules || [] }];
+    SHOP_LIST.filter(s => s.id !== shop).forEach(s => { const sd = MX_PAY.cache[s.id]; if(sd && sd.ok) sources.push(sd); });
+    const dataMonths = new Set();
+    const addMonth = d => { const key = String(d || '').slice(0,7); if(/^\d{4}-\d{2}$/.test(key)) dataMonths.add(key); };
+    sources.forEach(sd => {
+      (sd.monthlySchedules || []).forEach(x => addMonth(x && x.date));
+      (sd.attendance || []).forEach(a => { if(a){ addMonth(a.dateStr); addMonth(a.shiftDay); } });
+    });
+    const toClose = Array.from(dataMonths).filter(key => key < currentMonthKey && !months.has(key)).sort();
+    const closed = [];
+    for(const key of toClose){
+      if(shop !== CURRENT_SHOP_ID || window.DATA_IS_STALE) return;
+      if(mxCloseMonth(key)){ months.add(key); closed.push(key); }
+    }
+    if(closed.length) showToast(`✅ Đã tự chốt bù ${closed.length} tháng có dữ liệu ca: ${closed.map(k => k.slice(5) + '/' + k.slice(0,4)).join(', ')}`);
+    else if(found) renderShiftTab();
+    prDone = shop; prDoneMonth = currentMonthKey;
+  }catch(e){ console.warn('Khôi phục chốt lương lỗi:', e); }
+  finally{ prBusy = false; }
+}
+const prShift = renderShiftTab;
+renderShiftTab = function(){ const r = prShift.apply(this, arguments); prRecover(); return r; };
+
 window.mxrQuick = qkReg;
 window.mxrLogManual = function(old, shopId, now){
   let type = 'del', extra = '';
