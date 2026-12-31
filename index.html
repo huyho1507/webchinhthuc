@@ -9855,7 +9855,10 @@ document.getElementById('btn-save-calendar-shift').addEventListener('click', ()=
   const editId = editingShiftId, isEdit = !!editId;
   const fields = { name: staffName, staffId: _su ? _su.id : '', shift: shiftText, timeframe, hours, rate };
   const date = selectedModalDateStr;
+  const _oldRec = isEdit ? (srcShop === CURRENT_SHOP_ID ? DATA.monthlySchedules : mxShiftList(srcShop)).find(x => x.id === editId) : null;
+  const _old = _oldRec ? Object.assign({}, _oldRec) : null;
   const done = function(){
+    if(_old && window.mxrLogManual) window.mxrLogManual(_old, srcShop, Object.assign({}, fields, { date: _old.date, shopId: targetShop }));
     editingShiftId = null; editingShiftShopId = null;
     document.getElementById('shift-modal').style.display = 'none';
     renderShiftTab();
@@ -9907,10 +9910,10 @@ function deleteCalendarShift(id, shopId){
   if(isManagerUser() && ownSchedule && !canManagerEditShiftName(ownSchedule.name,ownSchedule.staffId)){ alert('⚠️ Lịch cũ này không xác định được nhân viên. Nhờ chủ quán xử lý lịch này.'); return; }
   if(!confirm('Xóa ca?')) return;
   if(shopId && shopId !== CURRENT_SHOP_ID && mxShiftMulti()){
-    mxShiftRemoteTx(shopId, a => a.filter(s => s.id !== id)).then(() => renderShiftTab()).catch(err => alert('⚠️ Không xóa được ca: ' + ((err && err.message) || err)));
+    mxShiftRemoteTx(shopId, a => a.filter(s => s.id !== id)).then(() => { if(ownSchedule && window.mxrLogManual) window.mxrLogManual(ownSchedule, shopId, null); renderShiftTab(); }).catch(err => alert('⚠️ Không xóa được ca: ' + ((err && err.message) || err)));
     return;
   }
-  DATA.monthlySchedules = DATA.monthlySchedules.filter(s => s.id !== id); saveDataDirect(); renderShiftTab();
+  DATA.monthlySchedules = DATA.monthlySchedules.filter(s => s.id !== id); saveDataDirect(); if(ownSchedule && window.mxrLogManual) window.mxrLogManual(ownSchedule, shopId || CURRENT_SHOP_ID, null); renderShiftTab();
 }
 
 /* ============ XUẤT BÁO CÁO TUẦN RA EXCEL ============ */
@@ -14338,7 +14341,11 @@ function wRender(){
       const otLine = x.__ot ? `<div class="mxw-act ok">➕ dư ${x.__ot.mins} phút</div>` : '';
       return `<div class="mxw-item mxw-click${regCls(x) || (x.__ot ? ' mxw-ot' : '')}" style="--c:hsl(${hue(x.s.name)},60%,48%)" onclick="mxwDetail('${esc(x.shopId)}','${esc(String(x.s.id))}')" title="Bấm để xem chi tiết ca">${who}<div class="mxw-time">${esc(wTime(x.s.timeframe || (x.s.hours + 'h')))}${hrs}</div>${wActLine(x)}${otLine}${shopLine}</div>`;
     }).join('');
-    const _regBtn = (!isOwner() && W.mode === 'mine' && d >= today && SHOP_LIST.some(sh => regSlots(sh).length)) ? `<button type="button" class="btn success small mxr-day-btn" onclick="mxrOpenDay('${d}')" title="Đăng ký ca cho ngày này">📝 Đăng ký ca</button>` : '';
+    let _regBtn = '';
+    if(!isOwner() && d >= today && SHOP_LIST.some(sh => regSlots(sh).length)){
+      const open = dayCanReg(d);
+      if(open || W.mode === 'mine') _regBtn = `<button type="button" class="btn success small mxr-day-btn" ${open ? `onclick="mxrOpenDay('${d}')" title="Đăng ký ca cho ngày này"` : 'disabled title="Đủ người, quán nghỉ hoặc hết hạn đăng ký"'}>📝 Đăng ký ca</button>`;
+    }
     rows += `<div class="mxw-day${d === today ? ' today' : ''}${d < today ? ' past' : ''}">
       <div class="mxw-d"><b>${WD[k]}</b><span>${dmy(d)}</span></div>
       <div class="mxw-list">${items || '<span class="mxw-off">Nghỉ</span>'}${SHOP_LIST.filter(sh => regOffReason(sh.id, d)).map(sh => `<span class="mxw-closed">🚫 ${esc(shortShop(sh.id))} nghỉ</span>`).join('')}${mxHolidayFor(d).map(h => `<span class="mxw-hol">🎉 ${esc(h.name || 'Lễ')} +${fmt(Number(h.amount) || 0)}đ/${h.unit === 'hour' ? 'giờ' : 'ca'}</span>`).join('')}${_regBtn}</div></div>`;
@@ -14711,12 +14718,12 @@ function wDetailClose(){ const ov = document.getElementById('mx-sd-ov'); if(ov) 
 /* ===== Đăng ký ca · xin xóa / nhờ đổi ca · duyệt · cài đặt ca ===== */
 const REG_PATH = 'meoxam_data/shiftReg', REG_LS = 'mx_shift_reg_v1';
 const REG = { cfg: null, req: {}, on: false };
-try{ const c = JSON.parse(localStorage.getItem(REG_LS) || 'null'); if(c){ REG.cfg = c.config || null; REG.req = c.requests || {}; } }catch(e){}
+try{ const c = JSON.parse(localStorage.getItem(REG_LS) || 'null'); if(c){ REG.cfg = c.config || null; REG.req = c.requests || {}; REG.log = c.log || {}; } }catch(e){}
 const regOnline = () => !!(useFirebase && db);
 function regAttach(){
   if(REG.on || !regOnline()) return; REG.on = true;
   db.ref(REG_PATH).on('value', sn => {
-    const v = sn.val() || {}; REG.cfg = v.config || null; REG.req = v.requests || {};
+    const v = sn.val() || {}; REG.cfg = v.config || null; REG.req = v.requests || {}; REG.log = v.log || {};
     try{ localStorage.setItem(REG_LS, JSON.stringify(v)); }catch(e){}
     wLoad(true); wRender(); try{ renderNotifications(); }catch(e){}
   });
@@ -14724,8 +14731,8 @@ function regAttach(){
 setInterval(() => { if(CURRENT_USER) regAttach(); }, 3000);
 function regWrite(path, val){
   if(regOnline()) return db.ref(REG_PATH + '/' + path).set(val);
-  const [a, b] = path.split('/'); if(a === 'config') REG.cfg = val; else REG.req[b] = val;
-  try{ localStorage.setItem(REG_LS, JSON.stringify({ config: REG.cfg, requests: REG.req })); }catch(e){}
+  const [a, b] = path.split('/'); if(a === 'config') REG.cfg = val; else if(a === 'log') (REG.log || (REG.log = {}))[b] = val; else REG.req[b] = val;
+  try{ localStorage.setItem(REG_LS, JSON.stringify({ config: REG.cfg, requests: REG.req, log: REG.log })); }catch(e){}
   wRender(); return Promise.resolve();
 }
 function regDefSlots(sh){
@@ -14834,7 +14841,7 @@ async function regSave(btn){
       const rec = { id: uid('mshift'), date: p.d, name: getFormattedUserDisplayName(me), staffId: me.id, shift: p.sl.name || 'Ca', timeframe: tf, hours: Math.round((w.E - w.S) / 360000) / 10, rate: getHourlyRateAt(me, p.d) || 25000, selfReg: true };
       let ok = true;
       await regTx(p.shopId, a => { const same = a.filter(s => s.date === p.d && s.timeframe === tf); ok = same.length < p.sl.max && !same.some(s => String(s.staffId) === String(me.id)); if(ok) a.push(rec); return a; });
-      if(!ok) fail.push(dmy(p.d) + ' ' + tf);
+      if(!ok) fail.push(dmy(p.d) + ' ' + tf); else lgAdd(rec, p.shopId);
     }
   }catch(e){ alert('⚠️ Không lưu được ca: ' + (e.message || e)); btn.disabled = false; return; }
   regHide(); wRender();
@@ -14947,7 +14954,7 @@ async function regDecide(id, ok){
   regHide(); wDetailClose(); wRender(); try{ renderShiftTab(); renderNotifications(); }catch(e){}
   showToast(status === 'expired' ? 'Ca này không còn trong lịch.' : ok ? '✅ Đã duyệt, lịch đã cập nhật.' : 'Đã từ chối yêu cầu.');
 }
-const regText = r => `${r.type === 'del' ? 'xóa ca' : r.type === 'take' ? 'nhận ca của ' + r.toName : 'đổi ca cho ' + r.toName} ngày ${dmy(r.date)} (${r.timeframe}, ${shortShop(r.shopId)})`;
+const regText = r => r.type === 'edit' ? `sửa ca ngày ${dmy(r.date)} (${r.timeframe} → ${r.newInfo})` : `${r.type === 'del' ? 'xóa ca' : r.type === 'take' ? 'nhận ca của ' + r.toName : 'đổi ca cho ' + r.toName} ngày ${dmy(r.date)} (${r.timeframe}, ${shortShop(r.shopId)})`;
 function regApprovals(){
   const l = regPend().filter(r => regCanApprove(r.shopId) && (isOwnerUser() || r.fromId !== CURRENT_USER.id));
   regShow('🔴 Yêu cầu chờ duyệt', l.map(r => `<div class="mxsd-sec mxr-alert"><b>${esc(r.fromName)}</b> xin ${esc(regText(r))}${regBtns(r.id)}</div>`).join('') || '<p>Không có yêu cầu nào.</p>');
@@ -15179,6 +15186,111 @@ function regShortNotis(){
   return out;
 }
 setInterval(() => { if(CURRENT_USER && DATA && regBoss()){ wLoad(); try{ renderNotifications(); }catch(e){} } }, 60000);
+
+/* ===== ＋ đăng ký nhanh ở "Cả quán" · chọn người nhận giải trình · nhật ký đăng ký/đổi ca ===== */
+function dayCanReg(d){
+  const all = wAll(), mine = all.filter(x => regMine(x.s)).map(x => x.s);
+  return SHOP_LIST.some(sh => !regOffReason(sh.id, d) && regSlots(sh).some(sl =>
+    all.filter(x => x.shopId === sh.id && x.s.date === d && x.s.timeframe === sl.start + ' - ' + sl.end).length < sl.max
+    && !regBlock(d, sl.start) && !regClash(mine, regSpan(d, sl.start, sl.end))));
+}
+function qkHtml(d){
+  if(isOwner() || W.mode !== 'all' || d < getShiftDayStr()) return '';
+  const all = wAll();
+  return SHOP_LIST.map(sh => regOffReason(sh.id, d) ? '' : regSlots(sh).map(sl => {
+    const here = all.filter(x => x.shopId === sh.id && x.s.date === d && x.s.timeframe === sl.start + ' - ' + sl.end);
+    if(here.length >= sl.max || here.some(x => regMine(x.s)) || regBlock(d, sl.start)) return '';
+    return `<button type="button" class="btn ghost small mxr-quick" onclick="mxrQuick('${d}','${esc(sh.id)}','${esc(sl.start)}','${esc(sl.end)}',this)" title="Đăng ký ca này">＋ ${esc(sl.start)}–${esc(sl.end)} · ${esc(shortShop(sh.id))} (${here.length}/${sl.max})</button>`;
+  }).join('')).join('');
+}
+async function qkReg(d, shopId, start, end, btn){
+  const sh = SHOP_LIST.find(x => x.id === shopId), sl = sh && regSlots(sh).find(x => x.start === start && x.end === end); if(!sl) return;
+  const bl = regBlock(d, start) || regOffReason(shopId, d); if(bl){ alert('Không đăng ký được: ' + bl); return; }
+  if(regClash(wAll().filter(x => regMine(x.s)).map(x => x.s), regSpan(d, start, end))){ alert('Ca này trùng giờ với ca khác của bạn.'); return; }
+  if(!confirm(`Đăng ký ca ${start}–${end} ngày ${dmy(d)} (${shortShop(shopId)})?`)) return;
+  btn.disabled = true;
+  const me = meUser(), tf = start + ' - ' + end, w = regSpan(d, start, end);
+  const rec = { id: uid('mshift'), date: d, name: getFormattedUserDisplayName(me), staffId: me.id, shift: sl.name || 'Ca', timeframe: tf, hours: Math.round((w.E - w.S) / 360000) / 10, rate: getHourlyRateAt(me, d) || 25000, selfReg: true };
+  let ok = true;
+  try{ await regTx(shopId, a => { const same = a.filter(s => s.date === d && s.timeframe === tf); ok = same.length < sl.max && !same.some(s => String(s.staffId) === String(me.id)); if(ok) a.push(rec); return a; }); }
+  catch(e){ alert('⚠️ Không lưu được ca: ' + (e.message || e)); btn.disabled = false; return; }
+  if(ok) lgAdd(rec, shopId);
+  wRender(); if(ok) showToast('✅ Đã đăng ký ca.'); else alert('Ca đã đủ người.');
+}
+function lgAdd(rec, shopId){
+  Promise.resolve(regWrite('log/' + rec.id, { ts: Date.now(), staffId: rec.staffId, name: rec.name, shopId, date: rec.date, timeframe: rec.timeframe })).catch(e => console.warn('Ghi nhật ký ca lỗi:', e));
+}
+/* giải trình: chọn gửi cho chủ quán hoặc quản lý đang phụ trách mình */
+const apUsed = mid => {
+  const mo = getShiftDayStr().slice(0, 7);
+  return [DATA.payAppeals || {}].concat(SHOP_LIST.filter(s => s.id !== CURRENT_SHOP_ID).map(s => (MX_PAY.cache[s.id] || {}).payAppeals || {})).reduce((n, m) => n + Object.values(m).filter(a => a && a.status === 'approved' && String(a.decidedById) === String(mid) && a.decidedMonth === mo).length, 0);
+};
+const apMgrs = () => Object.entries(tmMap()).filter(([mid, l]) => mid !== String(CURRENT_USER.id) && Object.values(l || {}).map(String).includes(String(CURRENT_USER.id))).map(([mid]) => tmFind(mid)).filter(m => m && (m.managerShopIds || []).map(String).includes(String(CURRENT_SHOP_ID)));
+const apOpen = mxAdAppealOpen;
+mxAdAppealOpen = function(){
+  apOpen.apply(this, arguments);
+  const t = document.getElementById('mx-appeal-text'); if(!t) return;
+  const old = document.getElementById('mx-appeal-to'); if(old) old.remove();
+  const opt = (v, label, off, on) => `<label class="mxr-row"><input type="radio" name="mx-ap-to" value="${esc(v)}" ${on ? 'checked' : ''} ${off ? 'disabled' : ''}><span>${label}</span></label>`;
+  t.insertAdjacentHTML('beforebegin', `<div id="mx-appeal-to"><b>Gửi giải trình cho</b>${opt('owner', '👑 Chủ quán', false, true)}${apMgrs().map(m => { const u = apUsed(m.id); return opt(String(m.id), `👤 Quản lý ${esc(getFormattedUserDisplayName(m))} ${u >= 5 ? '(đã hết lượt duyệt tháng này)' : `(còn ${5 - u} lượt)`}`, u >= 5); }).join('')}</div>`);
+};
+const apSend = mxAdAppealSend;
+mxAdAppealSend = function(){
+  const ov = document.getElementById('mx-appeal-ov'), id = ov && String(ov.dataset.violationId || '');
+  const pick = document.querySelector('#mx-appeal-to input:checked'), to = pick ? pick.value : 'owner';
+  const before = id && (DATA.payAppeals || {})[id];
+  apSend.apply(this, arguments);
+  const a = id && (DATA.payAppeals || {})[id]; if(!a || a === before) return;
+  a.toId = to;
+  DATA.notifications = (DATA.notifications || []).filter(n => !(n.type === 'violation-appeal' && n.appealId === id && n.recipientRole === 'manager' && String(n.recipientUserId) !== to));
+  saveDataDirect(); renderNotifications();
+  showToast(to === 'owner' ? '✅ Đã gửi giải trình cho chủ quán.' : '✅ Đã gửi cho quản lý (chủ quán cũng xem được).');
+};
+const apDecide = mxAdAppealDecide;
+mxAdAppealDecide = function(encodedId){
+  const a = (DATA.payAppeals || {})[mxAppealDecode(encodedId)];
+  if(a && a.toId && !isOwnerUser() && a.toId !== String(CURRENT_USER.id)){ alert(a.toId === 'owner' ? 'Giải trình này gửi cho chủ quán duyệt.' : 'Giải trình này gửi cho quản lý khác duyệt.'); return; }
+  return apDecide.apply(this, arguments);
+};
+/* nhật ký đăng ký ca, đổi ca 30 ngày */
+function lgRender(){
+  const att = document.getElementById('attendance-log-card'); if(!att || !CURRENT_USER || !DATA) return;
+  let c = document.getElementById('mx-shiftlog-card');
+  if(!c){ c = document.createElement('details'); c.id = 'mx-shiftlog-card'; c.className = 'card ing-fold'; c.innerHTML = '<summary><h2>🗂️ Nhật Ký Đăng Ký Ca, Đổi Ca</h2><span class="ing-fold-arrow"></span></summary><div id="mx-shiftlog"></div>'; c.addEventListener('toggle', lgRender); att.parentNode.insertBefore(c, att.nextSibling); }
+  if(!c.open) return;
+  const me = String(CURRENT_USER.id), mt = tmFind(me), team = mt ? tmMembers(mt).map(u => String(u.id)) : [];
+  const see = (...ids) => isOwnerUser() || ids.some(i => String(i) === me || team.includes(String(i)));
+  const min = Date.now() - 30 * 86400000, out = [], logs = REG.log || {};
+  const at = ts => new Date(ts).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+  const who = n => `<b>${esc(String(n || '').split(' (')[0])}</b>`, shift = r => `${dmy(r.date)} ${esc(r.timeframe)} (${esc(shortShop(r.shopId))})`;
+  Object.values(logs).forEach(r => { if(r && r.ts >= min && see(r.staffId)) out.push([r.ts, `📝 ${who(r.name)} đăng ký ca ${shift(r)}<br><small>${at(r.ts)}</small>`]); });
+  const from = addDaysToDateStr(getShiftDayStr(), -30);
+  wAll().forEach(x => { const s = x.s; if(s.selfReg && !logs[s.id] && s.date >= from && see(s.staffId)) out.push([new Date(s.date).getTime(), `📝 ${who(s.name)} có ca đăng ký ${shift(Object.assign({ shopId: x.shopId }, s))}`]); });
+  Object.values(REG.req).forEach(r => {
+    if(!r || r.ts < min || !see(r.fromId, r.toId)) return;
+    const st = { pending: '⏳ chờ duyệt', approved: '✅ đã duyệt', rejected: '✖ từ chối', expired: '⚠️ hết hiệu lực' }[r.status] || r.status;
+    if(r.direct){
+      const act = r.type === 'del' ? `xóa ca của ${who(r.fromName)}` : r.type === 'edit' ? `sửa giờ/quán ca của ${who(r.fromName)}` : `đổi ca của ${who(r.fromName)} sang ${who(r.toName)}`;
+      out.push([r.ts, `🛠 <b>${esc(r.by || '')}</b> ${act}: ${shift(r)}${r.newInfo ? ' → ' + esc(r.newInfo) : ''}<br><small>${at(r.ts)}</small>`]); return;
+    }
+    out.push([r.ts, `🔁 ${who(r.fromName)} ${r.type === 'del' ? 'xin xóa ca' : 'đổi ca cho ' + who(r.toName)} ${shift(r)}<br><small>${at(r.ts)} · ${st}${r.by ? ' bởi ' + esc(r.by) : ''}</small>`]);
+  });
+  document.getElementById('mx-shiftlog').innerHTML = out.sort((a, b) => b[0] - a[0]).map(x => `<div class="mxr-log">${x[1]}</div>`).join('') || '<p>Chưa có đăng ký hay đổi ca trong 30 ngày.</p>';
+}
+const lgShift = renderShiftTab;
+renderShiftTab = function(){ const r = lgShift.apply(this, arguments); try{ lgRender(); }catch(e){ console.warn(e); } return r; };
+window.mxrQuick = qkReg;
+window.mxrLogManual = function(old, shopId, now){
+  let type = 'del', extra = '';
+  if(now){
+    const moved = now.timeframe !== old.timeframe || now.shopId !== shopId, person = now.name !== old.name;
+    if(!moved && !person) return;
+    type = person ? 'swap' : 'edit';
+    if(moved) extra = `${now.timeframe} (${shortShop(now.shopId)})`;
+  }
+  const id = uid('sreq');
+  Promise.resolve(regWrite('requests/' + id, { id, type, shopId, sid: String(old.id), date: old.date, timeframe: old.timeframe, fromId: old.staffId || '', fromName: old.name || '', toId: now ? now.staffId : '', toName: now ? now.name : '', newInfo: extra, status: 'approved', direct: true, by: getFormattedUserDisplayName(CURRENT_USER) || CURRENT_USER.name, ts: Date.now(), doneTs: Date.now() })).catch(e => console.warn('Ghi nhật ký ca lỗi:', e));
+};
 
 window.mxwDetail = wDetailOpen; window.mxwDetailClose = wDetailClose;
 window.mxwMove = wMove; window.mxwToday = wToday; window.mxwMode = wMode; window.mxwToggleMonth = wToggleMonth;
@@ -16213,6 +16325,9 @@ html.priority:not([data-priority-theme="latte"]) body .mx-st-up,html.priority:no
 html.priority:not([data-priority-theme="latte"]) body :is(.mx-st-up,.mx-st-ap) :not(.btn):not(input):not(.btn *){color:#161412!important}
 html.priority:not([data-priority-theme="latte"]) body .mxt-mgr,html.priority:not([data-priority-theme="latte"]) body .mxt-mgr :not(.btn):not(input):not(.btn *){color:#3d2b00!important}
 .mxr-lim{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;font-size:13px;font-weight:700}.mxr-lim .mxr-in{width:110px}
+.mxr-quick{width:100%;border-style:dashed!important;font-size:12px}
+.mxr-log{border-top:1px solid var(--line);padding:7px 2px;font-size:13px}#mx-appeal-to{margin:8px 0}
+.mxr-day-btn:disabled{opacity:.35;filter:grayscale(.6);cursor:not-allowed}
 </style>
 </body>
 </html>
